@@ -2,6 +2,10 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<script>
+  // The app now lives at huntingdonsanta.co.uk; the old app. address forwards there (keeping #track etc.)
+  if (location.hostname === "app.huntingdonsanta.co.uk") location.replace("https://huntingdonsanta.co.uk/" + location.search + location.hash);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Huntingdon Santa 🎅 | Live Track and Donate Online</title>
 <meta name="description" content="When Santa's sleigh visits your part of Huntingdon, live tracking and donations.">
@@ -23,7 +27,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <!-- Icons for the tracker's share menu -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="style.css?v=202611271653">
+<link rel="stylesheet" href="style.css?v=202611271655">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -161,9 +165,9 @@
   <button type="button" id="tab-share" class="tab-share" aria-label="Share the app">📤<span>Share</span></button>
 </nav>
 
-<script src="data.js?v=202611271653"></script>
-<script src="areas.js?v=202611271653"></script>
-<script src="music.js?v=202611271653" onerror="window.SANTA_MUSIC = []"></script>
-<script src="app.js?v=202611271653"></script>
+<script src="data.js?v=202611271655"></script>
+<script src="areas.js?v=202611271655"></script>
+<script src="music.js?v=202611271655" onerror="window.SANTA_MUSIC = []"></script>
+<script src="app.js?v=202611271655"></script>
 </body>
 </html>
