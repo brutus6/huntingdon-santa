@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" class="booting">
 <head>
 <meta charset="utf-8">
 <script>
@@ -7,7 +7,7 @@
   if (location.hostname === "app.huntingdonsanta.co.uk") location.replace("https://huntingdonsanta.co.uk/" + location.search + location.hash);
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Huntingdon Santa 🎅 | Live Track and Donate Online</title>
+<title>Huntingdon Santa</title>
 <meta name="description" content="When Santa's sleigh visits your part of Huntingdon, live tracking and donations.">
 <meta name="theme-color" content="#b3121f">
 <meta name="application-name" content="Huntingdon Santa">
@@ -25,15 +25,17 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<!-- Icons for the tracker's share menu -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="style.css?v=202611271813">
+<link rel="stylesheet" href="style.css?v=202611271823">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
 
 <header class="top">
-  <img id="logo" alt="Huntingdon Santa" referrerpolicy="no-referrer">
+  <picture>
+    <source type="image/webp" srcset="icons/logo-420.webp 420w, icons/logo-840.webp 840w" sizes="(max-width: 477px) 88vw, 420px">
+    <img id="logo" src="icons/logo-420.jpg" srcset="icons/logo-420.jpg 420w, icons/logo-840.jpg 840w" sizes="(max-width: 477px) 88vw, 420px"
+      width="420" height="120" alt="Huntingdon Santa" fetchpriority="high">
+  </picture>
   <span id="logo-text" class="logo-text" hidden>🎅 Huntingdon Santa</span>
 </header>
 
@@ -57,7 +59,7 @@
       📍 <span id="track-label">Track Santa live</span> <span class="chev" aria-hidden="true">▾</span>
     </button>
 
-    <div id="tracker-panel" class="tracker-panel" aria-hidden="true">
+    <div id="tracker-panel" class="tracker-panel" inert>
       <div class="tracker-inner">
         <div id="live-tracker-container">
           <div class="lt-loading" id="lt-loading"><span class="lt-sleigh">🛷</span>Finding Santa…</div>
@@ -81,16 +83,17 @@
             </div>
           </div>
 
-          <!-- Share button, bottom left: click to unfold the social channels -->
+          <!-- Share button, bottom left: click to unfold the social channels.
+               Icons: Font Awesome Free 6.5.2 by @fontawesome, https://fontawesome.com, licence https://fontawesome.com/license/free (icons CC BY 4.0) -->
           <div class="lt-share" id="lt-share">
             <div class="lt-share-menu" id="lt-share-menu">
-              <div class="lt-btn lt-share-item" data-share="copy" style="--c:#007bff" role="button" tabindex="0" aria-label="Copy link" title="Copy link"><i class="fas fa-link"></i></div>
-              <a class="lt-btn lt-share-item" data-share="email" style="--c:#007bff" href="#" target="_blank" rel="noopener" aria-label="Share by email" title="Share by email"><i class="fas fa-envelope"></i></a>
-              <a class="lt-btn lt-share-item" data-share="x" style="--c:#000" href="#" target="_blank" rel="noopener" aria-label="Share on X" title="Share on X"><i class="fab fa-x-twitter"></i></a>
-              <a class="lt-btn lt-share-item" data-share="whatsapp" style="--c:#25D366" href="#" target="_blank" rel="noopener" aria-label="Share on WhatsApp" title="Share on WhatsApp"><i class="fab fa-whatsapp"></i></a>
-              <div class="lt-btn lt-share-item" data-share="tiktok" style="--c:#000" role="button" tabindex="0" aria-label="Share on TikTok" title="Share on TikTok"><i class="fab fa-tiktok"></i></div>
-              <div class="lt-btn lt-share-item" data-share="instagram" style="--c:#E4405F" role="button" tabindex="0" aria-label="Share on Instagram" title="Share on Instagram"><i class="fab fa-instagram"></i></div>
-              <a class="lt-btn lt-share-item" data-share="facebook" style="--c:#1877F2" href="#" target="_blank" rel="noopener" aria-label="Share on Facebook" title="Share on Facebook"><i class="fab fa-facebook-f"></i></a>
+              <div class="lt-btn lt-share-item" data-share="copy" style="--c:#007bff" role="button" tabindex="0" aria-label="Copy link" title="Copy link"><svg class="fa" viewBox="0 0 640 512" aria-hidden="true"><path fill="currentColor" d="M579.8 267.7c56.5-56.5 56.5-148 0-204.5c-50-50-128.8-56.5-186.3-15.4l-1.6 1.1c-14.4 10.3-17.7 30.3-7.4 44.6s30.3 17.7 44.6 7.4l1.6-1.1c32.1-22.9 76-19.3 103.8 8.6c31.5 31.5 31.5 82.5 0 114L422.3 334.8c-31.5 31.5-82.5 31.5-114 0c-27.9-27.9-31.5-71.8-8.6-103.8l1.1-1.6c10.3-14.4 6.9-34.4-7.4-44.6s-34.4-6.9-44.6 7.4l-1.1 1.6C206.5 251.2 213 330 263 380c56.5 56.5 148 56.5 204.5 0L579.8 267.7zM60.2 244.3c-56.5 56.5-56.5 148 0 204.5c50 50 128.8 56.5 186.3 15.4l1.6-1.1c14.4-10.3 17.7-30.3 7.4-44.6s-30.3-17.7-44.6-7.4l-1.6 1.1c-32.1 22.9-76 19.3-103.8-8.6C74 372 74 321 105.5 289.5L217.7 177.2c31.5-31.5 82.5-31.5 114 0c27.9 27.9 31.5 71.8 8.6 103.9l-1.1 1.6c-10.3 14.4-6.9 34.4 7.4 44.6s34.4 6.9 44.6-7.4l1.1-1.6C433.5 260.8 427 182 377 132c-56.5-56.5-148-56.5-204.5 0L60.2 244.3z"/></svg></div>
+              <a class="lt-btn lt-share-item" data-share="email" style="--c:#007bff" href="#" target="_blank" rel="noopener" aria-label="Share by email" title="Share by email"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M48 64C21.5 64 0 85.5 0 112c0 15.1 7.1 29.3 19.2 38.4L236.8 313.6c11.4 8.5 27 8.5 38.4 0L492.8 150.4c12.1-9.1 19.2-23.3 19.2-38.4c0-26.5-21.5-48-48-48H48zM0 176V384c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V176L294.4 339.2c-22.8 17.1-54 17.1-76.8 0L0 176z"/></svg></a>
+              <a class="lt-btn lt-share-item" data-share="x" style="--c:#000" href="#" target="_blank" rel="noopener" aria-label="Share on X" title="Share on X"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z"/></svg></a>
+              <a class="lt-btn lt-share-item" data-share="whatsapp" style="--c:#25D366" href="#" target="_blank" rel="noopener" aria-label="Share on WhatsApp" title="Share on WhatsApp"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path fill="currentColor" d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg></a>
+              <div class="lt-btn lt-share-item" data-share="tiktok" style="--c:#000" role="button" tabindex="0" aria-label="Share on TikTok" title="Share on TikTok"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path fill="currentColor" d="M448,209.91a210.06,210.06,0,0,1-122.77-39.25V349.38A162.55,162.55,0,1,1,185,188.31V278.2a74.62,74.62,0,1,0,52.23,71.18V0l88,0a121.18,121.18,0,0,0,1.86,22.17h0A122.18,122.18,0,0,0,381,102.39a121.43,121.43,0,0,0,67,20.14Z"/></svg></div>
+              <div class="lt-btn lt-share-item" data-share="instagram" style="--c:#E4405F" role="button" tabindex="0" aria-label="Share on Instagram" title="Share on Instagram"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path fill="currentColor" d="M224.1 141c-63.6 0-114.9 51.3-114.9 114.9s51.3 114.9 114.9 114.9S339 319.5 339 255.9 287.7 141 224.1 141zm0 189.6c-41.1 0-74.7-33.5-74.7-74.7s33.5-74.7 74.7-74.7 74.7 33.5 74.7 74.7-33.6 74.7-74.7 74.7zm146.4-194.3c0 14.9-12 26.8-26.8 26.8-14.9 0-26.8-12-26.8-26.8s12-26.8 26.8-26.8 26.8 12 26.8 26.8zm76.1 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM398.8 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z"/></svg></div>
+              <a class="lt-btn lt-share-item" data-share="facebook" style="--c:#1877F2" href="#" target="_blank" rel="noopener" aria-label="Share on Facebook" title="Share on Facebook"><svg class="fa" viewBox="0 0 320 512" aria-hidden="true"><path fill="currentColor" d="M80 299.3V512H196V299.3h86.5l18-97.8H196V166.9c0-51.7 20.3-71.5 72.7-71.5c16.3 0 29.4 .4 37 1.2V7.9C291.4 4 256.4 0 236.2 0C129.3 0 80 50.5 80 159.4v42.1H14v97.8H80z"/></svg></a>
             </div>
             <div class="lt-btn lt-share-toggle" id="lt-share-toggle" role="button" tabindex="0" aria-label="Share the tracker" aria-expanded="false" aria-controls="lt-share-menu" title="Share">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lt-icon-share"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
@@ -176,8 +179,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the app">📲<span>Install</span></button>
 </nav>
 
-<script src="data.js?v=202611271813"></script>
-<script src="areas.js?v=202611271813"></script>
-<script src="app.js?v=202611271813"></script>
+<script src="data.js?v=202611271823"></script>
+<script src="areas.js?v=202611271823"></script>
+<script src="app.js?v=202611271823"></script>
 </body>
 </html>

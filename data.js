@@ -11,7 +11,6 @@ window.SANTA = {
   shareUrl: "https://huntingdonsanta.co.uk/",
   shareText: "I'm tracking Huntingdon Santa! 🎅 Follow his sleigh live:",
   statusApi: "https://huntingdonsanta.co.uk/wp-json/wp/v2/pages?slug=santaupdatemessage&_fields=content,modified",
-  logo: "https://huntingdonsanta.co.uk/wp-content/uploads/2025/09/cropped-Website-logo-scaled-1.jpg",
   facebook: "https://www.facebook.com/huntingdonsanta/",
   whatsapp: "https://chat.whatsapp.com/H4U7P81veX4KeOAUbUECOD",
   donate: [
@@ -89,5 +88,6 @@ window.SANTA = {
     "Hartford": [[52.33798, -0.15961], [52.33989, -0.16332]],
     "Hinchingbrooke": [[52.33356, -0.20776], [52.33254, -0.20512]]
   },
-  cic: "Run by volunteers from Huntingdon Santa CIC (company no. 16830709), Orchard House, The Lane, Easton, Huntingdon PE28 0TY."
+  cic: ["Run by volunteers from Huntingdon Santa CIC (company no. 16830709)",
+        "Orchard House, The Lane, Easton, Huntingdon PE28 0TY"],
 };

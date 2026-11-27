@@ -14,7 +14,7 @@ body {
 #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 .top, main, .tabs { position: relative; z-index: 1; }
 .top { text-align: center; padding: calc(14px + env(safe-area-inset-top)) 16px 6px; }
-.top img { max-width: min(420px, 88vw); height: auto; border-radius: 12px; background: #fff; }
+.top img { width: 420px; max-width: 88vw; height: auto; aspect-ratio: 420 / 120; border-radius: 12px; background: #fff; vertical-align: top; }
 .logo-text { color: #fff; font-size: 1.6rem; font-weight: 800; }
 main { max-width: 640px; margin: 0 auto; padding: 8px 14px; }
 .card {
@@ -268,3 +268,11 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 .alert p { margin: 2px 0 0; font-weight: 600; color: var(--ink); }
 @keyframes alertIn { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .alert { animation: none; } }
+
+/* Inline icons (were Font Awesome webfonts) */
+svg.fa { width: 20px; height: 20px; display: block; }
+
+/* Until app.js has filled in tonight's round, keep the page hidden so nothing jumps about
+   (shows anyway after 3 s if the script can't run) */
+.booting main { visibility: hidden; animation: unboot 0s 3s forwards; }
+@keyframes unboot { to { visibility: visible; } }

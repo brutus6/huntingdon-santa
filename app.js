@@ -22,10 +22,9 @@
   $("wa-btn").href = S.whatsapp;
   $("fb-btn").href = S.facebook;
   $("site-link").href = S.website;
-  $("cic").textContent = S.cic;
+  $("cic").innerHTML = [].concat(S.cic).map((l) => l.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])).join("<br>");
   const logo = $("logo");
   logo.onerror = () => { logo.hidden = true; $("logo-text").hidden = false; };
-  logo.src = S.logo;
 
   $("donate-list").innerHTML = S.donate.map((d) =>
     `<a href="${d.url}" target="_blank" rel="noopener"><span class="i">${d.icon}</span>
@@ -427,7 +426,7 @@
   function setTracker(open) {
     if (open && !iframe.getAttribute("src")) setMapSrc(S.trackerMap); // load the map on first open only
     panel.classList.toggle("open", open);
-    panel.setAttribute("aria-hidden", String(!open));
+    panel.inert = !open; // closed map: hidden from screen readers and can't be tabbed into
     trackBtn.setAttribute("aria-expanded", String(open));
     $("track-label").textContent = open ? "Hide live map" : "Track Santa live";
     if (open) setTimeout(showWholeMap, 650); // after the expand animation
@@ -593,6 +592,7 @@
 
   function renderAll() { renderHero(); renderRounds(); renderMine(); }
   renderAll();
+  document.documentElement.classList.remove("booting"); // show the page now it's filled in (no jumping)
   loadStatus();
   // Refresh at midnight and when the app is reopened.
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderAll(); loadStatus(); } });
