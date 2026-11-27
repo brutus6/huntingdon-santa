@@ -41,8 +41,21 @@ window.SANTA = {
     { date: "2026-12-21", area: "Hinchingbrooke" },
     { date: "2026-12-24", area: "All around the world!", special: true }
   ],
-  // Map points for "When is Santa near my street?" [latitude, longitude].
-  // An address is matched to the area with the closest point, so big areas have several.
+  // "When is Santa near my street?" uses the Google My Maps map below:
+  //  1. on (within routeMetres of) a route line named after a round, e.g. "Hartford" or "Oxmoor 1" -> that round
+  //  2. inside (or within outlineMetres of) an outline -> that outline's round area (outlineToArea, where the names differ)
+  //  3. no outline for that area yet -> the nearest areaPoints within fallbackKm
+  // Shapes are copied into areas.js by update-areas.py every time the app is published.
+  myMapId: "1cvzR2wZ6y-MZhJFI91UdkGSR-3Sumwg",
+  outlineToArea: {
+    "Houghton and Wyton": "Houghton & Wyton",
+    "Hemmingford": "Hemingfords",
+    "Huntingdon and Hartford": "Oxmoor" // Hartford itself is picked out by its route line
+  },
+  routeMetres: 80,
+  outlineMetres: 75, // just outside an outline still counts (outlines are often drawn along roads)
+  fallbackKm: 2,
+  // Map points [latitude, longitude]: the fallback for areas without an outline, and "the closest round is…".
   // Names match the rounds above without the trailing number ("Oxmoor 1" -> "Oxmoor").
   areaPoints: {
     "Sawtry": [[52.43898, -0.28443]],
@@ -62,7 +75,5 @@ window.SANTA = {
     "Hartford": [[52.33798, -0.15961], [52.33989, -0.16332]],
     "Hinchingbrooke": [[52.33356, -0.20776], [52.33254, -0.20512]]
   },
-  // Further than this (km) from every area = probably outside the rounds
-  nearKm: 2,
-  cic:"Run by volunteers from Huntingdon Santa CIC (company no. 16830709), Orchard House, The Lane, Easton, Huntingdon PE28 0TY."
+  cic: "Run by volunteers from Huntingdon Santa CIC (company no. 16830709), Orchard House, The Lane, Easton, Huntingdon PE28 0TY."
 };

@@ -97,9 +97,13 @@
   <section id="mine" class="card">
     <h2>When is Santa near my street?</h2>
     <form id="find-form" class="find" autocomplete="on">
-      <label for="find-input" class="lbl">Enter your postcode or street</label>
+      <label for="find-input" class="lbl">Start typing your street or postcode</label>
       <div class="find-row">
-        <input id="find-input" name="postal-code" type="search" enterkeyhint="search" placeholder="e.g. PE29 6XX or Sallowbush Road" autocomplete="postal-code">
+        <div class="find-box">
+          <input id="find-input" type="text" enterkeyhint="search" placeholder="e.g. Sallowbush Road or PE29 1" autocomplete="off" autocapitalize="words" spellcheck="false"
+            role="combobox" aria-autocomplete="list" aria-controls="find-list" aria-expanded="false">
+          <ul id="find-list" class="suggest" role="listbox" aria-label="Matching streets and postcodes" hidden></ul>
+        </div>
         <button class="btn find-go" type="submit">Find</button>
       </div>
       <button id="locate-btn" class="btn ghost" type="button">📍 Use my location</button>
@@ -108,7 +112,7 @@
     <label for="area-pick" class="lbl or">Your area (or pick one)</label>
     <select id="area-pick"><option value="">Pick an area…</option></select>
     <div id="mine-result" class="mine-result" hidden></div>
-    <p class="tiny">Postcodes and streets are looked up with postcodes.io and OpenStreetMap. "Use my location" is worked out on your phone and isn't sent anywhere.</p>
+    <p class="tiny">Streets and postcodes are looked up with postcodes.io and Photon (map data © OpenStreetMap contributors). "Use my location" is worked out on your phone and isn't sent anywhere.</p>
   </section>
 
   <section id="rounds" class="card">
@@ -148,6 +152,7 @@
 </nav>
 
 <script src="data.js"></script>
+<script src="areas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

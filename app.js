@@ -118,52 +118,187 @@
   const datesFor = (area) => rounds.filter((r) => baseArea(r.area) === area).map((r) => longDate(r.date)).join(" and ");
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+  // Round outlines and routes from the Google map (areas.js, made by update-areas.py)
+  const M = window.SANTA_MAP || { outlines: {}, routes: {} };
+  const roundsFor = (name) => rounds.filter((r) => !r.special && (r.area === name || baseArea(r.area) === name));
+  // areas with a drawn outline or route don't use the rough area points
+  const hasOutline = new Set([...Object.keys(M.outlines).map((n) => S.outlineToArea[n] || n), ...Object.keys(M.routes).map(baseArea)]);
+  const routeDist = (pt, name) => Math.min(...M.routes[name].map((l) => metresToLine(pt, l)));
+  function metresToLine(pt, line) { // flat-earth maths: plenty accurate over a few km
+    const k = Math.cos(toRad(pt[0])), X = (p) => [toRad(p[1]) * k * 6371000, toRad(p[0]) * 6371000];
+    const [px, py] = X(pt);
+    let best = Infinity;
+    for (let i = 1; i < line.length; i++) {
+      const [ax, ay] = X(line[i - 1]), [bx, by] = X(line[i]);
+      const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+      const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+      best = Math.min(best, Math.hypot(px - (ax + t * dx), py - (ay + t * dy)));
+    }
+    return best;
+  }
+  const metresToOutline = (pt, poly) => (inside(pt, poly) ? 0 : metresToLine(pt, [...poly, poly[0]]));
+  function inside([y, x], poly) {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [yi, xi] = poly[i], [yj, xj] = poly[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  // Which round covers this point? 1) on a drawn route  2) inside an outline  3) near an area with no outline yet
+  function matchPoint(pt) {
+    let route = null;
+    for (const [name, lines] of Object.entries(M.routes)) {
+      if (!roundsFor(name).length) continue;
+      const d = routeDist(pt, name);
+      if (d <= S.routeMetres && (!route || d < route.d)) route = { name, d };
+    }
+    if (route) return { how: "route", name: route.name, rounds: roundsFor(route.name) };
+    // inside an outline, or within outlineMetres of its edge (outlines are often drawn along roads)
+    let best = null;
+    for (const [name, polys] of Object.entries(M.outlines)) {
+      const d = Math.min(...polys.map((poly) => metresToOutline(pt, poly)));
+      if (d <= S.outlineMetres && (!best || d < best.d)) best = { name, d };
+    }
+    if (best) {
+      const area = S.outlineToArea[best.name] || best.name;
+      return { how: best.d ? "edge" : "outline", outline: best.name, name: area, rounds: roundsFor(area) }; // no rounds = not visited this year
+    }
+    const near = nearestAreas(pt).find((a) => !hasOutline.has(a.name));
+    if (near && near.d <= S.fallbackKm) return { how: "near", name: near.name, rounds: roundsFor(near.name) };
+    return null;
+  }
+
+  function closestRound(pt) {
+    const c = nearestAreas(pt).filter((a) => !hasOutline.has(a.name));
+    for (const [name, polys] of Object.entries(M.outlines)) {
+      const area = S.outlineToArea[name] || name;
+      if (roundsFor(area).length) c.push({ name: area, d: Math.min(...polys.map((poly) => metresToOutline(pt, poly))) / 1000 });
+    }
+    return c.sort((a, b) => a.d - b.d)[0];
+  }
+
   function showFind(html, isErr) {
     const r = $("find-result");
     r.className = "find-result" + (isErr ? " err" : "");
     r.innerHTML = html; r.hidden = false;
   }
   function showMatch(pt, label) {
-    const [best, next] = nearestAreas(pt);
-    pick.value = best.name; localStorage.setItem("santa-area", best.name); renderAll();
-    let html = best.d > S.nearKm
-      ? `<strong>${esc(label)}</strong> looks to be outside Santa's usual rounds. The closest is <strong>${best.name}</strong>, about ${distText(best.d)} away, on ${datesFor(best.name)}.`
-      : `The closest round to <strong>${esc(label)}</strong> is <strong>${best.name}</strong> (about ${distText(best.d)} away), on ${datesFor(best.name)}.`;
-    if (next && next.d < S.nearKm && next.d - best.d < 0.4)
-      html += `<p class="also">Also close by: <b>${next.name}</b> on ${datesFor(next.name)}.</p>`;
-    html += `<p class="also">Not right? Pick your area below.</p>`;
+    const m = matchPoint(pt), who = `<strong>${esc(label)}</strong>`;
+    let html;
+    if (m && m.rounds.length) {
+      pick.value = baseArea(m.rounds[0].area);
+      const what = m.how === "route" ? `is on Santa's <strong>${esc(m.name)}</strong> route`
+        : m.how === "outline" ? `is in Santa's <strong>${esc(m.name)}</strong> area`
+        : m.how === "edge" ? `is on the edge of Santa's <strong>${esc(m.name)}</strong> area` : `is near Santa's <strong>${esc(m.name)}</strong> round`;
+      html = `🎅 ${who} ${what}: ${m.rounds.map((r) => `<b>${longDate(r.date)}</b>`).join(" and ")}.`;
+      if (m.rounds.length > 1) html += `<p class="also">There are ${m.rounds.length} rounds here, and your street is on one of them, so listen out on both nights.</p>`;
+      for (const name of Object.keys(M.routes)) { // a drawn route that passes close by, but not along this street
+        const rs = roundsFor(name);
+        if (rs.length && name !== m.name && routeDist(pt, name) <= 250)
+          html += `<p class="also">Santa's <b>${esc(name)}</b> route also passes close by on ${rs.map((r) => longDate(r.date)).join(" and ")}.</p>`;
+      }
+      html += `<p class="also">Not right? Pick your area below.</p>`;
+    } else {
+      pick.value = "";
+      const best = closestRound(pt);
+      html = (m ? `${who} is in ${esc(m.outline)}, which isn't on this year's rounds.` : `${who} looks to be outside Santa's rounds.`)
+        + ` The closest round is <strong>${esc(best.name)}</strong>, about ${distText(best.d)} away, on ${datesFor(best.name)}.`;
+    }
+    localStorage.setItem("santa-area", pick.value);
+    renderAll();
     showFind(html);
   }
 
-  const POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
-  async function geocode(q) {
-    if (POSTCODE.test(q)) {
-      const res = await fetch("https://api.postcodes.io/postcodes/" + encodeURIComponent(q));
-      const j = await res.json();
-      if (!res.ok || !j.result || j.result.latitude == null) throw new Error("We couldn't find that postcode. Check it and try again.");
-      return { pt: [j.result.latitude, j.result.longitude], label: j.result.postcode };
-    }
-    const u = new URL("https://nominatim.openstreetmap.org/search");
-    u.search = new URLSearchParams({ q, format: "jsonv2", limit: "1", countrycodes: "gb",
-      viewbox: "-0.50,52.48,0.02,52.20", bounded: "1" }); // Huntingdon and the villages around it
-    const j = await (await fetch(u)).json();
-    if (!j.length) throw new Error('We couldn\'t find that street. Try your postcode, or add the town, e.g. "Sallowbush Road, Huntingdon".');
-    return { pt: [+j[0].lat, +j[0].lon], label: j[0].name || q };
+  // ---- type-ahead: postcodes from postcodes.io, streets and places from Photon (OpenStreetMap) ----
+  const input = $("find-input"), list = $("find-list");
+  const POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i, PC_START = /^[A-Z]{1,2}\d/i;
+  const stripNumber = (q) => q.replace(/^\s*(flat|apartment|unit)?\s*\d+[a-z]?\s*,?\s+(?=\D)/i, ""); // "12 Barn Close" -> "Barn Close"
+  async function geocodePostcode(pc) {
+    const res = await fetch("https://api.postcodes.io/postcodes/" + encodeURIComponent(pc));
+    const j = await res.json();
+    if (!res.ok || !j.result || j.result.latitude == null) throw new Error("We couldn't find that postcode. Check it and try again.");
+    return { pt: [j.result.latitude, j.result.longitude], label: j.result.postcode };
   }
+  async function suggest(q) {
+    if (PC_START.test(q)) {
+      const j = await (await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(q)}/autocomplete?limit=6`)).json();
+      if (j.result && j.result.length) return j.result.map((pc) => ({ label: pc, sub: "Postcode", postcode: pc }));
+    }
+    const u = new URL("https://photon.komoot.io/api/");
+    u.search = new URLSearchParams({ q: stripNumber(q), limit: "10", lang: "en", bbox: "-0.50,52.20,0.02,52.48", lat: "52.33", lon: "-0.18" });
+    const j = await (await fetch(u)).json();
+    const seen = new Set(), out = [];
+    const rank = (f) => ({ highway: 0, place: 1 })[f.properties.osm_key] ?? 2;
+    for (const f of (j.features || []).sort((a, b) => rank(a) - rank(b))) {
+      const p = f.properties, label = p.name || p.street;
+      if (!label) continue;
+      const town = [p.district, p.city || p.locality].filter((t) => t && t !== label)[0] || p.county || "";
+      const key = (label + "|" + town).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ label, sub: [town, p.postcode].filter(Boolean).join(" · "), pt: [f.geometry.coordinates[1], f.geometry.coordinates[0]] });
+    }
+    return out.slice(0, 6);
+  }
+  let sugg = [], active = -1, typeTimer, reqId = 0;
+  function renderList() {
+    list.innerHTML = sugg.map((s, i) => `<li role="option" id="sg-${i}" data-i="${i}" aria-selected="${i === active}"><b>${esc(s.label)}</b><small>${esc(s.sub)}</small></li>`).join("");
+    list.hidden = !sugg.length;
+    input.setAttribute("aria-expanded", String(!!sugg.length));
+    if (active >= 0) input.setAttribute("aria-activedescendant", "sg-" + active); else input.removeAttribute("aria-activedescendant");
+  }
+  const closeList = () => { sugg = []; active = -1; renderList(); };
+  input.addEventListener("input", () => {
+    const q = input.value.trim();
+    clearTimeout(typeTimer);
+    if (q.length < 3) { reqId++; closeList(); return; }
+    typeTimer = setTimeout(async () => {
+      const id = ++reqId;
+      try { const s = await suggest(q); if (id === reqId && document.activeElement === input) { sugg = s; active = -1; renderList(); } } catch (_) { /* offline: Find still works */ }
+    }, 250);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (list.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      active = (active + (e.key === "ArrowDown" ? 1 : -1) + sugg.length + (active < 0 && e.key === "ArrowUp" ? 1 : 0)) % sugg.length;
+      renderList();
+    } else if (e.key === "Escape") closeList();
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); choose(sugg[active]); }
+  });
+  list.addEventListener("pointerdown", (e) => e.preventDefault()); // keep the keyboard open while tapping
+  list.addEventListener("click", (e) => { const li = e.target.closest("li"); if (li) choose(sugg[+li.dataset.i]); });
+  input.addEventListener("blur", () => setTimeout(closeList, 150));
+
   function busy(btn, on, text) {
     if (on) { btn.dataset.text = btn.innerHTML; btn.innerHTML = `<span class="spin">❄️</span> ${text}`; btn.disabled = true; }
     else { btn.innerHTML = btn.dataset.text; btn.disabled = false; }
   }
-  $("find-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const q = $("find-input").value.trim();
-    if (!q) { $("find-input").focus(); return; }
-    const btn = e.target.querySelector(".find-go");
+  async function runLookup(getPlace) {
+    const btn = $("find-form").querySelector(".find-go");
+    reqId++; clearTimeout(typeTimer); closeList(); input.blur();
     busy(btn, true, "");
-    try { const g = await geocode(q); showMatch(g.pt, g.label); $("find-input").blur(); }
+    try { const g = await getPlace(); showMatch(g.pt, g.label); }
     catch (err) {
       showFind(esc(err instanceof TypeError ? "Couldn't look that up right now. Check your connection, or pick your area below." : err.message), true);
     } finally { busy(btn, false); }
+  }
+  function choose(s) {
+    input.value = s.postcode ? s.label : [s.label, s.sub.split(" · ")[0]].filter(Boolean).join(", ");
+    runLookup(async () => (s.postcode ? geocodePostcode(s.postcode) : { pt: s.pt, label: s.label }));
+  }
+  $("find-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q) { input.focus(); return; }
+    if (active >= 0 && sugg[active]) { choose(sugg[active]); return; }
+    runLookup(async () => {
+      if (POSTCODE.test(q)) return geocodePostcode(q);
+      const s = (await suggest(q)).find((x) => x.pt);
+      if (!s) throw new Error(PC_START.test(q) ? "Enter your full postcode, or pick one from the list." : "We couldn't find that street. Try your postcode, or start typing and pick from the list.");
+      return { pt: s.pt, label: s.label };
+    });
   });
   $("locate-btn").onclick = () => {
     const btn = $("locate-btn");
