@@ -510,6 +510,7 @@
   // ---- music: off by default, plays the tracks in music/ in turn while switched on ----
   const tracks = window.SANTA_MUSIC || [], musicBtn = $("music-btn"), audio = $("music");
   let trackNo = Math.floor(Math.random() * tracks.length), musicOn = false;
+  let failures = 0; // stop if track after track won't load (e.g. offline), instead of trying for ever
   const playTrack = () => { audio.src = encodeURI(tracks[trackNo]); return audio.play(); };
   function setMusic(on) {
     musicOn = on;
@@ -524,8 +525,13 @@
   if (tracks.length) {
     musicBtn.hidden = false;
     musicBtn.onclick = () => setMusic(!musicOn);
+    audio.addEventListener("playing", () => { failures = 0; });
     audio.addEventListener("ended", () => { trackNo = (trackNo + 1) % tracks.length; playTrack().catch(() => {}); });
-    audio.addEventListener("error", () => { if (musicOn && tracks.length > 1) { trackNo = (trackNo + 1) % tracks.length; playTrack().catch(() => {}); } });
+    audio.addEventListener("error", () => {
+      if (!musicOn) return;
+      if (++failures >= Math.min(3, tracks.length)) { failures = 0; setMusic(false); pageToast("Couldn't play the music right now"); return; }
+      trackNo = (trackNo + 1) % tracks.length; playTrack().catch(() => {});
+    });
     // pause while the app is in the background, carry on when it comes back
     document.addEventListener("visibilitychange", () => { if (musicOn) (document.hidden ? audio.pause() : audio.play().catch(() => {})); });
   }
