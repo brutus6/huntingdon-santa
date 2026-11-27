@@ -1,0 +1,43 @@
+# Copies the app to the Bluehost hosting for huntingdonsanta.co.uk on every push to main.
+# Only files this deploy uploaded are ever updated or deleted; WordPress files are left alone.
+# The FTP password is the repository secret FTP_PASSWORD (Settings > Secrets and variables > Actions).
+name: Deploy to huntingdonsanta.co.uk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Upload changed files by FTP (TLS)
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ftp.huntingdonsanta.co.uk
+          username: deploy@hqh.zya.mybluehost.me
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          # Bluehost's certificate is for *.bluehost.com, not this hostname: still encrypted, name not checked
+          security: loose
+          # TEST FIRST: a hidden folder. Switch to ./ to make it the live home page.
+          server-dir: app-test/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            README.md
+            CNAME
+            .nojekyll
+            music/Music list
