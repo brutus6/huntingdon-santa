@@ -28,6 +28,7 @@ header('X-Content-Type-Options: nosniff');
 
 const SANTA_LEVELS = ['green' => 'All good', 'amber' => 'Delay or change', 'red' => 'Cancelled / serious'];
 const SANTA_MAX_MESSAGE = 140;
+const SANTA_PIN_LENGTH = 3;       // number of PIN boxes on the form (the PIN itself is the UPDATE_PIN secret)
 const SANTA_MAX_FAILS = 5;        // wrong PINs allowed…
 const SANTA_LOCK_SECONDS = 900;   // …per 15 minutes, per connection
 
@@ -134,6 +135,8 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   .levels input:checked + label { border-color: var(--ink); background: var(--cream); }
   .levels input:focus-visible + label { outline: 3px solid #f2c14e; }
   .count { text-align: right; font-size: .8rem; color: var(--muted); }
+  .pin { display: flex; gap: 12px; }
+  .pin-box { width: 58px !important; height: 64px; text-align: center; font-size: 1.8rem !important; font-weight: 700; padding: 0 !important; }
   .remember { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: .9rem; }
   button { width: 100%; font: inherit; font-weight: 700; font-size: 1.1rem; color: #fff; background: var(--red); border: 0;
            border-radius: 999px; padding: 15px; margin-top: 16px; cursor: pointer; box-shadow: 0 4px 0 var(--red-dark); }
@@ -181,8 +184,14 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     <label class="f" for="name">Your name <span class="small">(not shown on the website)</span></label>
     <input type="text" id="name" name="name" maxlength="40" required value="<?= $h($name) ?>" autocomplete="name">
 
-    <label class="f" for="pin">Leaders' PIN</label>
-    <input type="password" id="pin" name="pin" inputmode="numeric" required autocomplete="current-password">
+    <label class="f" for="pin-1">Leaders' PIN</label>
+    <div class="pin" role="group" aria-label="Leaders' PIN, <?= SANTA_PIN_LENGTH ?> numbers">
+      <?php for ($i = 1; $i <= SANTA_PIN_LENGTH; $i++): ?>
+        <input type="password" id="pin-<?= $i ?>" class="pin-box" inputmode="numeric" pattern="[0-9]" maxlength="1"
+          required autocomplete="off" aria-label="PIN number <?= $i ?> of <?= SANTA_PIN_LENGTH ?>">
+      <?php endfor; ?>
+    </div>
+    <input type="hidden" name="pin" id="pin">
 
     <label class="remember"><input type="checkbox" id="remember"> Remember my name and PIN on this phone</label>
 
@@ -195,11 +204,39 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   const msg = document.getElementById("message"), left = document.getElementById("left");
   const count = () => (left.textContent = msg.maxLength - msg.value.length);
   msg.addEventListener("input", count); count();
+  // PIN boxes: one number each, jump to the next box as you type, back on Backspace, paste fills them all
+  const boxes = [...document.querySelectorAll(".pin-box")], pin = document.getElementById("pin");
+  const fill = (digits, from = 0) => {
+    [...String(digits).replace(/\D/g, "")].forEach((d, k) => { if (boxes[from + k]) boxes[from + k].value = d; });
+    const next = boxes.find((b) => !b.value) || boxes[boxes.length - 1];
+    next.focus();
+  };
+  boxes.forEach((b, i) => {
+    b.addEventListener("input", () => {
+      const v = b.value.replace(/\D/g, "");
+      if (v.length > 1) { b.value = ""; fill(v, i); return; } // fast typing or autofill
+      b.value = v;
+      if (v && boxes[i + 1]) boxes[i + 1].focus();
+    });
+    b.addEventListener("keydown", (e) => {
+      if (e.key === "Backspace" && !b.value && boxes[i - 1]) { boxes[i - 1].value = ""; boxes[i - 1].focus(); e.preventDefault(); }
+      if (e.key === "ArrowLeft" && boxes[i - 1]) boxes[i - 1].focus();
+      if (e.key === "ArrowRight" && boxes[i + 1]) boxes[i + 1].focus();
+    });
+    b.addEventListener("paste", (e) => { e.preventDefault(); fill((e.clipboardData || window.clipboardData).getData("text"), i); });
+    b.addEventListener("focus", () => b.select());
+  });
+
   // Remember name + PIN on this phone only if asked
-  const name = document.getElementById("name"), pin = document.getElementById("pin"), remember = document.getElementById("remember");
+  const name = document.getElementById("name"), remember = document.getElementById("remember");
   const saved = JSON.parse(localStorage.getItem("santa-leader") || "null");
-  if (saved) { remember.checked = true; if (!name.value) name.value = saved.name || ""; pin.value = saved.pin || ""; }
+  if (saved) {
+    remember.checked = true;
+    if (!name.value) name.value = saved.name || "";
+    [...String(saved.pin || "")].forEach((d, k) => { if (boxes[k]) boxes[k].value = d; });
+  }
   document.querySelector("form").addEventListener("submit", () => {
+    pin.value = boxes.map((b) => b.value).join("");
     if (remember.checked) localStorage.setItem("santa-leader", JSON.stringify({ name: name.value, pin: pin.value }));
     else localStorage.removeItem("santa-leader");
   });
