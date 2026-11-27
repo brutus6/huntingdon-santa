@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Huntingdon Santa 🎅 | Live Track and Donate Online</title>
+<meta name="description" content="When Santa's sleigh visits your part of Huntingdon, live tracking and donations.">
+<meta name="theme-color" content="#b3121f">
+<!-- How the link looks when shared on Facebook, WhatsApp, etc. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Huntingdon Santa 🎅 | Live Track and Donate Online">
+<meta property="og:description" content="Find out when Santa's sleigh visits your street, track him live, and donate online.">
+<meta property="og:image" content="https://huntingdonsanta.co.uk/wp-content/uploads/2025/09/cropped-Website-logo-scaled-1.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- Icons for the tracker's share menu -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<header class="top">
+  <img id="logo" alt="Huntingdon Santa" referrerpolicy="no-referrer">
+  <span id="logo-text" class="logo-text" hidden>🎅 Huntingdon Santa</span>
+</header>
+
+<main>
+  <section id="home" class="card hero">
+    <p class="eyebrow" id="hero-eyebrow">Santa's sleigh</p>
+    <h1 id="hero-title">Loading…</h1>
+    <p id="hero-sub" class="sub"></p>
+    <div id="countdown" class="countdown" hidden>
+      <div><b id="cd-sleeps">0</b><span>sleeps</span></div>
+      <div><b id="cd-hours">0</b><span>hours</span></div>
+      <div><b id="cd-mins">0</b><span>mins</span></div>
+      <div><b id="cd-secs">0</b><span>secs</span></div>
+    </div>
+    <button id="track-btn" class="btn big track-btn" type="button" aria-expanded="false" aria-controls="tracker-panel">
+      📍 <span id="track-label">Track Santa live</span> <span class="chev" aria-hidden="true">▾</span>
+    </button>
+
+    <div id="tracker-panel" class="tracker-panel" aria-hidden="true">
+      <div class="tracker-inner">
+        <div id="live-tracker-container">
+          <div class="lt-loading" id="lt-loading"><span class="lt-sleigh">🛷</span>Finding Santa…</div>
+
+          <div class="lt-title" role="button" tabindex="0" title="Reload the map" onclick="reloadIframe()">Huntingdon Santa Live Tracker</div>
+
+          <!-- Map controls, bottom right: zoom in, zoom out, north up, recentre -->
+          <div class="lt-controls">
+            <div class="lt-btn" role="button" tabindex="0" aria-label="Zoom in" title="Zoom in" onclick="zoomMap(1)">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+            <div class="lt-btn" role="button" tabindex="0" aria-label="Zoom out" title="Zoom out" onclick="zoomMap(-1)">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+            <div class="lt-btn" role="button" tabindex="0" aria-label="North up" title="North up" onclick="reloadIframe()">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12,5 15,12 9,12" fill="#007bff"/><polygon points="12,19 15,12 9,12"/></svg>
+            </div>
+            <div class="lt-btn" role="button" tabindex="0" aria-label="Centre on Santa" title="Centre on Santa" onclick="reloadIframe()">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+            </div>
+          </div>
+
+          <!-- Share button, bottom left: click to unfold the social channels -->
+          <div class="lt-share" id="lt-share">
+            <div class="lt-share-menu" id="lt-share-menu">
+              <div class="lt-btn lt-share-item" data-share="copy" style="--c:#007bff" role="button" tabindex="0" aria-label="Copy link" title="Copy link"><i class="fas fa-link"></i></div>
+              <a class="lt-btn lt-share-item" data-share="email" style="--c:#007bff" href="#" target="_blank" rel="noopener" aria-label="Share by email" title="Share by email"><i class="fas fa-envelope"></i></a>
+              <a class="lt-btn lt-share-item" data-share="x" style="--c:#000" href="#" target="_blank" rel="noopener" aria-label="Share on X" title="Share on X"><i class="fab fa-x-twitter"></i></a>
+              <a class="lt-btn lt-share-item" data-share="whatsapp" style="--c:#25D366" href="#" target="_blank" rel="noopener" aria-label="Share on WhatsApp" title="Share on WhatsApp"><i class="fab fa-whatsapp"></i></a>
+              <div class="lt-btn lt-share-item" data-share="tiktok" style="--c:#000" role="button" tabindex="0" aria-label="Share on TikTok" title="Share on TikTok"><i class="fab fa-tiktok"></i></div>
+              <div class="lt-btn lt-share-item" data-share="instagram" style="--c:#E4405F" role="button" tabindex="0" aria-label="Share on Instagram" title="Share on Instagram"><i class="fab fa-instagram"></i></div>
+              <a class="lt-btn lt-share-item" data-share="facebook" style="--c:#1877F2" href="#" target="_blank" rel="noopener" aria-label="Share on Facebook" title="Share on Facebook"><i class="fab fa-facebook-f"></i></a>
+            </div>
+            <div class="lt-btn lt-share-toggle" id="lt-share-toggle" role="button" tabindex="0" aria-label="Share the tracker" aria-expanded="false" aria-controls="lt-share-menu" title="Share">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lt-icon-share"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lt-icon-close"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+            </div>
+          </div>
+
+          <div class="lt-toast" id="lt-toast" role="status" aria-live="polite"></div>
+          <!-- src is set when the panel is first opened, so the map only loads if someone wants it -->
+          <iframe id="live-tracker-iframe" scrolling="no" title="Huntingdon Santa live map"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <p class="status" id="status"><span class="dot"></span><span id="status-text">Checking sleigh status…</span></p>
+  </section>
+
+  <section id="mine" class="card">
+    <h2>When is Santa on my street?</h2>
+    <label for="area-pick" class="lbl">Choose your area</label>
+    <select id="area-pick"><option value="">Pick an area…</option></select>
+    <div id="mine-result" class="mine-result" hidden></div>
+  </section>
+
+  <section id="rounds" class="card">
+    <h2>Rounds for <span class="yr"></span></h2>
+    <p class="hint">Nights not listed have no round. <span class="badge">Long round</span> means a longer route than usual.</p>
+    <ol id="round-list" class="rounds"></ol>
+  </section>
+
+  <section id="donate" class="card">
+    <h2>Donate</h2>
+    <p>Everything raised goes to good local causes. Thank you for supporting Huntingdon Santa!</p>
+    <div id="donate-list" class="donate"></div>
+  </section>
+
+  <section id="help" class="card">
+    <h2>Help pull the sleigh</h2>
+    <p>Santa can't do it without his helpers. Join the volunteers' WhatsApp group to sign up for rounds.</p>
+    <a id="wa-btn" class="btn green" target="_blank" rel="noopener">💬 Join the volunteers' WhatsApp</a>
+    <a id="fb-btn" class="btn ghost" target="_blank" rel="noopener">👍 Follow us on Facebook</a>
+    <button id="share-btn" class="btn ghost" type="button">📤 Share this app</button>
+  </section>
+
+  <footer class="foot">
+    <p id="cic"></p>
+    <p><a href="https://huntingdonsanta.co.uk/cookie-policy-uk/" target="_blank" rel="noopener">Cookie policy</a> · <a id="site-link" target="_blank" rel="noopener">huntingdonsanta.co.uk</a></p>
+  </footer>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="#home">🎅<span>Tonight</span></a>
+  <a href="#rounds">🗓️<span>Rounds</span></a>
+  <a href="#donate">🎁<span>Donate</span></a>
+  <a href="#help">🙋<span>Help</span></a>
+</nav>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
