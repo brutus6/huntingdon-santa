@@ -18,5 +18,17 @@ foreach ($blocked as $t) if (!santa_has_swearing($t)) { echo "NOT BLOCKED (shoul
 foreach ($allowed as $t) if (santa_has_swearing($t)) { echo "BLOCKED (shouldn't be): $t\n"; $fail++; }
 if (santa_clean("<b>Hi</b>\n\tthere   ", 140) !== 'Hi there') { echo "santa_clean failed\n"; $fail++; }
 if (strlen(santa_clean(str_repeat('a', 300), 140)) !== 140) { echo "length limit failed\n"; $fail++; }
-echo $fail ? "$fail problem(s)\n" : "Swear-word filter and cleaning: all " . (count($blocked) + count($allowed) + 2) . " checks passed\n";
+// Visitor address: only trust Cloudflare's header when the request came from Cloudflare
+$ipChecks = [
+    [['REMOTE_ADDR' => '172.70.85.10', 'HTTP_CF_CONNECTING_IP' => '81.2.3.4'], '81.2.3.4'],       // via Cloudflare
+    [['REMOTE_ADDR' => '2a06:98c1::5', 'HTTP_CF_CONNECTING_IP' => '81.2.3.4'], '81.2.3.4'],        // via Cloudflare (IPv6)
+    [['REMOTE_ADDR' => '81.2.3.4', 'HTTP_CF_CONNECTING_IP' => '9.9.9.9'], '81.2.3.4'],             // faked header, direct
+    [['REMOTE_ADDR' => '81.2.3.4'], '81.2.3.4'],
+    [['REMOTE_ADDR' => '172.70.85.10', 'HTTP_CF_CONNECTING_IP' => 'nonsense'], '172.70.85.10'],
+];
+foreach ($ipChecks as [$srv, $want]) {
+    $got = santa_client_ip($srv);
+    if ($got !== $want) { echo "IP check failed: wanted $want, got $got\n"; $fail++; }
+}
+echo $fail ? "$fail problem(s)\n" : "Swear-word filter, cleaning and visitor-address: all " . (count($blocked) + count($allowed) + 2 + count($ipChecks)) . " checks passed\n";
 exit($fail ? 1 : 0);

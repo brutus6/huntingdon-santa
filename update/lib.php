@@ -66,6 +66,40 @@ function santa_has_swearing(string $text): bool
     return false;
 }
 
+// Cloudflare's addresses (https://www.cloudflare.com/ips/, checked 2026-11-27)
+const SANTA_CLOUDFLARE = [
+    '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18',
+    '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+    '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+    '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+];
+
+function santa_ip_in(string $ip, string $cidr): bool
+{
+    [$net, $bits] = explode('/', $cidr);
+    $a = @inet_pton($ip); $b = @inet_pton($net);
+    if ($a === false || $b === false || strlen($a) !== strlen($b)) return false;
+    $bits = (int) $bits; $bytes = intdiv($bits, 8); $rem = $bits % 8;
+    if (substr($a, 0, $bytes) !== substr($b, 0, $bytes)) return false;
+    if ($rem === 0) return true;
+    $mask = chr((0xFF << (8 - $rem)) & 0xFF);
+    return (($a[$bytes] & $mask) === ($b[$bytes] & $mask));
+}
+
+/** The visitor's address. Cloudflare's CF-Connecting-IP is only believed when the request really came from
+ *  Cloudflare; anyone going straight to the server could otherwise fake it to dodge the wrong-PIN lockout. */
+function santa_client_ip(array $server): string
+{
+    $remote = (string) ($server['REMOTE_ADDR'] ?? '');
+    $cf = (string) ($server['HTTP_CF_CONNECTING_IP'] ?? '');
+    if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP)) {
+        foreach (SANTA_CLOUDFLARE as $range) {
+            if (santa_ip_in($remote, $range)) return $cf;
+        }
+    }
+    return $remote !== '' ? $remote : 'unknown';
+}
+
 /** Make a folder that the web server never serves (for the log and PIN-attempt records). */
 function santa_private_dir(string $dir): void
 {

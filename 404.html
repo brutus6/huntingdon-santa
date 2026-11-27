@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<script>
+  if (location.hostname === "app.huntingdonsanta.co.uk") location.replace("https://huntingdonsanta.co.uk" + location.pathname + location.search + location.hash);
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Oh deer! Page not found | Huntingdon Santa</title>
+<meta name="theme-color" content="#b3121f">
+<link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .lost { text-align: center; overflow: hidden; }
+  .lost h1 { font-size: 2.1rem; margin: 6px 0 4px; }
+  .big404 { font-size: 4.6rem; font-weight: 900; line-height: 1; color: var(--red); letter-spacing: -2px; margin: 0; }
+  .big404 .o { display: inline-block; animation: spinbauble 3s ease-in-out infinite; }
+  @keyframes spinbauble { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+  .scene { position: relative; height: 92px; margin: 6px 0 10px; }
+  .sleigh { position: absolute; top: 18px; font-size: 2.4rem; white-space: nowrap; animation: fly 7s linear infinite; }
+  @keyframes fly { from { left: -60%; } to { left: 110%; } }
+  .rudolph { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); font-size: 2.6rem; animation: lookaround 2.4s ease-in-out infinite; }
+  @keyframes lookaround { 0%, 100% { transform: translateX(-50%) scaleX(1); } 50% { transform: translateX(-50%) scaleX(-1); } }
+  .excuse { min-height: 3em; font-weight: 600; color: var(--red-dark); }
+  .lost .btn { max-width: 340px; margin-left: auto; margin-right: auto; }
+  @media (prefers-reduced-motion: reduce) { .sleigh, .rudolph, .big404 .o { animation: none; } .sleigh { left: 10%; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="/"><img src="/icons/logo-420.jpg" srcset="/icons/logo-420.jpg 420w, /icons/logo-840.jpg 840w" sizes="(max-width: 477px) 88vw, 420px" width="420" height="120" alt="Huntingdon Santa"></a>
+</header>
+<main>
+  <section class="card hero lost">
+    <p class="big404">4<span class="o">🎄</span>4</p>
+    <h1>Oh deer!</h1>
+    <p class="sub">This page has gone off-route. We've looked everywhere: under the tree, behind the mince pies, even in Rudolph's nose.</p>
+    <div class="scene" aria-hidden="true">
+      <span class="sleigh">🛷🦌🦌🦌</span>
+      <span class="rudolph">🦌❓</span>
+    </div>
+    <p class="excuse" id="excuse"></p>
+    <a class="btn big" href="/">🎅 Back to the sleigh</a>
+    <a class="btn green" href="/#track">📍 Track Santa live</a>
+    <a class="btn ghost" href="/#mine">🏠 When is Santa near my street?</a>
+  </section>
+  <footer class="foot">
+    <p>Run by volunteers from Huntingdon Santa CIC (company no. 16830709)<br>Orchard House, The Lane, Easton, Huntingdon PE28 0TY</p>
+  </footer>
+</main>
+<script>
+  const excuses = [
+    "Our best guess: one of the elves borrowed it to wrap presents.",
+    "Rudolph took a wrong turn at the Brampton roundabout. It happens.",
+    "This page is on the naughty list until it learns to behave.",
+    "Blitzen ate it. Reindeer will eat anything after a long round.",
+    "It fell off the back of the sleigh somewhere near Godmanchester.",
+    "Santa's satnav says 'recalculating'. It's been saying that since 1987.",
+    "The page went to the North Pole for a holiday and hasn't come back.",
+    "An elf spilled hot chocolate on it. Very sticky. Very gone.",
+  ];
+  document.getElementById("excuse").textContent = "🤔 " + excuses[Math.floor(Math.random() * excuses.length)];
+</script>
+</body>
+</html>

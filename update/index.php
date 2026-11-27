@@ -24,7 +24,7 @@ $statusFile = dirname(__DIR__) . '/sleigh-status.json';
 $dataDir = __DIR__ . '/data';
 santa_private_dir($dataDir);
 
-$ip = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+$ip = santa_client_ip($_SERVER);
 $failFile = $dataDir . '/pin-fails.json';
 $fails = is_file($failFile) ? (json_decode((string) file_get_contents($failFile), true) ?: []) : [];
 $now = time();
