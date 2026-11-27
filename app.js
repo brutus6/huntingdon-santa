@@ -120,9 +120,14 @@
   // Round outlines and routes from the Google map (areas.js, made by update-areas.py)
   const M = window.SANTA_MAP || { outlines: {}, routes: {} };
   const roundsFor = (name) => rounds.filter((r) => !r.special && (r.area === name || baseArea(r.area) === name));
+  const routeRound = (n) => (S.routeToRound || {})[n] || n; // map route name -> round name
+  const outlineAreas = (n) => { const v = S.outlineToArea[n]; return Array.isArray(v) ? v : [v || n]; };
   // areas with a drawn outline or route don't use the rough area points
-  const hasOutline = new Set([...Object.keys(M.outlines).map((n) => S.outlineToArea[n] || n), ...Object.keys(M.routes).map(baseArea)]);
+  const hasOutline = new Set([...Object.keys(M.outlines).flatMap(outlineAreas), ...Object.keys(M.routes).map((n) => baseArea(routeRound(n)))]);
   const routeDist = (pt, name) => Math.min(...M.routes[name].map((l) => metresToLine(pt, l)));
+  // every drawn route that belongs to a round this year, nearest first
+  const routesNear = (pt) => Object.keys(M.routes).map((n) => ({ name: routeRound(n), d: routeDist(pt, n) }))
+    .filter((r) => roundsFor(r.name).length).sort((a, b) => a.d - b.d);
   function metresToLine(pt, line) { // flat-earth maths: plenty accurate over a few km
     const k = Math.cos(toRad(pt[0])), X = (p) => [toRad(p[1]) * k * 6371000, toRad(p[0]) * 6371000];
     const [px, py] = X(pt);
@@ -144,25 +149,27 @@
     }
     return c;
   }
-  // Which round covers this point? 1) on a drawn route  2) inside an outline  3) near an area with no outline yet
+  // Which round is nearest this point?
+  //  1) a drawn route within routeMetres
+  //  2) inside (or just outside) an outline: the drawn route of that area's round (for an outline shared by
+  //     several rounds, the closest of their routes within sharedRouteMetres), else the area itself
+  //  3) no outline: a drawn route within fallbackKm, else the rough area points
   function matchPoint(pt) {
-    let route = null;
-    for (const [name, lines] of Object.entries(M.routes)) {
-      if (!roundsFor(name).length) continue;
-      const d = routeDist(pt, name);
-      if (d <= S.routeMetres && (!route || d < route.d)) route = { name, d };
-    }
-    if (route) return { how: "route", name: route.name, m: route.d, rounds: roundsFor(route.name) };
-    // inside an outline, or within outlineMetres of its edge (outlines are often drawn along roads)
+    const routes = routesNear(pt);
+    const asRoute = (r) => ({ how: "route", name: r.name, m: r.d, rounds: roundsFor(r.name) });
+    if (routes[0] && routes[0].d <= S.routeMetres) return asRoute(routes[0]);
     let best = null;
     for (const [name, polys] of Object.entries(M.outlines)) {
       const d = Math.min(...polys.map((poly) => metresToOutline(pt, poly)));
       if (d <= S.outlineMetres && (!best || d < best.d)) best = { name, d };
     }
     if (best) {
-      const area = S.outlineToArea[best.name] || best.name;
-      return { how: best.d ? "edge" : "outline", outline: best.name, name: area, m: best.d, rounds: roundsFor(area) }; // no rounds = not visited this year
+      const areas = outlineAreas(best.name);
+      const own = routes.filter((r) => areas.includes(baseArea(r.name)));
+      if (own[0] && (areas.length === 1 || own[0].d <= S.sharedRouteMetres)) return asRoute(own[0]);
+      return { how: best.d ? "edge" : "outline", outline: best.name, name: areas[0], m: best.d, rounds: roundsFor(areas[0]) }; // no rounds = not visited this year
     }
+    if (routes[0] && routes[0].d <= S.fallbackKm * 1000) return asRoute(routes[0]);
     const near = nearestAreas(pt).find((a) => !hasOutline.has(a.name));
     if (near && near.d <= S.fallbackKm) return { how: "near", name: near.name, m: near.d * 1000, rounds: roundsFor(near.name) };
     return null;
@@ -170,8 +177,9 @@
 
   function closestRound(pt) {
     const c = nearestAreas(pt).filter((a) => !hasOutline.has(a.name));
+    for (const r of routesNear(pt)) c.push({ name: r.name, d: r.d / 1000 });
     for (const [name, polys] of Object.entries(M.outlines)) {
-      const area = S.outlineToArea[name] || name;
+      const area = outlineAreas(name)[0];
       if (roundsFor(area).length) c.push({ name: area, d: Math.min(...polys.map((poly) => metresToOutline(pt, poly))) / 1000 });
     }
     return c.sort((a, b) => a.d - b.d)[0];
@@ -197,10 +205,13 @@
         : `, ${away(m.m).replace(" away", "")} from the middle of that area`;
       html = `🎅 The nearest round to ${who} is <strong>${esc(m.name)}</strong>${how}: ${datesHtml(m.rounds)}.`;
       if (m.rounds.length > 1) html += `<p class="also">There are ${m.rounds.length} ${esc(m.name)} rounds, so listen out on both nights.</p>`;
-      for (const name of Object.keys(M.routes)) { // another drawn route that passes close by
-        const rs = roundsFor(name), d = routeDist(pt, name);
-        if (rs.length && name !== m.name && d <= 250)
-          html += `<p class="also">Santa's <b>${esc(name)}</b> round also passes ${away(d)}, on ${rs.map((r) => longDate(r.date)).join(" and ")}.</p>`;
+      if (m.how === "route") { // same area, other rounds whose routes aren't drawn yet (e.g. Oxmoor 1)
+        const others = roundsFor(baseArea(m.name)).filter((r) => r.area !== m.name && !routesNear(pt).some((x) => x.name === r.area));
+        if (others.length) html += `<p class="also">Santa's other ${esc(baseArea(m.name))} round, on ${others.map((r) => longDate(r.date)).join(" and ")}, isn't on our map yet, so listen out then too.</p>`;
+      }
+      for (const r of routesNear(pt)) { // another drawn route that passes close by
+        if (r.name !== m.name && r.d <= 250)
+          html += `<p class="also">Santa's <b>${esc(r.name)}</b> round also passes ${away(r.d)}, on ${roundsFor(r.name).map((x) => longDate(x.date)).join(" and ")}.</p>`;
       }
     } else {
       const best = closestRound(pt);

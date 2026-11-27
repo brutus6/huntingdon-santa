@@ -47,13 +47,26 @@ window.SANTA = {
   //  3. no outline for that area yet -> the nearest areaPoints within fallbackKm
   // Shapes are copied into areas.js by update-areas.py every time the app is published,
   // from these Google My Maps (ids from the map links) plus any KML/KMZ/GPX files in the maps/ folder.
-  myMapIds: ["1cvzR2wZ6y-MZhJFI91UdkGSR-3Sumwg"],
+  myMapIds: [
+    "1cvzR2wZ6y-MZhJFI91UdkGSR-3Sumwg", // Hartford route + all area outlines
+    "11gGc0WHO6-Hz0bI38LC0QCYmhgq1Vf4", // Sawtry
+    "177CSrM70A_9T9P892ybMfcgITQpWDtc", // Wyton on the Hill
+    "1DXwY1-5j-vFkdtMX1EIimbQBN93255g", // Stukeley Meadows
+    "1r5Jh-i6E3ocFAkjotF3UzqeBHuA4xhw", // Hinchingbrooke
+    "1Riu8m_w15QnNg3WNLmbrvfCWxhFpP68", // Oxmoor (Sunday) = Oxmoor 2
+    "1nOs-sHqrvZZugXQWFSf_3WgAJnutO_U"  // Elsworth
+  ],
+  // Route names on the maps that differ from the round names above
+  routeToRound: { "Oxmoor (Sunday)": "Oxmoor 2" },
   outlineToArea: {
     "Houghton and Wyton": "Houghton & Wyton",
     "Hemmingford": "Hemingfords",
-    "Huntingdon and Hartford": "Oxmoor" // Hartford itself is picked out by its route line
+    // One outline, several rounds: the closest of their routes (within sharedRouteMetres) decides,
+    // otherwise the first one listed
+    "Huntingdon and Hartford": ["Oxmoor", "Hartford"]
   },
   routeMetres: 80,
+  sharedRouteMetres: 250,
   outlineMetres: 75, // just outside an outline still counts (outlines are often drawn along roads)
   fallbackKm: 2,
   // Map points [latitude, longitude]: the fallback for areas without an outline, and "the closest round is…".
