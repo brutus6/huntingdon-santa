@@ -612,7 +612,19 @@
   const kindSheet = $("disclaimer-sheet");
   $("kind-text").textContent = S.kindMessage || "";
   const disclaimer = [].concat(S.disclaimer || []).filter(Boolean);
-  $("disclaimer-text").innerHTML = disclaimer.map((p) => `<p>${String(p).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</p>`).join("");
+  // plain text, with "- " for bullet points and **bold**
+  const fmt = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  let discHtml = "", inList = false;
+  for (const p of disclaimer) {
+    const bullet = /^- /.test(p);
+    if (bullet && !inList) { discHtml += "<ul>"; inList = true; }
+    if (!bullet && inList) { discHtml += "</ul>"; inList = false; }
+    discHtml += bullet ? `<li>${fmt(p.slice(2))}</li>` : `<p>${fmt(p)}</p>`;
+  }
+  if (inList) discHtml += "</ul>";
+  $("disclaimer-text").innerHTML = discHtml;
+  if (S.disclaimerTitle) $("disclaimer-title").textContent = S.disclaimerTitle;
+  $("disclaimer-share").onclick = shareApp;
   $("kind-more").hidden = !disclaimer.length;
   $("kind-more").onclick = () => { kindSheet.hidden = false; kindSheet.querySelector(".sheet-card").scrollTop = 0; };
   kindSheet.addEventListener("click", (e) => { if (e.target === kindSheet || e.target.closest(".sheet-close")) kindSheet.hidden = true; });

@@ -94,8 +94,15 @@ window.SANTA = {
   cic: ["Run by volunteers from Huntingdon Santa CIC",
         "Company no. 16830709",
         "Orchard House, The Lane, Easton, Huntingdon PE28 0TY"],
-  // "Please be kind to our volunteers" box: short message, and the full disclaimer shown by "Read more"
-  // (one string per paragraph; if the list is empty the Read more button is hidden)
-  kindMessage: "Huntingdon Santa is run entirely by local volunteers who give up their evenings in December. Routes and timings can change because of the weather, traffic or safety, so please be patient, give the sleigh plenty of room and treat our helpers kindly.",
-  disclaimer: [],
+  // "Please be kind to our volunteers" box: short message, and the full reminder shown by "Read more".
+  // In the reminder, one string per paragraph; "- " at the start makes a bullet point, **text** is bold.
+  kindMessage: "Huntingdon Santa CIC is completely non-profit and run by volunteers in their spare time. Please treat our crew with warmth and respect, both online and on the street.",
+  disclaimerTitle: "💛 A Quick Reminder for Families",
+  disclaimer: [
+    "Huntingdon Santa CIC is completely non-profit and run by volunteers in their spare time:",
+    "- **Patience & Kindness:** Please treat our volunteer crew with warmth and respect, both online and on the street. They are giving up their cold winter nights to make this happen.",
+    "- **Managing Expectations:** Santa loves seeing everyone, but safety and time limits mean we can't visit every road or make special diversions. Keep an eye on our live tracker so you don't miss him!",
+    "- **Zero-Tolerance Policy:** Anyone being abusive or trolling our team online or on the road will be blocked immediately.",
+    "Tell your neighbours, share this post, and let's make this our best year yet!"
+  ],
 };
