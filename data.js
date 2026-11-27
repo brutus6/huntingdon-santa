@@ -41,5 +41,28 @@ window.SANTA = {
     { date: "2026-12-21", area: "Hinchingbrooke" },
     { date: "2026-12-24", area: "All around the world!", special: true }
   ],
-  cic: "Run by volunteers from Huntingdon Santa CIC (company no. 16830709), Orchard House, The Lane, Easton, Huntingdon PE28 0TY."
+  // Map points for "When is Santa near my street?" [latitude, longitude].
+  // An address is matched to the area with the closest point, so big areas have several.
+  // Names match the rounds above without the trailing number ("Oxmoor 1" -> "Oxmoor").
+  areaPoints: {
+    "Sawtry": [[52.43898, -0.28443]],
+    "Alconbury Weald": [[52.37353, -0.22269], [52.37423, -0.23735]],
+    "Houghton & Wyton": [[52.33032, -0.11502], [52.33584, -0.13051]],
+    "Brampton": [[52.32052, -0.22906], [52.32392, -0.23312]],
+    "Wyton on the Hill": [[52.34738, -0.11829]],
+    "Stukeley Meadows": [[52.33767, -0.19404]],
+    "Kimbolton & Tilbrook": [[52.29740, -0.38969], [52.30833, -0.41783]],
+    "Buckden": [[52.29384, -0.25439]],
+    "Elsworth": [[52.25557, -0.07226]],
+    "Godmanchester": [[52.31933, -0.17500]],
+    "Hemingfords": [[52.31822, -0.10173], [52.32305, -0.12097]],
+    "Papworth": [[52.24911, -0.11790]],
+    "Oxmoor": [[52.34561, -0.17462], [52.34426, -0.18002], [52.34375, -0.17503], [52.34197, -0.16996],
+               [52.34106, -0.17255], [52.34876, -0.16805], [52.35171, -0.17158]],
+    "Hartford": [[52.33798, -0.15961], [52.33989, -0.16332]],
+    "Hinchingbrooke": [[52.33356, -0.20776], [52.33254, -0.20512]]
+  },
+  // Further than this (km) from every area = probably outside the rounds
+  nearKm: 2,
+  cic:"Run by volunteers from Huntingdon Santa CIC (company no. 16830709), Orchard House, The Lane, Easton, Huntingdon PE28 0TY."
 };

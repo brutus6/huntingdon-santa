@@ -13,8 +13,9 @@
 <meta property="og:image" content="https://huntingdonsanta.co.uk/wp-content/uploads/2025/09/cropped-Website-logo-scaled-1.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <!-- Icons for the tracker's share menu -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="style.css">
@@ -46,6 +47,7 @@
       <div class="tracker-inner">
         <div id="live-tracker-container">
           <div class="lt-loading" id="lt-loading"><span class="lt-sleigh">🛷</span>Finding Santa…</div>
+          <div class="lt-updating" id="lt-updating" aria-hidden="true">Updating map…</div>
 
           <div class="lt-title" role="button" tabindex="0" title="Reload the map" onclick="reloadIframe()">Huntingdon Santa Live Tracker</div>
 
@@ -93,10 +95,20 @@
   </section>
 
   <section id="mine" class="card">
-    <h2>When is Santa on my street?</h2>
-    <label for="area-pick" class="lbl">Choose your area</label>
+    <h2>When is Santa near my street?</h2>
+    <form id="find-form" class="find" autocomplete="on">
+      <label for="find-input" class="lbl">Enter your postcode or street</label>
+      <div class="find-row">
+        <input id="find-input" name="postal-code" type="search" enterkeyhint="search" placeholder="e.g. PE29 6XX or Sallowbush Road" autocomplete="postal-code">
+        <button class="btn find-go" type="submit">Find</button>
+      </div>
+      <button id="locate-btn" class="btn ghost" type="button">📍 Use my location</button>
+    </form>
+    <div id="find-result" class="find-result" role="status" aria-live="polite" hidden></div>
+    <label for="area-pick" class="lbl or">Your area (or pick one)</label>
     <select id="area-pick"><option value="">Pick an area…</option></select>
     <div id="mine-result" class="mine-result" hidden></div>
+    <p class="tiny">Postcodes and streets are looked up with postcodes.io and OpenStreetMap. "Use my location" is worked out on your phone and isn't sent anywhere.</p>
   </section>
 
   <section id="rounds" class="card">
@@ -125,11 +137,14 @@
   </footer>
 </main>
 
+<div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
+
 <nav class="tabs" aria-label="Sections">
   <a href="#home">🎅<span>Tonight</span></a>
   <a href="#rounds">🗓️<span>Rounds</span></a>
   <a href="#donate">🎁<span>Donate</span></a>
   <a href="#help">🙋<span>Help</span></a>
+  <button type="button" id="tab-share" class="tab-share" aria-label="Share the app">📤<span>Share</span></button>
 </nav>
 
 <script src="data.js"></script>

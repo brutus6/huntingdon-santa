@@ -164,3 +164,62 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
   .tracker-panel, .tracker-panel #live-tracker-container, .track-btn .chev { transition: none; }
   .track-btn.live, #live-tracker-container .lt-sleigh { animation: none; }
 }
+
+/* ===== "When is Santa near my street?" ===== */
+.find-row { display: flex; gap: 8px; }
+.find-row input {
+  flex: 1; min-width: 0; font: inherit; padding: 12px; border-radius: 12px;
+  border: 2px solid #e6d9cc; background: var(--cream);
+}
+.find-row input:focus, select:focus { outline: none; border-color: var(--gold); }
+.find-go { width: auto; margin: 0; padding: 12px 18px; }
+.find-result { margin-top: 14px; padding: 14px; border-radius: 12px; background: #fff3d6; border-left: 5px solid var(--gold); }
+.find-result.err { background: #fde8e8; border-left-color: var(--red); }
+.find-result strong { color: var(--red); }
+.find-result .also { margin: 8px 0 0; font-size: .9rem; color: var(--muted); }
+.lbl.or { margin-top: 16px; }
+.tiny { font-size: .75rem; color: var(--muted); margin: 12px 0 0; }
+.spin { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== Map controls pop out once the map has loaded ===== */
+#live-tracker-container .lt-controls .lt-btn,
+#live-tracker-container .lt-share-toggle,
+#live-tracker-container .lt-title {
+  opacity: 0; transform: scale(.3); transition: opacity .25s ease, transform .45s cubic-bezier(.3,1.6,.5,1);
+}
+#live-tracker-container .lt-controls .lt-btn { transform: translateX(24px) scale(.3); }
+#live-tracker-container.ready .lt-controls .lt-btn,
+#live-tracker-container.ready .lt-share-toggle,
+#live-tracker-container.ready .lt-title { opacity: 1; transform: none; }
+#live-tracker-container.ready .lt-title { transition-delay: .05s; }
+#live-tracker-container.ready .lt-controls .lt-btn:nth-child(1) { transition-delay: .15s; }
+#live-tracker-container.ready .lt-controls .lt-btn:nth-child(2) { transition-delay: .25s; }
+#live-tracker-container.ready .lt-controls .lt-btn:nth-child(3) { transition-delay: .35s; }
+#live-tracker-container.ready .lt-controls .lt-btn:nth-child(4) { transition-delay: .45s; }
+#live-tracker-container.ready .lt-share-toggle { transition-delay: .55s; }
+/* After the first load, zoom/recentre show a small pill instead of covering the map */
+#live-tracker-container .lt-updating {
+  position: absolute; top: 12px; left: 50%; z-index: 22; transform: translate(-50%, -8px);
+  background: rgba(0,0,0,.75); color: #fff; font-size: 13px; padding: 5px 12px; border-radius: 999px;
+  opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+}
+#live-tracker-container.updating .lt-updating { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 420px) { #live-tracker-container .lt-updating { top: 52px; } }
+
+/* ===== Share tab + page toast ===== */
+.tabs .tab-share {
+  font: inherit; font-size: 1.3rem; color: var(--red-dark); background: none; border: 0;
+  padding: 0; min-width: 64px; cursor: pointer;
+}
+.tabs a, .tabs .tab-share { min-width: 56px; }
+.page-toast {
+  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 5;
+  transform: translate(-50%, 10px); background: rgba(0,0,0,.85); color: #fff; padding: 10px 16px;
+  border-radius: 999px; font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  max-width: calc(100% - 32px); text-align: center;
+}
+.page-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) {
+  #live-tracker-container .lt-controls .lt-btn, #live-tracker-container .lt-share-toggle, #live-tracker-container .lt-title { transition: none; }
+}

@@ -103,7 +103,77 @@
   const pick = $("area-pick");
   areas.forEach((a) => pick.add(new Option(a, a)));
   pick.value = localStorage.getItem("santa-area") || "";
-  pick.onchange = () => { localStorage.setItem("santa-area", pick.value); renderAll(); };
+  pick.onchange = () => { localStorage.setItem("santa-area", pick.value); $("find-result").hidden = true; renderAll(); };
+
+  // ---- "When is Santa near my street?": postcode, street or GPS -> closest round area ----
+  const toRad = (x) => (x * Math.PI) / 180;
+  const kmBetween = ([la1, lo1], [la2, lo2]) => {
+    const a = Math.sin(toRad(la2 - la1) / 2) ** 2 + Math.cos(toRad(la1)) * Math.cos(toRad(la2)) * Math.sin(toRad(lo2 - lo1) / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(a));
+  };
+  const nearestAreas = (pt) => Object.entries(S.areaPoints)
+    .map(([name, pts]) => ({ name, d: Math.min(...pts.map((p) => kmBetween(pt, p))) }))
+    .sort((a, b) => a.d - b.d);
+  const distText = (d) => (d < 0.95 ? `${Math.max(100, Math.round(d * 10) * 100)} m` : `${d.toFixed(1)} km`);
+  const datesFor = (area) => rounds.filter((r) => baseArea(r.area) === area).map((r) => longDate(r.date)).join(" and ");
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+  function showFind(html, isErr) {
+    const r = $("find-result");
+    r.className = "find-result" + (isErr ? " err" : "");
+    r.innerHTML = html; r.hidden = false;
+  }
+  function showMatch(pt, label) {
+    const [best, next] = nearestAreas(pt);
+    pick.value = best.name; localStorage.setItem("santa-area", best.name); renderAll();
+    let html = best.d > S.nearKm
+      ? `<strong>${esc(label)}</strong> looks to be outside Santa's usual rounds. The closest is <strong>${best.name}</strong>, about ${distText(best.d)} away, on ${datesFor(best.name)}.`
+      : `The closest round to <strong>${esc(label)}</strong> is <strong>${best.name}</strong> (about ${distText(best.d)} away), on ${datesFor(best.name)}.`;
+    if (next && next.d < S.nearKm && next.d - best.d < 0.4)
+      html += `<p class="also">Also close by: <b>${next.name}</b> on ${datesFor(next.name)}.</p>`;
+    html += `<p class="also">Not right? Pick your area below.</p>`;
+    showFind(html);
+  }
+
+  const POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i;
+  async function geocode(q) {
+    if (POSTCODE.test(q)) {
+      const res = await fetch("https://api.postcodes.io/postcodes/" + encodeURIComponent(q));
+      const j = await res.json();
+      if (!res.ok || !j.result || j.result.latitude == null) throw new Error("We couldn't find that postcode. Check it and try again.");
+      return { pt: [j.result.latitude, j.result.longitude], label: j.result.postcode };
+    }
+    const u = new URL("https://nominatim.openstreetmap.org/search");
+    u.search = new URLSearchParams({ q, format: "jsonv2", limit: "1", countrycodes: "gb",
+      viewbox: "-0.50,52.48,0.02,52.20", bounded: "1" }); // Huntingdon and the villages around it
+    const j = await (await fetch(u)).json();
+    if (!j.length) throw new Error('We couldn\'t find that street. Try your postcode, or add the town, e.g. "Sallowbush Road, Huntingdon".');
+    return { pt: [+j[0].lat, +j[0].lon], label: j[0].name || q };
+  }
+  function busy(btn, on, text) {
+    if (on) { btn.dataset.text = btn.innerHTML; btn.innerHTML = `<span class="spin">❄️</span> ${text}`; btn.disabled = true; }
+    else { btn.innerHTML = btn.dataset.text; btn.disabled = false; }
+  }
+  $("find-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = $("find-input").value.trim();
+    if (!q) { $("find-input").focus(); return; }
+    const btn = e.target.querySelector(".find-go");
+    busy(btn, true, "");
+    try { const g = await geocode(q); showMatch(g.pt, g.label); $("find-input").blur(); }
+    catch (err) {
+      showFind(esc(err instanceof TypeError ? "Couldn't look that up right now. Check your connection, or pick your area below." : err.message), true);
+    } finally { busy(btn, false); }
+  });
+  $("locate-btn").onclick = () => {
+    const btn = $("locate-btn");
+    if (!navigator.geolocation) { showFind("Your browser can't share its location. Enter your postcode instead.", true); return; }
+    busy(btn, true, "Finding you…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { busy(btn, false); showMatch([pos.coords.latitude, pos.coords.longitude], "your location"); },
+      (err) => { busy(btn, false); showFind(err.code === 1 ? "Location access is turned off for this site. Enter your postcode instead." : "Couldn't get your location. Enter your postcode instead.", true); },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+  };
 
   function renderMine() {
     const box = $("mine-result"), a = pick.value;
@@ -163,14 +233,21 @@
 
   // ---- live tracker: expanding panel with the GreenAlp map ----
   const panel = $("tracker-panel"), trackBtn = $("track-btn"), iframe = $("live-tracker-iframe"), loading = $("lt-loading");
-  let loadTimer;
+  const mapBox = $("live-tracker-container");
+  let loadTimer, loadedOnce = false;
+  function mapLoaded() {
+    clearTimeout(loadTimer);
+    loading.classList.add("done");
+    mapBox.classList.remove("updating");
+    if (!loadedOnce) { loadedOnce = true; setTimeout(() => mapBox.classList.add("ready"), 250); } // controls pop out
+  }
   function setMapSrc(src) {
-    loading.classList.remove("done");
+    if (loadedOnce) mapBox.classList.add("updating"); else loading.classList.remove("done");
     iframe.src = src;
     clearTimeout(loadTimer);
-    loadTimer = setTimeout(() => loading.classList.add("done"), 8000); // never leave the cover up
+    loadTimer = setTimeout(mapLoaded, 8000); // never leave the cover up
   }
-  iframe.addEventListener("load", () => { if (iframe.src) { clearTimeout(loadTimer); loading.classList.add("done"); } });
+  iframe.addEventListener("load", () => { if (iframe.getAttribute("src")) mapLoaded(); });
   window.reloadIframe = () => setMapSrc(iframe.src);
   // The map is on another site, so zoom by changing "zoom" in its address and reloading it.
   window.zoomMap = (step) => {
@@ -255,13 +332,23 @@
   if (location.hash === "#track") setTracker(true);
 
   // ---- share ----
-  $("share-btn").onclick = async () => {
-    const data = { title: "Huntingdon Santa", text: "Find out when Santa's sleigh visits your street 🎅", url: location.href.split("?")[0] };
-    try {
-      if (navigator.share) await navigator.share(data);
-      else { await navigator.clipboard.writeText(data.url); $("share-btn").textContent = "✅ Link copied"; }
-    } catch (_) { /* user cancelled */ }
-  };
+  let pageToastTimer;
+  function pageToast(msg) {
+    const t = $("page-toast");
+    t.textContent = msg; t.classList.add("is-visible");
+    clearTimeout(pageToastTimer);
+    pageToastTimer = setTimeout(() => t.classList.remove("is-visible"), 3000);
+  }
+  async function shareApp() {
+    const text = "Find out when Santa's sleigh visits your street, and track him live 🎅";
+    if (navigator.share) {
+      try { await navigator.share({ title: "Huntingdon Santa", text, url: S.shareUrl }); } catch (_) { /* cancelled */ }
+      return;
+    }
+    copy(`${text} ${S.shareUrl}`).then(() => pageToast("Link copied, paste it anywhere to share")).catch(() => pageToast("Share this link: " + S.shareUrl));
+  }
+  $("share-btn").onclick = shareApp;
+  $("tab-share").onclick = shareApp;
 
   // ---- gentle snow ----
   (function snow() {
