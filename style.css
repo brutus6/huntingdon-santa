@@ -237,19 +237,6 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 .suggest b { display: block; color: var(--ink); }
 .suggest small { color: var(--muted); }
 
-/* ===== Music button (top right) ===== */
-.topbar { display: flex; justify-content: center; max-width: 640px; margin: 0 auto; }
-.topbar .music-btn { margin: 10px 0 0; }
-.music-btn {
-  font: inherit; font-size: .85rem; font-weight: 700; color: var(--red-dark); background: rgba(255,255,255,.92);
-  border: 0; border-radius: 999px; padding: 6px 14px; margin-bottom: 8px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
-}
-.music-btn .note { display: inline-block; }
-.music-btn.playing { background: var(--gold); color: var(--ink); }
-.music-btn.playing .note { animation: notebob 1s ease-in-out infinite; }
-@keyframes notebob { 50% { transform: translateY(-3px) rotate(-10deg); } }
-@media (prefers-reduced-motion: reduce) { .music-btn.playing .note { animation: none; } }
-
 /* ===== Install sheet ===== */
 .sheet { position: fixed; inset: 0; z-index: 50; background: rgba(30,10,10,.5); display: flex; align-items: flex-end; justify-content: center; animation: fadeIn .2s ease; }
 .sheet[hidden] { display: none; }
@@ -267,3 +254,17 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes sheetUp { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet-card { animation: none; } }
+
+/* ===== Sleigh update banner (ground team) ===== */
+.alert {
+  display: flex; gap: 10px; align-items: flex-start; text-align: left; margin: -4px 0 14px;
+  background: #fff4d6; border: 2px solid #e8a317; border-radius: 14px; padding: 12px 14px;
+  animation: alertIn .4s ease-out;
+}
+.alert[hidden] { display: none; }
+.alert-icon { font-size: 1.4rem; line-height: 1.2; }
+.alert b { color: #8a5a00; }
+.alert small { color: var(--muted); }
+.alert p { margin: 2px 0 0; font-weight: 600; color: var(--ink); }
+@keyframes alertIn { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .alert { animation: none; } }

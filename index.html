@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <!-- Icons for the tracker's share menu -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="style.css?v=202611271752">
+<link rel="stylesheet" href="style.css?v=202611271759">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -35,15 +35,15 @@
 <header class="top">
   <img id="logo" alt="Huntingdon Santa" referrerpolicy="no-referrer">
   <span id="logo-text" class="logo-text" hidden>🎅 Huntingdon Santa</span>
-  <div class="topbar">
-    <!-- Music is off until someone taps this (only shown when musicEnabled is true in data.js) -->
-    <button id="music-btn" class="music-btn" type="button" aria-pressed="false" aria-label="Turn music on" hidden><span class="note">🎵</span> <span id="music-label">Music on</span></button>
-    <audio id="music" preload="none"></audio>
-  </div>
 </header>
 
 <main>
   <section id="home" class="card hero">
+    <!-- Sleigh update from the ground team (WordPress page "Service Status"); hidden when all is well -->
+    <div id="alert" class="alert" role="status" aria-live="polite" hidden>
+      <span class="alert-icon" aria-hidden="true">⚠️</span>
+      <div><b>Sleigh update</b> <small id="alert-time"></small><p id="alert-text"></p></div>
+    </div>
     <p class="eyebrow" id="hero-eyebrow">Santa's sleigh</p>
     <h1 id="hero-title">Loading…</h1>
     <p id="hero-sub" class="sub"></p>
@@ -176,9 +176,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the app">📲<span>Install</span></button>
 </nav>
 
-<script src="data.js?v=202611271752"></script>
-<script src="areas.js?v=202611271752"></script>
-<script src="music.js?v=202611271752" onerror="window.SANTA_MUSIC = []"></script>
-<script src="app.js?v=202611271752"></script>
+<script src="data.js?v=202611271759"></script>
+<script src="areas.js?v=202611271759"></script>
+<script src="app.js?v=202611271759"></script>
 </body>
 </html>

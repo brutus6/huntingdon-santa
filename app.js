@@ -363,23 +363,39 @@
   });
 
   // ---- live status from the website's "Service Status" page ----
+  // The ground team edits the WordPress page "Service Status" (id 946). "No reported issues" (or ✅, or an
+  // empty page) = all well; any other text shows as an amber banner at the top of the Tonight card.
+  // Checked when the app opens, every minute while it's on screen, and when it comes back on screen.
+  let statusLoaded = false;
+  function updatedAt(wpTime) { // WordPress gives site-local time, e.g. "2026-12-01T18:42:10"
+    const [d, t] = String(wpTime || "").split("T");
+    if (!t) return "";
+    const hhmm = t.slice(0, 5);
+    return d === todayIso() ? `at ${hhmm}` : `${toDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${hhmm}`;
+  }
   async function loadStatus() {
-    const box = $("status"), txt = $("status-text");
+    const box = $("status"), txt = $("status-text"), alert = $("alert");
     try {
-      const res = await fetch(S.statusApi, { cache: "no-store" });
+      const sep = S.statusApi.includes("?") ? "&" : "?";
+      const res = await fetch(`${S.statusApi}${sep}_=${Date.now()}`, { cache: "no-store" }); // always a fresh copy
+      if (!res.ok) throw new Error(res.status);
       const page = (await res.json())[0];
       const el = document.createElement("div");
       el.innerHTML = page.content.rendered;
       const msg = el.textContent.trim().replace(/\s+/g, " ");
-      if (!msg) throw new Error("empty");
-      const ok = /no reported issues|✅/i.test(msg);
-      box.className = "status " + (ok ? "ok" : "warn");
-      txt.textContent = ok ? "Sleigh status: no reported issues" : msg;
+      const ok = !msg || /no reported issues|✅/i.test(msg);
+      statusLoaded = true;
+      alert.hidden = ok;
+      box.hidden = !ok;
+      if (ok) { box.className = "status ok"; txt.textContent = "Sleigh status: no reported issues"; }
+      else { $("alert-text").textContent = msg; $("alert-time").textContent = updatedAt(page.modified) ? `· ${updatedAt(page.modified)}` : ""; }
     } catch (_) {
-      box.className = "status";
+      if (statusLoaded) return; // keep showing the last good status
+      box.hidden = false; box.className = "status";
       txt.innerHTML = `Couldn't get the sleigh status. Check <a href="${S.facebook}" target="_blank" rel="noopener">Facebook</a> for updates.`;
     }
   }
+  setInterval(() => { if (!document.hidden) loadStatus(); }, 60e3);
 
   // ---- live tracker: expanding panel with the GreenAlp map ----
   const panel = $("tracker-panel"), trackBtn = $("track-btn"), iframe = $("live-tracker-iframe"), loading = $("lt-loading");
@@ -485,7 +501,7 @@
     const y = r.height > room ? scrollY + r.top - 8 : scrollY + r.bottom - room;
     if (y > scrollY + 1 || r.top < 0) scrollTo({ top: Math.max(0, y), behavior: "smooth" });
   }
-  // "Tonight" tab: back to the top (music button, tonight's round, Track button). If the map is open
+  // "Tonight" tab: back to the top (logo, tonight's round, Track button). If the map is open
   // and the page top would hide part of it, scroll just far enough to show the whole map instead.
   document.querySelector('.tabs a[href="#home"]').addEventListener("click", (e) => {
     e.preventDefault();
@@ -574,35 +590,6 @@
       requestAnimationFrame(frame);
     })(0);
   })();
-
-  // ---- music: off by default, plays the tracks in music/ in turn while switched on ----
-  const tracks = (S.musicEnabled && window.SANTA_MUSIC) || [], musicBtn = $("music-btn"), audio = $("music");
-  let trackNo = Math.floor(Math.random() * tracks.length), musicOn = false;
-  let failures = 0; // stop if track after track won't load (e.g. offline), instead of trying for ever
-  const playTrack = () => { audio.src = encodeURI(tracks[trackNo]); return audio.play(); };
-  function setMusic(on) {
-    musicOn = on;
-    musicBtn.classList.toggle("playing", on);
-    musicBtn.setAttribute("aria-pressed", String(on));
-    musicBtn.setAttribute("aria-label", on ? "Turn music off" : "Turn music on");
-    $("music-label").textContent = on ? "Music off" : "Music on";
-    if (!on) { audio.pause(); return; }
-    audio.volume = 0.6;
-    (audio.getAttribute("src") ? audio.play() : playTrack()).catch(() => setMusic(false));
-  }
-  if (tracks.length) {
-    musicBtn.hidden = false;
-    musicBtn.onclick = () => setMusic(!musicOn);
-    audio.addEventListener("playing", () => { failures = 0; });
-    audio.addEventListener("ended", () => { trackNo = (trackNo + 1) % tracks.length; playTrack().catch(() => {}); });
-    audio.addEventListener("error", () => {
-      if (!musicOn) return;
-      if (++failures >= Math.min(3, tracks.length)) { failures = 0; setMusic(false); pageToast("Couldn't play the music right now"); return; }
-      trackNo = (trackNo + 1) % tracks.length; playTrack().catch(() => {});
-    });
-    // pause while the app is in the background, carry on when it comes back
-    document.addEventListener("visibilitychange", () => { if (musicOn) (document.hidden ? audio.pause() : audio.play().catch(() => {})); });
-  }
 
   function renderAll() { renderHero(); renderRounds(); renderMine(); }
   renderAll();

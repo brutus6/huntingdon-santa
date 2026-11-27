@@ -89,8 +89,5 @@ window.SANTA = {
     "Hartford": [[52.33798, -0.15961], [52.33989, -0.16332]],
     "Hinchingbrooke": [[52.33356, -0.20776], [52.33254, -0.20512]]
   },
-  // Music button: off until we're sure the PRS/PPL licence covers playing music on the website.
-  // Set to true to switch it back on (tracks are in Bluehost public_html/music/, listed in music.js).
-  musicEnabled: false,
   cic: "Run by volunteers from Huntingdon Santa CIC (company no. 16830709), Orchard House, The Lane, Easton, Huntingdon PE28 0TY."
 };
