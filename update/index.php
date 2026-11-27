@@ -1,0 +1,194 @@
+<?php
+// Leaders' sleigh status form: https://huntingdonsanta.co.uk/update/
+// Posts green / amber / red + a short message to ../sleigh-status.json (read by the app) and notifies
+// Tom through Home Assistant. Needs update/config.php, which the GitHub deploy writes from the repository
+// secrets UPDATE_PIN and HA_WEBHOOK_URL (it is never in the repository).
+declare(strict_types=1);
+require __DIR__ . '/lib.php';
+
+date_default_timezone_set('Europe/London');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+header('Cache-Control: no-store');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+
+const SANTA_LEVELS = ['green' => 'All good', 'amber' => 'Delay or change', 'red' => 'Cancelled / serious'];
+const SANTA_MAX_MESSAGE = 140;
+const SANTA_MAX_FAILS = 5;        // wrong PINs allowed…
+const SANTA_LOCK_SECONDS = 900;   // …per 15 minutes, per connection
+
+$cfgFile = __DIR__ . '/config.php';
+$cfg = is_file($cfgFile) ? require $cfgFile : null;
+$statusFile = dirname(__DIR__) . '/sleigh-status.json';
+$dataDir = __DIR__ . '/data';
+santa_private_dir($dataDir);
+
+$ip = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+$failFile = $dataDir . '/pin-fails.json';
+$fails = is_file($failFile) ? (json_decode((string) file_get_contents($failFile), true) ?: []) : [];
+$now = time();
+foreach ($fails as $k => $times) {
+    $fails[$k] = array_values(array_filter((array) $times, fn($t) => $t > $now - SANTA_LOCK_SECONDS));
+    if (!$fails[$k]) unset($fails[$k]);
+}
+$ipKey = hash('sha256', $ip);
+
+$result = null; // ['ok' => bool, 'text' => string]
+$name = ''; $level = 'green'; $message = '';
+
+function santa_log(string $dir, array $row): void
+{
+    @file_put_contents($dir . '/log.txt', date('Y-m-d H:i:s') . ' ' . json_encode($row, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    $name = santa_clean((string) ($_POST['name'] ?? ''), 40);
+    $level = (string) ($_POST['level'] ?? '');
+    $message = santa_clean((string) ($_POST['message'] ?? ''), SANTA_MAX_MESSAGE);
+    $pin = (string) ($_POST['pin'] ?? '');
+
+    if (!is_array($cfg) || empty($cfg['pin_hash'])) {
+        $result = ['ok' => false, 'text' => "This form isn't set up yet. Please tell Tom."];
+    } elseif (count($fails[$ipKey] ?? []) >= SANTA_MAX_FAILS) {
+        $result = ['ok' => false, 'text' => 'Too many wrong PINs. Please wait 15 minutes and try again.'];
+    } elseif (!password_verify($pin, (string) $cfg['pin_hash'])) {
+        $fails[$ipKey][] = $now;
+        $left = SANTA_MAX_FAILS - count($fails[$ipKey]);
+        $result = ['ok' => false, 'text' => 'Wrong PIN.' . ($left > 0 ? " $left more " . ($left === 1 ? 'try' : 'tries') . ' before a 15-minute wait.' : ' Please wait 15 minutes.')];
+        santa_log($dataDir, ['event' => 'wrong-pin', 'name' => $name]);
+    } elseif ($name === '') {
+        $result = ['ok' => false, 'text' => 'Please put your name, so we know who posted.'];
+    } elseif (!isset(SANTA_LEVELS[$level])) {
+        $result = ['ok' => false, 'text' => 'Please choose green, amber or red.'];
+    } elseif ($level !== 'green' && $message === '') {
+        $result = ['ok' => false, 'text' => 'Please write a short message saying what has happened.'];
+    } elseif (santa_has_swearing($name . ' ' . $message)) {
+        $result = ['ok' => false, 'text' => "Not posted: the message has language we can't put on the website. Please reword it and try again."];
+        santa_log($dataDir, ['event' => 'blocked', 'name' => $name, 'level' => $level, 'message' => $message]);
+        santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
+            'event' => 'blocked', 'name' => $name, 'level' => $level, 'message' => $message, 'time' => date('H:i'),
+        ]);
+    } else {
+        $status = [
+            'level' => $level,
+            'message' => $message !== '' ? $message : 'No reported issues',
+            'updated' => date('c'),
+        ];
+        if (santa_write_atomic($statusFile, json_encode($status, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT))) {
+            $result = ['ok' => true, 'text' => 'Posted at ' . date('H:i') . '. It shows on the website within a minute.'];
+            santa_log($dataDir, ['event' => 'posted', 'name' => $name, 'level' => $level, 'message' => $status['message']]);
+            santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
+                'event' => 'posted', 'name' => $name, 'level' => $level, 'message' => $status['message'], 'time' => date('H:i'),
+            ]);
+            $message = '';
+        } else {
+            $result = ['ok' => false, 'text' => "Sorry, it couldn't be saved on the website. Please tell Tom."];
+        }
+    }
+    santa_write_atomic($failFile, json_encode($fails));
+}
+
+$current = is_file($statusFile) ? json_decode((string) file_get_contents($statusFile), true) : null;
+$h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+?><!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Sleigh status update | Huntingdon Santa</title>
+<link rel="icon" href="../icons/favicon-32.png" type="image/png">
+<style>
+  :root { --red: #b3121f; --red-dark: #7d0b15; --ink: #2a1a14; --muted: #7a6a62; --cream: #fff8ef; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+         background: linear-gradient(180deg, var(--red) 0, var(--red-dark) 220px, #f6ede2 220px); min-height: 100vh; }
+  main { max-width: 520px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { color: #fff; font-size: 1.5rem; margin: 6px 0 14px; text-align: center; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; margin: 12px 0; box-shadow: 0 6px 20px rgba(60,10,10,.15); }
+  label.f { display: block; font-weight: 700; margin: 14px 0 6px; }
+  input[type=text], input[type=password], textarea { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #e6d9cc; background: var(--cream); }
+  textarea { min-height: 90px; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: #f2c14e; }
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .levels input { position: absolute; opacity: 0; pointer-events: none; }
+  .levels label { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border: 3px solid #eee;
+                  border-radius: 16px; cursor: pointer; text-align: center; font-size: .85rem; font-weight: 600; }
+  .dot { width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 -4px 0 rgba(0,0,0,.15); }
+  .g .dot { background: #2bb35a; } .a .dot { background: #f0a30a; } .r .dot { background: #d7263d; }
+  .levels input:checked + label { border-color: var(--ink); background: var(--cream); }
+  .levels input:focus-visible + label { outline: 3px solid #f2c14e; }
+  .count { text-align: right; font-size: .8rem; color: var(--muted); }
+  .remember { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: .9rem; }
+  button { width: 100%; font: inherit; font-weight: 700; font-size: 1.1rem; color: #fff; background: var(--red); border: 0;
+           border-radius: 999px; padding: 15px; margin-top: 16px; cursor: pointer; box-shadow: 0 4px 0 var(--red-dark); }
+  .msg { border-radius: 14px; padding: 14px; font-weight: 600; }
+  .msg.ok { background: #e3f6e9; border: 2px solid #2bb35a; }
+  .msg.bad { background: #fde8e8; border: 2px solid #d7263d; }
+  .now { display: flex; gap: 10px; align-items: center; }
+  .now .dot { width: 22px; height: 22px; flex: none; }
+  .now.green .dot { background: #2bb35a; } .now.amber .dot { background: #f0a30a; } .now.red .dot { background: #d7263d; }
+  .small { font-size: .85rem; color: var(--muted); }
+  a { color: var(--red-dark); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎅 Sleigh status update</h1>
+
+  <?php if ($result): ?>
+    <div class="card msg <?= $result['ok'] ? 'ok' : 'bad' ?>" role="alert"><?= $result['ok'] ? '✅ ' : '❌ ' ?><?= $h($result['text']) ?></div>
+  <?php endif; ?>
+
+  <div class="card">
+    <div class="small">Showing on the website now:</div>
+    <?php if (is_array($current) && isset(SANTA_LEVELS[$current['level'] ?? ''])): ?>
+      <div class="now <?= $h($current['level']) ?>"><span class="dot"></span>
+        <div><b><?= $h($current['message'] ?? '') ?></b><br><span class="small">since <?= $h(date('D j M, H:i', strtotime((string) ($current['updated'] ?? '')) ?: time())) ?></span></div></div>
+    <?php else: ?>
+      <div class="now green"><span class="dot"></span><b>No reported issues</b></div>
+    <?php endif; ?>
+  </div>
+
+  <form class="card" method="post" autocomplete="off">
+    <label class="f">How's it going?</label>
+    <div class="levels">
+      <?php foreach (SANTA_LEVELS as $k => $label): ?>
+        <input type="radio" name="level" id="lv-<?= $k ?>" value="<?= $k ?>" <?= $level === $k ? 'checked' : '' ?>>
+        <label for="lv-<?= $k ?>" class="<?= $k[0] ?>"><span class="dot"></span><?= $h(ucfirst($k)) ?><br><span class="small"><?= $h($label) ?></span></label>
+      <?php endforeach; ?>
+    </div>
+
+    <label class="f" for="message">Short message <span class="small">(optional for green)</span></label>
+    <textarea id="message" name="message" maxlength="<?= SANTA_MAX_MESSAGE ?>" placeholder="e.g. Running about 20 minutes late, sorry!"><?= $h($message) ?></textarea>
+    <div class="count"><span id="left"><?= SANTA_MAX_MESSAGE ?></span> characters left</div>
+
+    <label class="f" for="name">Your name <span class="small">(not shown on the website)</span></label>
+    <input type="text" id="name" name="name" maxlength="40" required value="<?= $h($name) ?>" autocomplete="name">
+
+    <label class="f" for="pin">Leaders' PIN</label>
+    <input type="password" id="pin" name="pin" inputmode="numeric" required autocomplete="current-password">
+
+    <label class="remember"><input type="checkbox" id="remember"> Remember my name and PIN on this phone</label>
+
+    <button type="submit">Post to the website</button>
+    <p class="small">Green with no message shows "No reported issues". Messages are checked for bad language before they go live. Tom gets a notification for every post.</p>
+  </form>
+  <p class="small" style="text-align:center"><a href="../">See the website</a></p>
+</main>
+<script>
+  const msg = document.getElementById("message"), left = document.getElementById("left");
+  const count = () => (left.textContent = msg.maxLength - msg.value.length);
+  msg.addEventListener("input", count); count();
+  // Remember name + PIN on this phone only if asked
+  const name = document.getElementById("name"), pin = document.getElementById("pin"), remember = document.getElementById("remember");
+  const saved = JSON.parse(localStorage.getItem("santa-leader") || "null");
+  if (saved) { remember.checked = true; if (!name.value) name.value = saved.name || ""; pin.value = saved.pin || ""; }
+  document.querySelector("form").addEventListener("submit", () => {
+    if (remember.checked) localStorage.setItem("santa-leader", JSON.stringify({ name: name.value, pin: pin.value }));
+    else localStorage.removeItem("santa-leader");
+  });
+</script>
+</body>
+</html>

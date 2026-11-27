@@ -362,32 +362,50 @@
   });
 
   // ---- live status from the website's "Service Status" page ----
-  // The ground team edits the WordPress page "Service Status" (id 946). "No reported issues" (or ✅, or an
-  // empty page) = all well; any other text shows as an amber banner at the top of the Tonight card.
+  // Sleigh status from the leaders' form (/update/ writes /sleigh-status.json: green, amber or red + message).
+  // Falls back to the WordPress "Service Status" page if the form has never been used.
+  // Green shows as the small line under the Track button; amber and red as a banner at the top of the card.
   // Checked when the app opens, every minute while it's on screen, and when it comes back on screen.
   let statusLoaded = false;
-  function updatedAt(wpTime) { // WordPress gives site-local time, e.g. "2026-12-01T18:42:10"
-    const [d, t] = String(wpTime || "").split("T");
-    if (!t) return "";
-    const hhmm = t.slice(0, 5);
-    return d === todayIso() ? `at ${hhmm}` : `${toDate(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${hhmm}`;
+  function updatedAt(iso) { // both sources give UK local time first: "2026-12-01T18:42:10(+00:00)"
+    const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(String(iso || ""));
+    if (!m) return "";
+    return m[1] === todayIso() ? `at ${m[2]}` : `${toDate(m[1]).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${m[2]}`;
+  }
+  async function fetchStatus() {
+    const fresh = (u) => `${u}${u.includes("?") ? "&" : "?"}_=${Date.now()}`; // always a fresh copy
+    const res = await fetch(fresh(S.statusFile), { cache: "no-store" });
+    if (res.ok) {
+      const j = await res.json();
+      if (["green", "amber", "red"].includes(j.level)) return { level: j.level, message: String(j.message || ""), updated: j.updated };
+    } else if (res.status !== 404) throw new Error(res.status);
+    const wp = await fetch(fresh(S.statusApi), { cache: "no-store" }); // form not used yet
+    if (!wp.ok) throw new Error(wp.status);
+    const page = (await wp.json())[0];
+    const el = document.createElement("div");
+    el.innerHTML = page ? page.content.rendered : "";
+    const msg = el.textContent.trim().replace(/\s+/g, " ");
+    return { level: !msg || /no reported issues|✅/i.test(msg) ? "green" : "amber", message: msg, updated: page && page.modified };
   }
   async function loadStatus() {
     const box = $("status"), txt = $("status-text"), alert = $("alert");
     try {
-      const sep = S.statusApi.includes("?") ? "&" : "?";
-      const res = await fetch(`${S.statusApi}${sep}_=${Date.now()}`, { cache: "no-store" }); // always a fresh copy
-      if (!res.ok) throw new Error(res.status);
-      const page = (await res.json())[0];
-      const el = document.createElement("div");
-      el.innerHTML = page.content.rendered;
-      const msg = el.textContent.trim().replace(/\s+/g, " ");
-      const ok = !msg || /no reported issues|✅/i.test(msg);
+      const st = await fetchStatus();
       statusLoaded = true;
-      alert.hidden = ok;
-      box.hidden = !ok;
-      if (ok) { box.className = "status ok"; txt.textContent = "Sleigh status: no reported issues"; }
-      else { $("alert-text").textContent = msg; $("alert-time").textContent = updatedAt(page.modified) ? `· ${updatedAt(page.modified)}` : ""; }
+      const green = st.level === "green";
+      alert.hidden = green;
+      box.hidden = !green;
+      if (green) {
+        box.className = "status ok";
+        const msg = st.message.replace(/^✅\s*/, "");
+        txt.textContent = !msg || /^no reported issues$/i.test(msg) ? "Sleigh status: no reported issues" : `Sleigh status: ${msg}`;
+      } else {
+        alert.className = "alert " + st.level;
+        $("alert-icon").textContent = st.level === "red" ? "⛔" : "⚠️";
+        $("alert-text").textContent = st.message;
+        const at = updatedAt(st.updated);
+        $("alert-time").textContent = at ? `· ${at}` : "";
+      }
     } catch (_) {
       if (statusLoaded) return; // keep showing the last good status
       box.hidden = false; box.className = "status";

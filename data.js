@@ -10,6 +10,9 @@ window.SANTA = {
   // What the tracker's share menu sends
   shareUrl: "https://huntingdonsanta.co.uk/",
   shareText: "I'm tracking Huntingdon Santa! 🎅 Follow his sleigh live:",
+  // Sleigh status: written by the leaders' form at /update/. If it has never been used, the old
+  // WordPress "Service Status" page (statusApi) is used instead.
+  statusFile: "/sleigh-status.json",
   statusApi: "https://huntingdonsanta.co.uk/wp-json/wp/v2/pages?slug=santaupdatemessage&_fields=content,modified",
   facebook: "https://www.facebook.com/huntingdonsanta/",
   whatsapp: "https://chat.whatsapp.com/H4U7P81veX4KeOAUbUECOD",

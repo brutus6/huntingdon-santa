@@ -276,3 +276,6 @@ svg.fa { width: 20px; height: 20px; display: block; }
    (shows anyway after 3 s if the script can't run) */
 .booting main { visibility: hidden; animation: unboot 0s 3s forwards; }
 @keyframes unboot { to { visibility: visible; } }
+
+.alert.red { background: #fde8e8; border-color: #d7263d; }
+.alert.red b { color: #a3172b; }

@@ -22,6 +22,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The leaders' status form (update/) is PHP: check it, and test the swear-word filter, before uploading
+      - name: Check the status form
+        run: |
+          for f in update/*.php; do php -l "$f"; done
+          php update/selftest.php
+
+      # update/config.php holds the leaders' PIN (scrambled) and the Home Assistant webhook. It is made here
+      # from the repository secrets UPDATE_PIN and HA_WEBHOOK_URL and is never stored in the repository.
+      - name: Write the status form settings from secrets
+        env:
+          UPDATE_PIN: ${{ secrets.UPDATE_PIN }}
+          HA_WEBHOOK_URL: ${{ secrets.HA_WEBHOOK_URL }}
+        run: |
+          if [ -z "$UPDATE_PIN" ]; then
+            echo "::warning::UPDATE_PIN secret not set, so /update/ will say it isn't set up yet"
+            exit 0
+          fi
+          php -r '$c = ["pin_hash" => password_hash(getenv("UPDATE_PIN"), PASSWORD_DEFAULT), "ha_webhook" => (string) getenv("HA_WEBHOOK_URL")];
+                  file_put_contents("update/config.php", "<?php\n// Made by the GitHub deploy from repository secrets. Do not edit.\nreturn " . var_export($c, true) . ";\n");'
+          php -l update/config.php
+
       - name: Upload changed files by FTP (TLS)
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
@@ -33,9 +54,13 @@ jobs:
           security: loose
           # The FTP account's folder is public_html (WordPress lives here too)
           server-dir: ./
-          # Never upload anything that could replace a WordPress file
+          # Never upload anything that could replace a WordPress file: no PHP except the status form in
+          # update/ (patterns are applied in order; "!" lets update/*.php back in).
           exclude: |
             **/*.php
+            !update/*.php
+            update/selftest.php
+            update/data/**
             **/.htaccess
             **/.user.ini
             wp-*/**
