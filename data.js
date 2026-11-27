@@ -24,6 +24,9 @@ window.SANTA = {
     { label: "GoFundMe", note: "Give through our GoFundMe page",
       url: "https://www.gofundme.com/f/huntingdonsanta", icon: "💚" }
   ],
+  // Usual setting-off times (24-hour UK time): weekdays 6:30pm but we aim for 6:20, Sundays 4:30pm.
+  // A round can have its own time with start: "17:45".
+  startTimes: { weekday: "18:20", sunday: "16:30" },
   rounds: [
     { date: "2026-12-01", area: "Sawtry" },
     { date: "2026-12-02", area: "Alconbury Weald" },

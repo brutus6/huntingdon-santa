@@ -290,3 +290,4 @@ svg.fa { width: 20px; height: 20px; display: block; }
 .sheet-card.disclaimer ul { padding-left: 1.2em; margin: 0 0 12px; }
 .sheet-card.disclaimer li { margin: 0 0 10px; }
 .sheet-card.disclaimer li::marker { color: #e0a800; }
+.rounds .when { display: block; font-size: .78rem; font-weight: 500; color: var(--muted); }

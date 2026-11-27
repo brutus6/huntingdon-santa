@@ -13,6 +13,10 @@
   const sleepsUntil = (iso) => Math.round((toDate(iso) - toDate(todayIso())) / 864e5);
   const longDate = (iso) => toDate(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  // Setting-off time for a round: its own start, or the usual weekday / Sunday time
+  const startOf = (r) => (r.special ? null : r.start || (toDate(r.date).getDay() === 0 ? S.startTimes.sunday : S.startTimes.weekday));
+  const startMs = (r) => { const [h, m] = startOf(r).split(":").map(Number); const d = toDate(r.date); d.setHours(h, m, 0, 0); return d.getTime(); };
+  const clock = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 
   const rounds = S.rounds.slice().sort((a, b) => a.date.localeCompare(b.date));
   const baseArea = (a) => a.replace(/\s+\d+$/, "");
@@ -45,20 +49,27 @@
       h.textContent = "Santa is flying all around the world tonight! 🌍";
       sub.textContent = "Off to bed early so he can visit. Thank you for supporting Huntingdon Santa!";
     } else if (tonight) {
+      const long = tonight.long ? " It's a long round tonight." : "";
       eb.textContent = "Tonight";
       h.textContent = `Santa is in ${tonight.area} tonight!`;
-      sub.textContent = tonight.long ? "It's a long round tonight. Listen out for the sleigh." : "Listen out for the sleigh, and track it live below.";
+      if (now().getTime() < startMs(tonight)) { // not set off yet: count down to it
+        sub.textContent = `Setting off at about ${clock(startOf(tonight))}.${long} Track the sleigh live below.`;
+        $("countdown").hidden = false;
+        tick(startMs(tonight));
+      } else {
+        sub.textContent = `Santa's out now!${long} Listen out for the sleigh, and track it live below.`;
+      }
     } else if (t < first.date) {
       eb.textContent = `Countdown to Huntingdon Santa ${S.year}`;
       h.textContent = `First round: ${first.area}`;
-      sub.textContent = `${longDate(first.date)}. ${plural(sleepsUntil(first.date), "sleep")} to go!`;
+      sub.textContent = `${longDate(first.date)}, setting off at about ${clock(startOf(first))}. ${plural(sleepsUntil(first.date), "sleep")} to go!`;
       $("countdown").hidden = false;
-      tick(first.date);
+      tick(startMs(first));
     } else if (next) {
       const n = sleepsUntil(next.date);
       eb.textContent = "No round tonight";
       h.textContent = next.special ? "Next: Christmas Eve, all around the world! 🌍" : `Next: ${next.area}`;
-      sub.textContent = `${longDate(next.date)}${n === 1 ? ", tomorrow!" : `, in ${plural(n, "sleep")}`}`;
+      sub.textContent = `${longDate(next.date)}${n === 1 ? ", tomorrow" : `, in ${plural(n, "sleep")}`}${next.special ? "!" : `, from about ${clock(startOf(next))}`}`;
     } else if (t > last.date) {
       eb.textContent = "Back at the North Pole";
       h.textContent = "Thank you, Huntingdon! 🎄";
@@ -66,14 +77,13 @@
     }
   }
 
-  // Counts to midnight at the start of the first round day.
+  // Counts down to a round's setting-off time.
   let timer;
-  function tick(iso) {
+  function tick(target) {
     clearInterval(timer);
-    const target = toDate(iso).getTime();
     const draw = () => {
       let s = Math.max(0, Math.floor((target - now().getTime()) / 1000));
-      $("cd-sleeps").textContent = sleepsUntil(iso);
+      $("cd-sleeps").textContent = Math.floor(s / 86400);
       $("cd-hours").textContent = Math.floor((s % 86400) / 3600);
       $("cd-mins").textContent = Math.floor((s % 3600) / 60);
       $("cd-secs").textContent = s % 60;
@@ -91,7 +101,7 @@
       const cls = [r.date < t ? "past" : "", r.date === t ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : ""].join(" ");
       return `<li class="${cls}">
         <span class="d"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></span>
-        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}</span>
+        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from about ${clock(startOf(r))}</small>`}</span>
         ${r.special ? "" : `<button class="cal" data-date="${r.date}" title="Add to calendar" aria-label="Add ${r.area} to calendar">📅</button>`}
       </li>`;
     }).join("");
@@ -191,7 +201,7 @@
   }
   // Wording is about proximity only ("the nearest round is…"), never "your street is on…", as routes can change.
   const away = (m) => (m <= 50 ? "within 50 m" : m < 950 ? `about ${Math.round(m / 10) * 10} m away` : `about ${(m / 1000).toFixed(1)} km away`);
-  const datesHtml = (rs) => rs.map((r) => `<b>${longDate(r.date)}</b>`).join(" and ");
+  const datesHtml = (rs) => rs.map((r) => `<b>${longDate(r.date)}</b> from about ${clock(startOf(r))}`).join(" and ");
   function showMatch(pt, label) {
     const m = matchPoint(pt), who = `<strong>${esc(label)}</strong>`;
     let html;
@@ -333,7 +343,7 @@
     box.innerHTML = visits.map((r) => {
       const n = sleepsUntil(r.date);
       const when = r.date === t ? "<strong>Tonight!</strong>" : n > 0 ? `in ${plural(n, "sleep")}` : "already been, thank you!";
-      return `<p style="margin:0 0 8px"><strong>${longDate(r.date)}</strong><br>${r.area}: ${when}${r.long ? ' <span class="badge">Long round</span>' : ""}</p>
+      return `<p style="margin:0 0 8px"><strong>${longDate(r.date)}</strong>, from about ${clock(startOf(r))}<br>${r.area}: ${when}${r.long ? ' <span class="badge">Long round</span>' : ""}</p>
         ${n >= 0 ? `<button class="btn ghost cal-btn" data-date="${r.date}">📅 Add to my calendar</button>` : ""}`;
     }).join('<hr style="border:0;border-top:1px solid #eadfd4;margin:12px 0">');
   }
@@ -342,14 +352,24 @@
   function addToCalendar(iso) {
     const r = rounds.find((x) => x.date === iso);
     const d = iso.replace(/-/g, "");
-    const end = isoOf(new Date(toDate(iso).getTime() + 36 * 3600e3)).replace(/-/g, "");
+    const esc = (t) => t.replace(/[,;\\]/g, "\\$&");
+    // Timed event in UK time: from the setting-off time, about 2 hours (3 for a long round), reminder 30 min before
+    const [h, m] = startOf(r).split(":").map(Number), endH = h + (r.long ? 3 : 2);
+    const hm = (hh, mm) => `${String(hh).padStart(2, "0")}${String(mm).padStart(2, "0")}00`;
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Huntingdon Santa//App//EN", "BEGIN:VEVENT",
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Huntingdon Santa//App//EN",
+      "BEGIN:VTIMEZONE", "TZID:Europe/London",
+      "BEGIN:STANDARD", "DTSTART:19701025T020000", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "TZNAME:GMT", "END:STANDARD",
+      "BEGIN:DAYLIGHT", "DTSTART:19700329T010000", "TZOFFSETFROM:+0000", "TZOFFSETTO:+0100", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "TZNAME:BST", "END:DAYLIGHT",
+      "END:VTIMEZONE",
+      "BEGIN:VEVENT",
       `UID:${d}-${baseArea(r.area).replace(/\W/g, "")}@huntingdonsanta.co.uk`, `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${end}`,
-      `SUMMARY:🎅 Huntingdon Santa in ${r.area.replace(/[,;]/g, "\\$&")}`,
-      `DESCRIPTION:Santa's sleigh visits ${r.area.replace(/[,;]/g, "\\$&")} tonight. Track him live: ${S.trackerUrl}`,
-      `URL:${S.trackerUrl}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+      `DTSTART;TZID=Europe/London:${d}T${hm(h, m)}`, `DTEND;TZID=Europe/London:${d}T${hm(endH, m)}`,
+      `SUMMARY:🎅 Huntingdon Santa in ${esc(r.area)}`,
+      `DESCRIPTION:Santa's sleigh visits ${esc(r.area)} tonight\\, setting off at about ${clock(startOf(r))}. Times are approximate. Track him live: ${S.trackerUrl}`,
+      `URL:${S.trackerUrl}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Santa's sleigh sets off in 30 minutes 🎅", "TRIGGER:-PT30M", "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
     a.download = `santa-${baseArea(r.area).toLowerCase().replace(/\W+/g, "-")}-${iso}.ics`;
