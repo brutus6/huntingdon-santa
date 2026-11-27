@@ -218,7 +218,7 @@
       html = (m ? `Santa isn't visiting ${esc(m.outline)} this year. ` : "")
         + `🎅 The nearest round to ${who} is <strong>${esc(best.name)}</strong>, ${away(best.d * 1000)}: ${datesHtml(roundsFor(best.name))}.`;
     }
-    html += `<p class="also">Routes can change on the night, so follow Santa on the live tracker. Not right? Pick your area below.</p>`;
+    html += `<p class="also">Routes can change on the night, so follow Santa on the live tracker.<br>Not right? Pick your area below.</p>`;
     localStorage.setItem("santa-area", pick.value);
     renderAll();
     showFind(html);
@@ -607,6 +607,16 @@
       requestAnimationFrame(frame);
     })(0);
   })();
+
+  // ---- "Please be kind to our volunteers" box + full disclaimer pop-up (text in data.js) ----
+  const kindSheet = $("disclaimer-sheet");
+  $("kind-text").textContent = S.kindMessage || "";
+  const disclaimer = [].concat(S.disclaimer || []).filter(Boolean);
+  $("disclaimer-text").innerHTML = disclaimer.map((p) => `<p>${String(p).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</p>`).join("");
+  $("kind-more").hidden = !disclaimer.length;
+  $("kind-more").onclick = () => { kindSheet.hidden = false; kindSheet.querySelector(".sheet-card").scrollTop = 0; };
+  kindSheet.addEventListener("click", (e) => { if (e.target === kindSheet || e.target.closest(".sheet-close")) kindSheet.hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") kindSheet.hidden = true; });
 
   function renderAll() { renderHero(); renderRounds(); renderMine(); }
   renderAll();

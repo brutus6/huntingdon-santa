@@ -91,6 +91,11 @@ window.SANTA = {
     "Hartford": [[52.33798, -0.15961], [52.33989, -0.16332]],
     "Hinchingbrooke": [[52.33356, -0.20776], [52.33254, -0.20512]]
   },
-  cic: ["Run by volunteers from Huntingdon Santa CIC (company no. 16830709)",
+  cic: ["Run by volunteers from Huntingdon Santa CIC",
+        "Company no. 16830709",
         "Orchard House, The Lane, Easton, Huntingdon PE28 0TY"],
+  // "Please be kind to our volunteers" box: short message, and the full disclaimer shown by "Read more"
+  // (one string per paragraph; if the list is empty the Read more button is hidden)
+  kindMessage: "Huntingdon Santa is run entirely by local volunteers who give up their evenings in December. Routes and timings can change because of the weather, traffic or safety, so please be patient, give the sleigh plenty of room and treat our helpers kindly.",
+  disclaimer: [],
 };

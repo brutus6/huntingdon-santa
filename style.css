@@ -279,3 +279,11 @@ svg.fa { width: 20px; height: 20px; display: block; }
 
 .alert.red { background: #fde8e8; border-color: #d7263d; }
 .alert.red b { color: #a3172b; }
+
+/* ===== Kindness box + disclaimer pop-up ===== */
+.kind { border-left: 6px solid #2bb35a; }
+.kind h2 { color: var(--green); }
+.kind p { margin: 0; }
+.sheet-card.disclaimer { max-height: 85vh; overflow-y: auto; text-align: left; }
+.sheet-card.disclaimer h3 { text-align: center; padding: 0 28px; }
+.sheet-card.disclaimer p { margin: 0 0 12px; }

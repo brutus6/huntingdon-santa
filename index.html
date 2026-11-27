@@ -25,7 +25,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202611271847">
+<link rel="stylesheet" href="style.css?v=202611271856">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -132,6 +132,12 @@
     <p class="tiny">Streets and postcodes are looked up with postcodes.io and Photon (map data © OpenStreetMap contributors). "Use my location" is worked out on your phone and isn't sent anywhere.</p>
   </section>
 
+  <section id="kind" class="card kind">
+    <h2>💚 Please be kind to our volunteers</h2>
+    <p id="kind-text"></p>
+    <button id="kind-more" class="btn ghost" type="button" hidden>Read more</button>
+  </section>
+
   <section id="rounds" class="card">
     <h2>Rounds for <span class="yr"></span></h2>
     <p class="hint">Nights not listed have no round. <span class="badge">Long round</span> means a longer route than usual.</p>
@@ -160,6 +166,16 @@
 
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
 
+<!-- Full disclaimer, opened by "Read more" in the kindness box -->
+<div id="disclaimer-sheet" class="sheet" hidden>
+  <div class="sheet-card disclaimer" role="dialog" aria-modal="true" aria-labelledby="disclaimer-title">
+    <button class="sheet-close" type="button" aria-label="Close">✕</button>
+    <h3 id="disclaimer-title">Please read before you visit the sleigh</h3>
+    <div id="disclaimer-text"></div>
+    <button class="btn sheet-close" type="button">Close</button>
+  </div>
+</div>
+
 <!-- How to install, for phones that can't install with one tap (iPhone) -->
 <div id="install-sheet" class="sheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="install-title">
@@ -179,8 +195,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the app">📲<span>Install</span></button>
 </nav>
 
-<script src="data.js?v=202611271847"></script>
-<script src="areas.js?v=202611271847"></script>
-<script src="app.js?v=202611271847"></script>
+<script src="data.js?v=202611271856"></script>
+<script src="areas.js?v=202611271856"></script>
+<script src="app.js?v=202611271856"></script>
 </body>
 </html>
