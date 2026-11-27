@@ -116,10 +116,13 @@ function santa_write_atomic(string $file, string $data): bool
     return @rename($tmp, $file);
 }
 
-/** Send JSON to the Home Assistant webhook. Never blocks the post for long, and never fails it. */
-function santa_notify(string $url, array $payload): bool
+/** Send JSON to the Home Assistant webhook. Never blocks the post for long, and never fails it.
+ *  Returns '' when it worked, otherwise a short reason (shown to the leader, so they can tell Tom). */
+function santa_notify(string $url, array $payload): string
 {
-    if ($url === '' || !preg_match('~^https://~', $url)) return false;
+    $url = trim($url);
+    if ($url === '') return 'not set up';
+    if (!preg_match('~^https://~', $url)) return 'bad address';
     $body = json_encode($payload, JSON_UNESCAPED_UNICODE);
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
@@ -129,11 +132,16 @@ function santa_notify(string $url, array $payload): bool
         ]);
         curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
         curl_close($ch);
-        return $code >= 200 && $code < 300;
+        if ($code >= 200 && $code < 300) return '';
+        return $code ? "HTTP $code" : ($err !== '' ? santa_cut($err, 80) : 'no reply');
     }
     $ctx = stream_context_create(['http' => [
-        'method' => 'POST', 'header' => "Content-Type: application/json\r\n", 'content' => $body, 'timeout' => 6,
+        'method' => 'POST', 'header' => "Content-Type: application/json\r\n", 'content' => $body, 'timeout' => 6, 'ignore_errors' => true,
     ]]);
-    return @file_get_contents($url, false, $ctx) !== false;
+    $ok = @file_get_contents($url, false, $ctx);
+    $status = isset($http_response_header[0]) ? (string) $http_response_header[0] : '';
+    if ($ok !== false && preg_match('~ 2\d\d ~', $status . ' ')) return '';
+    return $status !== '' ? santa_cut($status, 40) : 'no reply';
 }

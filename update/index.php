@@ -65,10 +65,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $result = ['ok' => false, 'text' => 'Please write a short message saying what has happened.'];
     } elseif (santa_has_swearing($name . ' ' . $message)) {
         $result = ['ok' => false, 'text' => "Not posted: the message has language we can't put on the website. Please reword it and try again."];
-        santa_log($dataDir, ['event' => 'blocked', 'name' => $name, 'level' => $level, 'message' => $message]);
-        santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
+        $why = santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
             'event' => 'blocked', 'name' => $name, 'level' => $level, 'message' => $message, 'time' => date('H:i'),
         ]);
+        santa_log($dataDir, ['event' => 'blocked', 'name' => $name, 'level' => $level, 'message' => $message, 'notify' => $why ?: 'ok']);
     } else {
         $status = [
             'level' => $level,
@@ -77,10 +77,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         ];
         if (santa_write_atomic($statusFile, json_encode($status, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT))) {
             $result = ['ok' => true, 'text' => 'Posted at ' . date('H:i') . '. It shows on the website within a minute.'];
-            santa_log($dataDir, ['event' => 'posted', 'name' => $name, 'level' => $level, 'message' => $status['message']]);
-            santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
+            $why = santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
                 'event' => 'posted', 'name' => $name, 'level' => $level, 'message' => $status['message'], 'time' => date('H:i'),
             ]);
+            $result['text'] .= $why === '' ? ' 📲 Tom has been notified.' : " ⚠️ Couldn't notify Tom ($why), so please message him.";
+            santa_log($dataDir, ['event' => 'posted', 'name' => $name, 'level' => $level, 'message' => $status['message'], 'notify' => $why ?: 'ok']);
             $message = '';
         } else {
             $result = ['ok' => false, 'text' => "Sorry, it couldn't be saved on the website. Please tell Tom."];

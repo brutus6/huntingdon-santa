@@ -39,7 +39,7 @@ jobs:
             echo "::warning::UPDATE_PIN secret not set, so /update/ will say it isn't set up yet"
             exit 0
           fi
-          php -r '$c = ["pin_hash" => password_hash(getenv("UPDATE_PIN"), PASSWORD_DEFAULT), "ha_webhook" => (string) getenv("HA_WEBHOOK_URL")];
+          php -r '$c = ["pin_hash" => password_hash(trim((string) getenv("UPDATE_PIN")), PASSWORD_DEFAULT), "ha_webhook" => trim((string) getenv("HA_WEBHOOK_URL"))];
                   file_put_contents("update/config.php", "<?php\n// Made by the GitHub deploy from repository secrets. Do not edit.\nreturn " . var_export($c, true) . ";\n");'
           php -l update/config.php
 
