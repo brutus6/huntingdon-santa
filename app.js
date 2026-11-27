@@ -414,7 +414,7 @@
     panel.setAttribute("aria-hidden", String(!open));
     trackBtn.setAttribute("aria-expanded", String(open));
     $("track-label").textContent = open ? "Hide live map" : "Track Santa live";
-    if (open) setTimeout(() => panel.scrollIntoView({ behavior: "smooth", block: "nearest" }), 450);
+    if (open) setTimeout(showWholeMap, 650); // after the expand animation
     else setShareOpen(false);
   }
   trackBtn.onclick = () => setTracker(!panel.classList.contains("open"));
@@ -477,6 +477,23 @@
     }
     setTimeout(() => setShareOpen(false), 150);
   }));
+
+  // Scroll so the whole map, including its buttons, sits above the bottom tab bar
+  function showWholeMap() {
+    const room = innerHeight - document.querySelector(".tabs").offsetHeight - 12;
+    const r = mapBox.getBoundingClientRect();
+    const y = r.height > room ? scrollY + r.top - 8 : scrollY + r.bottom - room;
+    if (y > scrollY + 1 || r.top < 0) scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+  }
+  // "Tonight" tab: back to the top (music button, tonight's round, Track button). If the map is open
+  // and the page top would hide part of it, scroll just far enough to show the whole map instead.
+  document.querySelector('.tabs a[href="#home"]').addEventListener("click", (e) => {
+    e.preventDefault();
+    if (!panel.classList.contains("open")) { scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const room = innerHeight - document.querySelector(".tabs").offsetHeight - 12;
+    if (scrollY + mapBox.getBoundingClientRect().bottom <= room) scrollTo({ top: 0, behavior: "smooth" });
+    else showWholeMap();
+  });
 
   // Opening the app at …/#track shows the map straight away
   if (location.hash === "#track") setTracker(true);
@@ -559,7 +576,7 @@
   })();
 
   // ---- music: off by default, plays the tracks in music/ in turn while switched on ----
-  const tracks = window.SANTA_MUSIC || [], musicBtn = $("music-btn"), audio = $("music");
+  const tracks = (S.musicEnabled && window.SANTA_MUSIC) || [], musicBtn = $("music-btn"), audio = $("music");
   let trackNo = Math.floor(Math.random() * tracks.length), musicOn = false;
   let failures = 0; // stop if track after track won't load (e.g. offline), instead of trying for ever
   const playTrack = () => { audio.src = encodeURI(tracks[trackNo]); return audio.play(); };
