@@ -31,9 +31,14 @@ jobs:
           protocol: ftps
           # Bluehost's certificate is for *.bluehost.com, not this hostname: still encrypted, name not checked
           security: loose
-          # TEST FIRST: a hidden folder. Switch to ./ to make it the live home page.
-          server-dir: app-test/
+          # The FTP account's folder is public_html (WordPress lives here too)
+          server-dir: ./
+          # Never upload anything that could replace a WordPress file
           exclude: |
+            **/*.php
+            **/.htaccess
+            **/.user.ini
+            wp-*/**
             **/.git*
             **/.git*/**
             .github/**
