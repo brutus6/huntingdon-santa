@@ -498,7 +498,47 @@
     copy(`${text} ${S.shareUrl}`).then(() => pageToast("Link copied, paste it anywhere to share")).catch(() => pageToast("Share this link: " + S.shareUrl));
   }
   $("share-btn").onclick = shareApp;
-  $("tab-share").onclick = shareApp;
+
+  // ---- Install tab: one-tap install where the browser allows it (Android, Chrome/Edge on computers),
+  //      otherwise a card with the steps (iPhone). Inside the installed app it becomes a Share tab. ----
+  const tab = $("tab-install"), sheet = $("install-sheet");
+  const ua = navigator.userAgent || "";
+  const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let installEvt = null;
+  function setTab(kind) {
+    tab.dataset.kind = kind;
+    tab.innerHTML = kind === "install" ? "📲<span>Install</span>" : "📤<span>Share</span>";
+    tab.setAttribute("aria-label", kind === "install" ? "Install the app" : "Share the app");
+  }
+  setTab(installed() ? "share" : "install");
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
+  window.addEventListener("appinstalled", () => {
+    installEvt = null; sheet.hidden = true; setTab("share");
+    pageToast("Installed! Look for Huntingdon Santa on your home screen 🎅");
+  });
+  sheet.addEventListener("click", (e) => { if (e.target === sheet || e.target.closest(".sheet-close")) sheet.hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
+  function installSteps() {
+    if (isIOS) return `<ol><li>Open this page in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button <span class="ios-share">⬆</span> (bottom of the screen, or top on iPad).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>`;
+    if (/android/i.test(ua)) return `<ol><li>Tap the <b>⋮</b> menu at the top right of Chrome.</li>
+      <li>Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>.</li></ol>`;
+    return `<ol><li>In <b>Chrome</b> or <b>Edge</b>, click the install icon at the right-hand end of the address bar, or open the <b>⋮</b> menu and choose <b>Install</b>.</li>
+      <li>In other browsers, bookmark this page instead.</li></ol>`;
+  }
+  tab.onclick = async () => {
+    if (tab.dataset.kind === "share") { shareApp(); return; }
+    if (installEvt) { // the browser's own install prompt
+      const evt = installEvt; installEvt = null;
+      evt.prompt();
+      try { if ((await evt.userChoice).outcome === "accepted") setTab("share"); } catch (_) { /* ignore */ }
+      return;
+    }
+    $("install-steps").innerHTML = installSteps();
+    sheet.hidden = false;
+  };
 
   // ---- gentle snow ----
   (function snow() {

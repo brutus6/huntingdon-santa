@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <!-- Icons for the tracker's share menu -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="style.css?v=202611271715">
+<link rel="stylesheet" href="style.css?v=202611271729">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -157,17 +157,28 @@
 
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
 
+<!-- How to install, for phones that can't install with one tap (iPhone) -->
+<div id="install-sheet" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <button class="sheet-close" type="button" aria-label="Close">✕</button>
+    <img src="icons/santa-192.png" alt="" class="sheet-icon" width="64" height="64">
+    <h3 id="install-title">Install Huntingdon Santa</h3>
+    <div id="install-steps"></div>
+    <button class="btn sheet-close" type="button">Got it</button>
+  </div>
+</div>
+
 <nav class="tabs" aria-label="Sections">
   <a href="#home">🎅<span>Tonight</span></a>
   <a href="#rounds">🗓️<span>Rounds</span></a>
   <a href="#donate">🎁<span>Donate</span></a>
   <a href="#help">🙋<span>Help</span></a>
-  <button type="button" id="tab-share" class="tab-share" aria-label="Share the app">📤<span>Share</span></button>
+  <button type="button" id="tab-install" class="tab-share" aria-label="Install the app">📲<span>Install</span></button>
 </nav>
 
-<script src="data.js?v=202611271715"></script>
-<script src="areas.js?v=202611271715"></script>
-<script src="music.js?v=202611271715" onerror="window.SANTA_MUSIC = []"></script>
-<script src="app.js?v=202611271715"></script>
+<script src="data.js?v=202611271729"></script>
+<script src="areas.js?v=202611271729"></script>
+<script src="music.js?v=202611271729" onerror="window.SANTA_MUSIC = []"></script>
+<script src="app.js?v=202611271729"></script>
 </body>
 </html>
