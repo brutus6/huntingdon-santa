@@ -4,6 +4,19 @@
 // Tom through Home Assistant. Needs update/config.php, which the GitHub deploy writes from the repository
 // secrets UPDATE_PIN and HA_WEBHOOK_URL (it is never in the repository).
 declare(strict_types=1);
+
+// Never leave a leader with a blank screen: if PHP stops with an error, say so (the update wasn't posted)
+register_shutdown_function(function () {
+    $e = error_get_last();
+    if (!$e || !in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_RECOVERABLE_ERROR], true)) return;
+    if (!headers_sent()) { http_response_code(500); header('Content-Type: text/html; charset=UTF-8'); }
+    $why = basename((string) $e['file']) . ' line ' . $e['line'] . ': ' . substr((string) $e['message'], 0, 200);
+    echo '<div style="font:17px/1.5 system-ui,sans-serif;max-width:520px;margin:30px auto;padding:18px;border:2px solid #d7263d;'
+       . 'border-radius:14px;background:#fde8e8">❌ Sorry, something went wrong and the update was <b>not</b> posted. '
+       . 'Please tell Tom.<br><small style="color:#7a6a62">' . htmlspecialchars($why, ENT_QUOTES, 'UTF-8') . '</small>'
+       . '<p><a href="./">Try again</a></p></div>';
+});
+
 require __DIR__ . '/lib.php';
 
 date_default_timezone_set('Europe/London');
