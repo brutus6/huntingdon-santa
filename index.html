@@ -6,6 +6,9 @@
 <title>Huntingdon Santa 🎅 | Live Track and Donate Online</title>
 <meta name="description" content="When Santa's sleigh visits your part of Huntingdon, live tracking and donations.">
 <meta name="theme-color" content="#b3121f">
+<meta name="application-name" content="Huntingdon Santa">
+<meta name="apple-mobile-web-app-title" content="Huntingdon Santa">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <!-- How the link looks when shared on Facebook, WhatsApp, etc. -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Huntingdon Santa 🎅 | Live Track and Donate Online">
@@ -24,6 +27,11 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 
 <header class="top">
+  <div class="topbar">
+    <!-- Music is off until someone taps this (tracks: music/, listed in music.js) -->
+    <button id="music-btn" class="music-btn" type="button" aria-pressed="false" aria-label="Turn music on" hidden><span class="note">🎵</span> <span id="music-label">Music on</span></button>
+    <audio id="music" preload="none"></audio>
+  </div>
   <img id="logo" alt="Huntingdon Santa" referrerpolicy="no-referrer">
   <span id="logo-text" class="logo-text" hidden>🎅 Huntingdon Santa</span>
 </header>
@@ -153,6 +161,7 @@
 
 <script src="data.js"></script>
 <script src="areas.js"></script>
+<script src="music.js" onerror="window.SANTA_MUSIC = []"></script>
 <script src="app.js"></script>
 </body>
 </html>

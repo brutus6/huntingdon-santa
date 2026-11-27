@@ -114,7 +114,6 @@
   const nearestAreas = (pt) => Object.entries(S.areaPoints)
     .map(([name, pts]) => ({ name, d: Math.min(...pts.map((p) => kmBetween(pt, p))) }))
     .sort((a, b) => a.d - b.d);
-  const distText = (d) => (d < 0.95 ? `${Math.max(100, Math.round(d * 10) * 100)} m` : `${d.toFixed(1)} km`);
   const datesFor = (area) => rounds.filter((r) => baseArea(r.area) === area).map((r) => longDate(r.date)).join(" and ");
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -153,7 +152,7 @@
       const d = routeDist(pt, name);
       if (d <= S.routeMetres && (!route || d < route.d)) route = { name, d };
     }
-    if (route) return { how: "route", name: route.name, rounds: roundsFor(route.name) };
+    if (route) return { how: "route", name: route.name, m: route.d, rounds: roundsFor(route.name) };
     // inside an outline, or within outlineMetres of its edge (outlines are often drawn along roads)
     let best = null;
     for (const [name, polys] of Object.entries(M.outlines)) {
@@ -162,10 +161,10 @@
     }
     if (best) {
       const area = S.outlineToArea[best.name] || best.name;
-      return { how: best.d ? "edge" : "outline", outline: best.name, name: area, rounds: roundsFor(area) }; // no rounds = not visited this year
+      return { how: best.d ? "edge" : "outline", outline: best.name, name: area, m: best.d, rounds: roundsFor(area) }; // no rounds = not visited this year
     }
     const near = nearestAreas(pt).find((a) => !hasOutline.has(a.name));
-    if (near && near.d <= S.fallbackKm) return { how: "near", name: near.name, rounds: roundsFor(near.name) };
+    if (near && near.d <= S.fallbackKm) return { how: "near", name: near.name, m: near.d * 1000, rounds: roundsFor(near.name) };
     return null;
   }
 
@@ -183,28 +182,33 @@
     r.className = "find-result" + (isErr ? " err" : "");
     r.innerHTML = html; r.hidden = false;
   }
+  // Wording is about proximity only ("the nearest round is…"), never "your street is on…", as routes can change.
+  const away = (m) => (m <= 50 ? "within 50 m" : m < 950 ? `about ${Math.round(m / 10) * 10} m away` : `about ${(m / 1000).toFixed(1)} km away`);
+  const datesHtml = (rs) => rs.map((r) => `<b>${longDate(r.date)}</b>`).join(" and ");
   function showMatch(pt, label) {
     const m = matchPoint(pt), who = `<strong>${esc(label)}</strong>`;
     let html;
     if (m && m.rounds.length) {
       pick.value = baseArea(m.rounds[0].area);
-      const what = m.how === "route" ? `is on Santa's <strong>${esc(m.name)}</strong> route`
-        : m.how === "outline" ? `is in Santa's <strong>${esc(m.name)}</strong> area`
-        : m.how === "edge" ? `is on the edge of Santa's <strong>${esc(m.name)}</strong> area` : `is near Santa's <strong>${esc(m.name)}</strong> round`;
-      html = `🎅 ${who} ${what}: ${m.rounds.map((r) => `<b>${longDate(r.date)}</b>`).join(" and ")}.`;
-      if (m.rounds.length > 1) html += `<p class="also">There are ${m.rounds.length} rounds here, and your street is on one of them, so listen out on both nights.</p>`;
-      for (const name of Object.keys(M.routes)) { // a drawn route that passes close by, but not along this street
-        const rs = roundsFor(name);
-        if (rs.length && name !== m.name && routeDist(pt, name) <= 250)
-          html += `<p class="also">Santa's <b>${esc(name)}</b> route also passes close by on ${rs.map((r) => longDate(r.date)).join(" and ")}.</p>`;
+      const how = m.how === "route" ? `, passing ${away(m.m)}`
+        : m.how === "outline" ? ", and you're inside the area it covers"
+        : m.how === "edge" ? `, ${away(m.m)}`
+        : m.m <= 300 ? ", close to the middle of that area" // no outline drawn yet: distance is to a rough centre point
+        : `, ${away(m.m).replace(" away", "")} from the middle of that area`;
+      html = `🎅 The nearest round to ${who} is <strong>${esc(m.name)}</strong>${how}: ${datesHtml(m.rounds)}.`;
+      if (m.rounds.length > 1) html += `<p class="also">There are ${m.rounds.length} ${esc(m.name)} rounds, so listen out on both nights.</p>`;
+      for (const name of Object.keys(M.routes)) { // another drawn route that passes close by
+        const rs = roundsFor(name), d = routeDist(pt, name);
+        if (rs.length && name !== m.name && d <= 250)
+          html += `<p class="also">Santa's <b>${esc(name)}</b> round also passes ${away(d)}, on ${rs.map((r) => longDate(r.date)).join(" and ")}.</p>`;
       }
-      html += `<p class="also">Not right? Pick your area below.</p>`;
     } else {
-      pick.value = "";
       const best = closestRound(pt);
-      html = (m ? `${who} is in ${esc(m.outline)}, which isn't on this year's rounds.` : `${who} looks to be outside Santa's rounds.`)
-        + ` The closest round is <strong>${esc(best.name)}</strong>, about ${distText(best.d)} away, on ${datesFor(best.name)}.`;
+      pick.value = best.name;
+      html = (m ? `Santa isn't visiting ${esc(m.outline)} this year. ` : "")
+        + `🎅 The nearest round to ${who} is <strong>${esc(best.name)}</strong>, ${away(best.d * 1000)}: ${datesHtml(roundsFor(best.name))}.`;
     }
+    html += `<p class="also">Routes can change on the night, so follow Santa on the live tracker. Not right? Pick your area below.</p>`;
     localStorage.setItem("santa-area", pick.value);
     renderAll();
     showFind(html);
@@ -502,6 +506,29 @@
       requestAnimationFrame(frame);
     })(0);
   })();
+
+  // ---- music: off by default, plays the tracks in music/ in turn while switched on ----
+  const tracks = window.SANTA_MUSIC || [], musicBtn = $("music-btn"), audio = $("music");
+  let trackNo = Math.floor(Math.random() * tracks.length), musicOn = false;
+  const playTrack = () => { audio.src = encodeURI(tracks[trackNo]); return audio.play(); };
+  function setMusic(on) {
+    musicOn = on;
+    musicBtn.classList.toggle("playing", on);
+    musicBtn.setAttribute("aria-pressed", String(on));
+    musicBtn.setAttribute("aria-label", on ? "Turn music off" : "Turn music on");
+    $("music-label").textContent = on ? "Music off" : "Music on";
+    if (!on) { audio.pause(); return; }
+    audio.volume = 0.6;
+    (audio.getAttribute("src") ? audio.play() : playTrack()).catch(() => setMusic(false));
+  }
+  if (tracks.length) {
+    musicBtn.hidden = false;
+    musicBtn.onclick = () => setMusic(!musicOn);
+    audio.addEventListener("ended", () => { trackNo = (trackNo + 1) % tracks.length; playTrack().catch(() => {}); });
+    audio.addEventListener("error", () => { if (musicOn && tracks.length > 1) { trackNo = (trackNo + 1) % tracks.length; playTrack().catch(() => {}); } });
+    // pause while the app is in the background, carry on when it comes back
+    document.addEventListener("visibilitychange", () => { if (musicOn) (document.hidden ? audio.pause() : audio.play().catch(() => {})); });
+  }
 
   function renderAll() { renderHero(); renderRounds(); renderMine(); }
   renderAll();

@@ -45,8 +45,9 @@ window.SANTA = {
   //  1. on (within routeMetres of) a route line named after a round, e.g. "Hartford" or "Oxmoor 1" -> that round
   //  2. inside (or within outlineMetres of) an outline -> that outline's round area (outlineToArea, where the names differ)
   //  3. no outline for that area yet -> the nearest areaPoints within fallbackKm
-  // Shapes are copied into areas.js by update-areas.py every time the app is published.
-  myMapId: "1cvzR2wZ6y-MZhJFI91UdkGSR-3Sumwg",
+  // Shapes are copied into areas.js by update-areas.py every time the app is published,
+  // from these Google My Maps (ids from the map links) plus any KML/KMZ/GPX files in the maps/ folder.
+  myMapIds: ["1cvzR2wZ6y-MZhJFI91UdkGSR-3Sumwg"],
   outlineToArea: {
     "Houghton and Wyton": "Houghton & Wyton",
     "Hemmingford": "Hemingfords",

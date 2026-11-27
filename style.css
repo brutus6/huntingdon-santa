@@ -236,3 +236,15 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 .suggest li[aria-selected="true"], .suggest li:hover { background: var(--cream); }
 .suggest b { display: block; color: var(--ink); }
 .suggest small { color: var(--muted); }
+
+/* ===== Music button (top right) ===== */
+.topbar { display: flex; justify-content: flex-end; max-width: 640px; margin: 0 auto; min-height: 4px; }
+.music-btn {
+  font: inherit; font-size: .85rem; font-weight: 700; color: var(--red-dark); background: rgba(255,255,255,.92);
+  border: 0; border-radius: 999px; padding: 6px 14px; margin-bottom: 8px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
+}
+.music-btn .note { display: inline-block; }
+.music-btn.playing { background: var(--gold); color: var(--ink); }
+.music-btn.playing .note { animation: notebob 1s ease-in-out infinite; }
+@keyframes notebob { 50% { transform: translateY(-3px) rotate(-10deg); } }
+@media (prefers-reduced-motion: reduce) { .music-btn.playing .note { animation: none; } }
