@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sitemap for huntingdonsanta.co.uk (the app, deployed from GitHub brutus6/huntingdon-santa).
+     Lists only real public pages. The leaders' form (/update/) is deliberately not listed. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://huntingdonsanta.co.uk/</loc></url>
+  <url><loc>https://huntingdonsanta.co.uk/privacy/</loc></url>
+  <url><loc>https://huntingdonsanta.co.uk/cookie-policy-uk/</loc></url>
+</urlset>

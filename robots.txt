@@ -1,0 +1,6 @@
+# huntingdonsanta.co.uk (deployed from GitHub brutus6/huntingdon-santa; replaces the Yoast robots.txt)
+User-agent: *
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+
+Sitemap: https://huntingdonsanta.co.uk/sitemap.xml
