@@ -37,4 +37,9 @@ curl -s -c /tmp/c5 -b /tmp/c5 -L --data-urlencode "email=sarah@example.com" --da
 curl -s -c $C1 -b $C1 --data-urlencode "csrf=$(csrf /tmp/u4.html)" -d action=remove -d "email=sarah@example.com" $U/admin/users.php | grep -q "sarah@example.com" && bad "remove failed" || ok "owner can remove an admin"
 curl -s -c /tmp/c6 -b /tmp/c6 --data-urlencode "email=sarah@example.com" -d "password=ReindeerRun2026" $U/admin/ | grep -q "Wrong email or password" && ok "removed admin can't sign in" || bad "removed admin still signs in"
 grep -q '"hash": "\$2y\$' update/data/admins.json && ! grep -q "SantaSleigh2026" update/data/admins.json && ok "passwords stored scrambled only" || bad "password storage"
+curl -s -c $C1 -b $C1 $U/admin/routes.php > /tmp/r1.html; grep -q "Route planner" /tmp/r1.html && grep -q "Hartford" /tmp/r1.html && ok "route planner lists the rounds" || bad "route planner page"
+curl -s -c $C1 -b $C1 --data-urlencode "csrf=$(csrf /tmp/r1.html)" -d "round=Hartford" --data-urlencode $'roads=1. Barn Close\n- Main Street\n\n• Sapley Road\nBarn Close' -d "note=Starts at the church" $U/admin/routes.php | grep -q "Saved 3 roads for Hartford" && ok "roads saved (bullets/numbers removed, duplicates dropped)" || bad "roads not saved"
+php -r '$r=json_decode(file_get_contents("routes.json"),true)["rounds"]["Hartford"]; exit($r["roads"]===["Barn Close","Main Street","Sapley Road"] && $r["note"]==="Starts at the church" ? 0 : 1);' && ok "routes.json has the plan in order" || bad "routes.json wrong"
+curl -s $U/routes.json | grep -q "Barn Close" && ok "plan readable by the website" || bad "plan not readable"
+curl -s -o /dev/null -w "%{redirect_url}" $U/admin/routes.php | grep -q "/admin/" && ok "route planner needs a sign-in" || bad "route planner open without sign-in"
 [ $fail = 0 ] && echo "Admin test: all passed" || { echo "Admin test FAILED"; tail -20 /tmp/php-admin.log; exit 1; }

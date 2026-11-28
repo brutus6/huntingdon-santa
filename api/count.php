@@ -12,7 +12,7 @@ const SANTA_EVENTS = [
     'map_open', 'map_resting', 'finder_search', 'finder_location', 'area_pick', 'calendar_add',
     'install', 'share', 'kind_more', 'whatsapp', 'facebook', 'game_link', 'view_gallery_link',
     'donate_bank', 'donate_paypal', 'donate_gofundme',
-    'game_start', 'game_end', 'gallery_upload', 'alerts_on', 'alerts_off',
+    'game_start', 'game_end', 'gallery_upload', 'alerts_on', 'alerts_off', 'roads_view',
 ];
 $e = (string) ($_POST['e'] ?? $_GET['e'] ?? '');
 $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');

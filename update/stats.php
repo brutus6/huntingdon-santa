@@ -18,7 +18,7 @@ $labels = [
     'calendar_add' => 'Added to calendar', 'install' => 'App installed', 'share' => 'Shares', 'kind_more' => 'Read the families reminder',
     'whatsapp' => 'Volunteer WhatsApp taps', 'facebook' => 'Facebook taps', 'game_link' => 'Game card taps', 'view_gallery_link' => 'Gallery card taps',
     'donate_bank' => 'Donate: bank', 'donate_paypal' => 'Donate: PayPal', 'donate_gofundme' => 'Donate: GoFundMe',
-    'game_start' => 'Games started', 'game_end' => 'Games finished', 'gallery_upload' => 'Gallery uploads', 'alerts_on' => 'Alerts turned on', 'alerts_off' => 'Alerts turned off',
+    'game_start' => 'Games started', 'game_end' => 'Games finished', 'gallery_upload' => 'Gallery uploads', 'alerts_on' => 'Alerts turned on', 'alerts_off' => 'Alerts turned off', 'roads_view' => 'Planned roads viewed',
 ];
 $days = [];
 if ($ok) {

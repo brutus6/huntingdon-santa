@@ -166,6 +166,7 @@ if ($ok) {
     <a class="tile" href="/update/gallery.php"><span class="i">📸</span><b>Gallery approvals</b>
       <small><?= $openReports ? '<span class="badge">🚩 ' . $openReports . ' reported</span> ' : '' ?><?= $pending ? '<span class="badge">' . $pending . ' waiting</span>' : '<span class="badge ok">none waiting</span>' ?> · <?= $live ?> live</small></a>
     <a class="tile" href="/update/stats.php"><span class="i">📊</span><b>Visitor counts</b><small><?= $views ?> main page views today</small></a>
+    <a class="tile" href="routes.php"><span class="i">🗺️</span><b>Route planner</b><small>Rough list of roads for each round</small></a>
     <?php if ($me && ($me['role'] ?? '') === 'owner'): ?>
     <a class="tile" href="users.php"><span class="i">👥</span><b>Manage admin users</b><small>Add people, reset passwords</small></a>
     <?php endif; ?>

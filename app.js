@@ -32,6 +32,13 @@
   const clock = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 
   const rounds = S.rounds.slice().sort((a, b) => a.date.localeCompare(b.date));
+  // Planned roads per round (rough plan, edited in Admin → Route planner). Loaded below; empty until then.
+  let ROUTES = {};
+  const roadsFor = (area) => (ROUTES[area] && ROUTES[area].roads) || [];
+  // "Barn Cl" / "barn close" / "Barn Close," all match
+  const ROAD_WORDS = { rd: "road", st: "street", cl: "close", ave: "avenue", av: "avenue", dr: "drive", ln: "lane", cres: "crescent", cr: "crescent",
+    gdns: "gardens", gds: "gardens", ct: "court", pl: "place", sq: "square", grn: "green", gr: "grove", pk: "park", tce: "terrace", wy: "way" };
+  const normRoad = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/).map((w) => ROAD_WORDS[w] || w).join(" ");
   const baseArea = (a) => a.replace(/\s+\d+$/, "");
 
   // ---- static bits ----
@@ -60,6 +67,8 @@
     const sleepsLine = (r) => { const n = sleepsUntil(r.date); return n === 1 ? "1 sleep to go!" : `${plural(n, "sleep")} to go!`; };
     $("countdown").hidden = true;
     const tonight = left[0] && left[0].date === t && !left[0].special ? left[0] : null;
+    $("roads-btn").hidden = !(tonight && roadsFor(tonight.area).length);
+    if (tonight) $("roads-btn").dataset.roads = tonight.area;
     $("track-btn").classList.toggle("live", mapOpenNow(tonight)); // gentle pulse while the live map is open
 
     if (left[0] && left[0].special && left[0].date === t) {
@@ -121,7 +130,7 @@
       const cls = [isDone(r) ? "past" : "", r.date === t && !isDone(r) ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : ""].join(" ");
       return `<li class="${cls}">
         <span class="d"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></span>
-        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}</span>
+        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}${roadsFor(r.area).length && !isDone(r) ? `<button type="button" class="roads-link" data-roads="${r.area}">🗺️ Roads (rough plan)</button>` : ""}</span>
         ${r.special ? "" : `<button class="cal" data-date="${r.date}" title="Add to calendar" aria-label="Add ${r.area} to calendar">📅</button>`}
       </li>`;
     }).join("");
@@ -248,12 +257,22 @@
     return `<p class="also">Also close: <b>${esc(r.name)}</b>: ${datesHtml(roundsFor(r.name))}.</p>`;
   }
 
-  function showMatch(pt, label) {
+  function showMatch(pt, label, street) {
     track(label === "your location" ? "finder_location" : "finder_search");
     const fixed = (S.placeOverrides || {})[String(label).trim().toLowerCase()];
     const m = fixed && roundsFor(fixed).length ? { how: "fixed", name: fixed, m: 0, rounds: roundsFor(fixed) } : matchPoint(pt);
     const who = `<strong>${esc(label)}</strong>`;
     let html;
+    const planned = planFor(street || "", pt).filter((r) => !isDone(r));
+    if (planned.length) { // on a round's rough plan: say so (gently), instead of the distance
+      pick.value = baseArea(planned[0].area);
+      html = `🗺️ <strong>${esc(street)}</strong> is on our rough plan for <strong>${esc(planned.map((r) => r.area).join(" and "))}</strong>: ${datesHtml(planned)}.`
+        + `<p class="also">Plans can change on the night, so please follow the live tracker. ${planned.map((r) => `<button type="button" class="roads-link" style="display:inline" data-roads="${esc(r.area)}">See the ${esc(r.area)} plan</button>`).join(" ")}</p>`;
+      localStorage.setItem("santa-area", pick.value);
+      renderAll();
+      showFind(html);
+      return;
+    }
     if (m && m.rounds.length) {
       pick.value = baseArea(m.rounds[0].area);
       const how = m.how === "fixed" ? "" // a street we've told it the round for (placeOverrides)
@@ -290,7 +309,8 @@
     const res = await fetch("https://api.postcodes.io/postcodes/" + encodeURIComponent(pc));
     const j = await res.json();
     if (!res.ok || !j.result || j.result.latitude == null) throw new Error("We couldn't find that postcode. Check it and try again.");
-    return { pt: [j.result.latitude, j.result.longitude], label: j.result.postcode };
+    const pt = [j.result.latitude, j.result.longitude];
+    return { pt, label: j.result.postcode, street: await streetAt(pt) };
   }
   async function suggest(q) {
     if (PC_START.test(q)) {
@@ -309,7 +329,8 @@
       const key = (label + "|" + town).toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ label, sub: [town, p.postcode].filter(Boolean).join(" · "), pt: [f.geometry.coordinates[1], f.geometry.coordinates[0]] });
+      out.push({ label, sub: [town, p.postcode].filter(Boolean).join(" · "), pt: [f.geometry.coordinates[1], f.geometry.coordinates[0]],
+                 street: p.osm_key === "highway" ? label : p.street || "" });
     }
     return out.slice(0, 6);
   }
@@ -351,14 +372,14 @@
     const btn = $("find-form").querySelector(".find-go");
     reqId++; clearTimeout(typeTimer); closeList(); input.blur();
     busy(btn, true, "");
-    try { const g = await getPlace(); showMatch(g.pt, g.label); }
+    try { const g = await getPlace(); showMatch(g.pt, g.label, g.street); }
     catch (err) {
       showFind(esc(err instanceof TypeError ? "Couldn't look that up right now. Check your connection, or pick your area below." : err.message), true);
     } finally { busy(btn, false); }
   }
   function choose(s) {
     input.value = s.postcode ? s.label : [s.label, s.sub.split(" · ")[0]].filter(Boolean).join(", ");
-    runLookup(async () => (s.postcode ? geocodePostcode(s.postcode) : { pt: s.pt, label: s.label }));
+    runLookup(async () => (s.postcode ? geocodePostcode(s.postcode) : { pt: s.pt, label: s.label, street: s.street }));
   }
   $("find-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -369,7 +390,7 @@
       if (POSTCODE.test(q)) return geocodePostcode(q);
       const s = (await suggest(q)).find((x) => x.pt);
       if (!s) throw new Error(PC_START.test(q) ? "Enter your full postcode, or pick one from the list." : "We couldn't find that street. Try your postcode, or start typing and pick from the list.");
-      return { pt: s.pt, label: s.label };
+      return { pt: s.pt, label: s.label, street: s.street };
     });
   });
   $("locate-btn").onclick = () => {
@@ -377,7 +398,7 @@
     if (!navigator.geolocation) { showFind("Your browser can't share its location. Enter your postcode instead.", true); return; }
     busy(btn, true, "Finding you…");
     navigator.geolocation.getCurrentPosition(
-      (pos) => { busy(btn, false); showMatch([pos.coords.latitude, pos.coords.longitude], "your location"); },
+      (pos) => { busy(btn, false); showMatch([pos.coords.latitude, pos.coords.longitude], "your location"); }, // stays on the phone: no street lookup
       (err) => { busy(btn, false); showFind(err.code === 1 ? "Location access is turned off for this site. Enter your postcode instead." : "Couldn't get your location. Enter your postcode instead.", true); },
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
   };
@@ -395,6 +416,44 @@
       return `<p style="margin:0 0 8px"><strong>${longDate(r.date)}</strong>, from ${clock(startOf(r))}<br>${r.area}: ${when}${r.long ? ' <span class="badge">Long round</span>' : ""}</p>
         ${!isDone(r) ? `<button class="btn ghost cal-btn" data-date="${r.date}">📅 Add to my calendar</button>` : ""}`;
     }).join('<hr style="border:0;border-top:1px solid #eadfd4;margin:12px 0">');
+  }
+
+  // ---- planned roads pop-up ----
+  const roadsSheet = $("roads-sheet");
+  function showRoads(area) {
+    const r = rounds.find((x) => x.area === area), plan = ROUTES[area];
+    if (!r || !plan) return;
+    track("roads_view");
+    $("roads-title").textContent = `🗺️ Rough plan: ${area}`;
+    $("roads-when").textContent = `${longDate(r.date)}, setting off at ${clock(startOf(r))}`;
+    $("roads-note").hidden = !plan.note; $("roads-note").textContent = plan.note || "";
+    $("roads-list").innerHTML = plan.roads.map((x) => `<li>${esc(x)}</li>`).join("");
+    roadsSheet.hidden = false;
+    roadsSheet.querySelector(".sheet-card").scrollTop = 0;
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-roads]"); if (b) showRoads(b.dataset.roads); });
+  roadsSheet.addEventListener("click", (e) => { if (e.target === roadsSheet || e.target.closest(".sheet-close")) roadsSheet.hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") roadsSheet.hidden = true; });
+  const loadRoutes = (u) => { try { return fetch(`${u}?_=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null); } catch (_) { return Promise.resolve(null); } };
+  loadRoutes("/routes.json").then((j) => j || loadRoutes("/routes-seed.json")).then((j) => {
+    ROUTES = (j && j.rounds) || {};
+    renderAll();
+  });
+
+  // Is this street on a round's rough plan? Only rounds near the spot count (several towns have a High Street).
+  function planFor(street, pt) {
+    const key = normRoad(street);
+    if (!key) return [];
+    const near = new Map(roundsByDistance(pt).map((x) => [baseArea(x.name), x.d]));
+    return rounds.filter((r) => !r.special && roadsFor(r.area).some((x) => normRoad(x) === key) && (near.get(baseArea(r.area)) ?? Infinity) <= 2500);
+  }
+  // Street name for a postcode or "Use my location" (Photon reverse lookup); "" if unknown
+  async function streetAt(pt) {
+    try {
+      const j = await (await fetch(`https://photon.komoot.io/reverse?lat=${pt[0]}&lon=${pt[1]}&limit=1&lang=en&layer=street`)).json();
+      const p = (j.features && j.features[0] && j.features[0].properties) || {};
+      return p.street || (p.osm_key === "highway" ? p.name : "") || "";
+    } catch (_) { return ""; }
   }
 
   // ---- "Remind me on the night" alerts (sent by the NAS; see /api/push.php) ----
