@@ -237,3 +237,43 @@ function santa_round_names(string $dataJs): array
     }
     return array_keys($names);
 }
+
+// ---------------- Admin sign-in ----------------
+
+function santa_session(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+    session_start(['cookie_httponly' => true, 'cookie_secure' => (($_SERVER['HTTPS'] ?? 'off') !== 'off'), 'cookie_samesite' => 'Lax', 'cookie_path' => '/']);
+}
+
+/** Admin pages: once Google sign-in is set up (google_client_id + admin_emails in config), only approved
+ *  Google accounts get in; until then the leaders' PIN works. Sessions last 8 hours. */
+function santa_google_on(?array $cfg): bool
+{
+    return is_array($cfg) && !empty($cfg['google_client_id']) && !empty($cfg['admin_emails']);
+}
+function santa_is_admin(?array $cfg): bool
+{
+    santa_session();
+    if (empty($_SESSION['santa_ok']) || $_SESSION['santa_ok'] < time() - 8 * 3600) return false;
+    return !santa_google_on($cfg) || !empty($_SESSION['santa_admin']);
+}
+/** Check a Google sign-in token with Google, and that the account is on the approved list. Returns the email or ''. */
+function santa_google_email(array $cfg, string $credential): string
+{
+    if ($credential === '' || strlen($credential) > 4096) return '';
+    $ch = curl_init('https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($credential));
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
+    $t = json_decode((string) curl_exec($ch), true);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($code !== 200 || !is_array($t)) return '';
+    $email = strtolower((string) ($t['email'] ?? ''));
+    $approved = array_map(fn($e) => strtolower(trim($e)), (array) $cfg['admin_emails']);
+    $ok = ($t['aud'] ?? '') === $cfg['google_client_id']
+        && in_array($t['iss'] ?? '', ['accounts.google.com', 'https://accounts.google.com'], true)
+        && (($t['email_verified'] ?? '') === 'true' || ($t['email_verified'] ?? false) === true)
+        && (int) ($t['exp'] ?? 0) > time()
+        && in_array($email, $approved, true);
+    return $ok ? $email : '';
+}

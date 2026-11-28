@@ -18,10 +18,9 @@
   // Setting-off time for a round: its own start, or the usual weekday / weekend time
   const timesOf = (r) => { const day = toDate(r.date).getDay(); return (day === 0 || day === 6) ? S.startTimes.weekend : S.startTimes.weekday; };
   const startOf = (r) => (r.special ? null : r.start || timesOf(r).time);
-  const noteOf = (r) => (r.start ? "" : timesOf(r).note || "");
   const atMs = (r, hhmm) => { const [h, m] = hhmm.split(":").map(Number); const d = toDate(r.date); d.setHours(h, m, 0, 0); return d.getTime(); };
   const countdownMs = (r) => atMs(r, r.start || timesOf(r).countdown || timesOf(r).time); // when the countdown hits zero
-  const fromText = (r) => `${clock(startOf(r))}${noteOf(r) ? ` (${noteOf(r)})` : ""}`; // countdown only: "6:30pm (sometimes a little earlier)"
+  const fromText = (r) => clock(startOf(r)); // "6:30pm"
   const shortDate = (iso) => toDate(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
   const clock = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 

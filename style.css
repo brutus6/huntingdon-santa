@@ -303,3 +303,4 @@ svg.fa { width: 20px; height: 20px; display: block; }
 .alerts { margin-top: 12px; }
 .alerts .btn { margin-top: 0; }
 .alerts .hint { margin: 6px 0 0; }
+.admin-link { display: inline-block; margin-top: 4px; padding: 4px 12px; border-radius: 999px; border: 1px solid #e6d9cc; color: var(--muted) !important; text-decoration: none; font-size: .78rem; }

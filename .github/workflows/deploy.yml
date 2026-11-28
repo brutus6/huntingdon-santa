@@ -25,24 +25,26 @@ jobs:
       # The leaders' status form (update/) is PHP: check it, and test the swear-word filter, before uploading
       - name: Check the status form
         run: |
-          for f in update/*.php api/*.php gallery/*.php wp-content/mu-plugins/huntingdon-santa-404.php; do php -l "$f"; done
+          for f in update/*.php api/*.php gallery/*.php admin/*.php wp-content/mu-plugins/huntingdon-santa-404.php; do php -l "$f"; done
           php update/selftest.php
           bash update/test/run-gallery-test.sh
 
       # update/config.php holds the leaders' PIN (scrambled) and the Home Assistant webhook. It is made here
-      # from the repository secrets UPDATE_PIN, HA_WEBHOOK_URL, TURNSTILE_SECRET and SITE_TOKEN and is never stored in the repository.
+      # from the repository secrets UPDATE_PIN, HA_WEBHOOK_URL, TURNSTILE_SECRET, SITE_TOKEN, GOOGLE_CLIENT_ID and ADMIN_EMAILS and is never stored in the repository.
       - name: Write the status form settings from secrets
         env:
           UPDATE_PIN: ${{ secrets.UPDATE_PIN }}
           HA_WEBHOOK_URL: ${{ secrets.HA_WEBHOOK_URL }}
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
         run: |
           if [ -z "$UPDATE_PIN" ]; then
             echo "::warning::UPDATE_PIN secret not set, so /update/ will say it isn't set up yet"
             exit 0
           fi
-          php -r '$c = ["pin_hash" => password_hash(trim((string) getenv("UPDATE_PIN")), PASSWORD_DEFAULT), "ha_webhook" => trim((string) getenv("HA_WEBHOOK_URL")), "turnstile_secret" => trim((string) getenv("TURNSTILE_SECRET")), "push_token" => trim((string) getenv("SITE_TOKEN"))];
+          php -r '$c = ["pin_hash" => password_hash(trim((string) getenv("UPDATE_PIN")), PASSWORD_DEFAULT), "ha_webhook" => trim((string) getenv("HA_WEBHOOK_URL")), "turnstile_secret" => trim((string) getenv("TURNSTILE_SECRET")), "push_token" => trim((string) getenv("SITE_TOKEN")), "google_client_id" => trim((string) getenv("GOOGLE_CLIENT_ID")), "admin_emails" => array_values(array_filter(array_map("trim", preg_split("/[,;\\s]+/", strtolower((string) getenv("ADMIN_EMAILS"))))))];
                   file_put_contents("update/config.php", "<?php\n// Made by the GitHub deploy from repository secrets. Do not edit.\nreturn " . var_export($c, true) . ";\n");'
           php -l update/config.php
 
@@ -64,6 +66,7 @@ jobs:
             !update/*.php
             !api/*.php
             !gallery/*.php
+            !admin/*.php
             api/data/**
             gallery/media/**
             gallery/data/**

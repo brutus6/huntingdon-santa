@@ -24,12 +24,11 @@ window.SANTA = {
     { label: "GoFundMe", note: "Give through our GoFundMe page",
       url: "https://www.gofundme.com/f/huntingdonsanta", icon: "💚" }
   ],
-  // Setting-off times (24-hour UK time). "time" is the official start shown on the site, "note" how it
-  // can vary, "countdown" when the countdown reaches zero (weekdays count to 6:20 so nobody misses an
-  // early start). A round can have its own time with start: "17:45".
+  // Setting-off times (24-hour UK time) shown on the site. "countdown" is when the countdown reaches zero
+  // (weekday countdowns run to 6:20pm, as Tom asked for Sawtry). A round can have its own time with start: "17:45".
   startTimes: {
-    weekday: { time: "18:30", note: "sometimes a little earlier", countdown: "18:20" },
-    weekend: { time: "16:30", note: "sometimes a little later" }
+    weekday: { time: "18:30", countdown: "18:20" },
+    weekend: { time: "16:30" }
   },
   rounds: [
     { date: "2026-12-01", area: "Sawtry" },
@@ -80,7 +79,7 @@ window.SANTA = {
   vapidPublicKey: "BARB7kqrkykfQcBVTNKPXIzrWzJHWkGv_VlUJXlT4WChStchsW0sTAj9JA10abUsQXJvtHJ1vzclF97w1gKkvjE",
   // Gallery "are you human" check (Cloudflare Turnstile site key; the secret is the GitHub secret TURNSTILE_SECRET).
   // Empty = the gallery shows "Sharing opens soon".
-  turnstileSiteKey: "",
+  turnstileSiteKey: "0x4AAAAAAGW06zxWnFEieRKs",
   // Streets the map gets wrong: street name (lower case, as the street finder shows it) -> round area
   placeOverrides: { "banks end": "Houghton & Wyton" },
   secondNearestMetres: 800, // also show the second nearest round when it's this close (metres)

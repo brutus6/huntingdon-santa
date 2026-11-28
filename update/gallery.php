@@ -10,9 +10,9 @@ header('Cache-Control: no-store');
 header('X-Frame-Options: DENY');
 
 $cfg = is_file(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : null;
-session_start(['cookie_httponly' => true, 'cookie_secure' => (($_SERVER['HTTPS'] ?? 'off') !== 'off'), 'cookie_samesite' => 'Strict']);
+santa_session();
 $loginError = '';
-if (isset($_POST['pin'])) {
+if (isset($_POST['pin']) && !santa_google_on($cfg)) {
     if (is_array($cfg) && password_verify((string) $_POST['pin'], (string) ($cfg['pin_hash'] ?? ''))) {
         $_SESSION['santa_ok'] = time();
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
@@ -20,7 +20,8 @@ if (isset($_POST['pin'])) {
         $loginError = 'Wrong PIN.';
     }
 }
-$ok = !empty($_SESSION['santa_ok']) && $_SESSION['santa_ok'] > time() - 7200;
+$ok = santa_is_admin($cfg);
+if ($ok && empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 
 $pendingDir = __DIR__ . '/data/gallery-pending';
 $mediaDir = dirname(__DIR__) . '/gallery/media';
@@ -108,7 +109,9 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   details { margin-top: 6px; }
 </style></head><body><main>
 <h1>📸 Gallery approvals</h1>
-<?php if (!$ok): ?>
+<?php if (!$ok && santa_google_on($cfg)): ?>
+  <p class="card">Please <a href="/admin/">sign in to the admin area</a> first.</p>
+<?php elseif (!$ok): ?>
   <form class="card" method="post"><label>Leaders' PIN <input type="password" name="pin" inputmode="numeric" autofocus></label> <button class="yes" style="flex:none">Open</button>
   <?php if ($loginError): ?><p style="color:#a3172b"><?= $h($loginError) ?></p><?php endif; ?></form>
 <?php else: ?>
