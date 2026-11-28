@@ -146,9 +146,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 }
 $leader = $isLeader();
 if ($name === '') $name = $who();
-// Upcoming rounds for the roads section: today's (or the next) round open
+// Upcoming rounds for the roads section: none open until a leader picks one from the menu (or just saved one)
 $upcoming = array_filter($rounds, fn($d) => $d >= date('Y-m-d'));
-if ($openRound === '' && $upcoming) $openRound = (string) array_key_first($upcoming);
+if ($openRound === '' && isset($upcoming[$_GET['round'] ?? ''])) $openRound = (string) $_GET['round'];
 
 $current = is_file($statusFile) ? json_decode((string) file_get_contents($statusFile), true) : null;
 // Amber/red messages only last for the day they were posted: next morning the site goes back to green
@@ -215,6 +215,8 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   .hello { display: flex; justify-content: space-between; align-items: center; color: #fff; font-size: .9rem; margin: -6px 0 6px; }
   .hello button { width: auto; margin: 0; padding: 6px 14px; font-size: .85rem; background: rgba(255,255,255,.95); color: var(--red-dark); box-shadow: none; }
   h2 { font-size: 1.15rem; color: var(--red-dark); margin: 26px 0 4px; }
+  select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #e6d9cc; background: var(--cream); }
+  .roundpick details.round summary { cursor: default; pointer-events: none; }
   .go.green { background: #2bb35a; box-shadow: 0 4px 0 #1d7a3d; }
   .go.draft { background: #fff; color: var(--ink); border: 2px solid #e6d9cc; box-shadow: none; font-size: .95rem; margin-top: 10px; padding: 11px; }
   .hidden-note { background: #fff4d6; border-radius: 10px; padding: 8px 10px; }
@@ -297,9 +299,23 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   <h2 id="roads">🗺️ Planned roads</h2>
   <p class="small">The website shows each round's roads as a <b>rough plan</b> as soon as they're saved. Check them and change them if you need to (if there's a problem, <b>Save as draft</b> hides that round's roads from the website): one road per line, in rough order, full names (like <i>Green End Road</i>) so the street finder can match them.</p>
   <?php if ($roadsNotice): ?><div class="card msg ok" role="status"><?= $h($roadsNotice) ?></div><?php endif; ?>
-  <?php $saved = santa_routes_saved(); $seed = santa_routes_seed();
-    foreach ($upcoming as $round => $date) echo santa_routes_form($round, $date, $saved, $seed, $round === $openRound, (string) ($_SESSION['csrf'] ?? ''), 'roads');
-    if (!$upcoming): ?><p class="card small">No more rounds this year.</p><?php endif; ?>
+  <?php $saved = santa_routes_saved(); $seed = santa_routes_seed(); if ($upcoming): ?>
+    <form class="card pickround" method="get" action="./#roads">
+      <label class="f" for="round-pick" style="margin-top:0">Which round?</label>
+      <select id="round-pick" name="round">
+        <option value="">Choose a round…</option>
+        <?php foreach ($upcoming as $round => $date):
+          $r = $saved[$round] ?? null; $n = count($r['roads'] ?? ($seed[$round]['roads'] ?? []));
+          $tag = $r ? (!empty($r['draft']) ? 'draft, hidden' : ($n ? "$n roads" : 'no roads')) : ($n ? "$n roads, not saved" : 'to be confirmed'); ?>
+          <option value="<?= $h($round) ?>" <?= $round === $openRound ? 'selected' : '' ?>><?= $h($round . ' · ' . date('D j M', strtotime($date) ?: time()) . " ($tag)") ?></option>
+        <?php endforeach; ?>
+      </select>
+      <noscript><button type="submit">Show</button></noscript>
+    </form>
+    <?php foreach ($upcoming as $round => $date): ?>
+      <div class="roundpick" data-round="<?= $h($round) ?>" <?= $round === $openRound ? '' : 'hidden' ?>><?= santa_routes_form($round, $date, $saved, $seed, true, (string) ($_SESSION['csrf'] ?? ''), 'roads') ?></div>
+    <?php endforeach; ?>
+  <?php else: ?><p class="card small">No more rounds this year.</p><?php endif; ?>
 <?php endif; ?>
   <p class="small" style="text-align:center"><a href="../">See the website</a><?php if (santa_is_admin($cfg)): ?> · <a href="/admin/">Admin home</a><?php endif; ?></p>
 </main>
@@ -314,6 +330,12 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
       msg.value = b.dataset.msg; count(); msg.focus();
     }));
   }
+  // Roads: show only the round picked from the menu
+  const pick = document.getElementById("round-pick");
+  if (pick) pick.addEventListener("change", () => {
+    document.querySelectorAll(".roundpick").forEach((d) => (d.hidden = d.dataset.round !== pick.value));
+    history.replaceState(null, "", pick.value ? "?round=" + encodeURIComponent(pick.value) + "#roads" : "./#roads");
+  });
   // PIN boxes: one number each, jump to the next box as you type, back on Backspace, paste fills them all
   const boxes = [...document.querySelectorAll(".pin-box")], pin = document.getElementById("pin");
   if (boxes.length) {
