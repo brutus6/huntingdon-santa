@@ -154,7 +154,7 @@ if ($ok) {
 <?php else: ?>
   <!-- Dashboard -->
   <div class="who"><span><?= $me ? 'Signed in as ' . $h($me['name'] ?? $me['email']) : 'Signed in with the PIN (first-time setup)' ?></span>
-    <span><?php if ($me): ?><a href="?password=1">Change my password</a> · <?php endif; ?>
+    <span class="row"><?php if ($me): ?><a href="?password=1">Change my password</a><?php endif; ?>
     <form method="post" style="display:inline"><button class="link light" name="signout" value="1">Sign out</button></form></span></div>
 
   <div class="card now <?= $h($level) ?>"><span class="dot"></span>

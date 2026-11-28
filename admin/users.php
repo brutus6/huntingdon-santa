@@ -59,7 +59,7 @@ uasort($users, fn($a, $b) => strcmp(($a['role'] ?? '') . $a['name'], ($b['role']
 <link rel="stylesheet" href="admin.css">
 </head><body><main>
 <h1>👥 Admin users</h1>
-<p class="small" style="color:#fff"><a href="./" style="color:#fff">← Admin home</a></p>
+<nav class="who"><a href="./">← Admin home</a><a href="/">Website</a></nav>
 
 <?php if ($shown): ?>
   <div class="card notice">

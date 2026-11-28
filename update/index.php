@@ -215,8 +215,9 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   details.round textarea { min-height: 220px; margin-top: 6px; }
   details.round input[type=text] { margin-top: 6px; }
   details.round .go { margin-top: 10px; }
-  .hello { display: flex; justify-content: space-between; align-items: center; color: #fff; font-size: .9rem; margin: -6px 0 6px; }
-  .hello button { width: auto; margin: 0; padding: 6px 14px; font-size: .85rem; background: rgba(255,255,255,.95); color: var(--red-dark); box-shadow: none; }
+  .hello { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--ink); font-size: .9rem; margin: 0 0 6px; }
+  .hello > span { background: #fff; padding: 7px 14px; border-radius: 999px; font-weight: 700; box-shadow: 0 2px 8px rgba(60,10,10,.15); }
+  .hello button { width: auto; margin: 0; padding: 7px 14px; font-size: .85rem; background: #fff; color: var(--red-dark); box-shadow: 0 2px 8px rgba(60,10,10,.15); }
   h2 { font-size: 1.15rem; color: var(--red-dark); margin: 26px 0 4px; }
   .current-round { background: #fff; border: 4px solid #2bb35a; border-radius: 18px; padding: 12px 16px; margin: 0 0 12px; text-align: center; box-shadow: 0 6px 20px rgba(60,10,10,.15); }
   .current-round .small { display: block; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: #1d6b3a; }
