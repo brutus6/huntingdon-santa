@@ -59,3 +59,4 @@ details.round textarea { width: 100%; min-height: 220px; font: inherit; padding:
 .todo li.soon { background: #fff4d6; border-radius: 10px; }
 .todo li.soon::before { content: "⚠️"; }
 .todo a { color: var(--red-dark); }
+details.round textarea.note { min-height: 80px; }

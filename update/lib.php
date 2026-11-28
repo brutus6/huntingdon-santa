@@ -365,7 +365,7 @@ function santa_routes_save(string $round, string $text, string $note, string $wh
         if ($line !== '' && !in_array($line, $roads, true)) $roads[] = $line;
     }
     $roads = array_slice($roads, 0, 300);
-    $note = santa_clean($note, 200);
+    $note = santa_clean($note, 400);
     santa_routes_saved(); // moves an old public routes.json across first
     santa_private_dir(dirname(santa_routes_file()));
     santa_json_update(santa_routes_file(), function (array &$d) use ($round, $roads, $note, $who, $draft) {
@@ -415,7 +415,7 @@ function santa_routes_form(string $round, string $date, array $saved, array $see
        . '<form method="post"><input type="hidden" name="csrf" value="' . $h($csrf) . '"><input type="hidden" name="round" value="' . $h($round) . '">'
        . ($action !== '' ? '<input type="hidden" name="action" value="' . $h($action) . '">' : '')
        . '<label>Roads, in rough order (one per line)<textarea name="roads" placeholder="Green End Road&#10;Fen Lane&#10;…">' . $h(implode("\n", $roads)) . '</textarea></label>'
-       . '<label>Note for the public (optional) <input type="text" name="note" maxlength="200" value="' . $h($note) . '" placeholder="e.g. Starts at the village hall"></label>'
+       . '<label>Note for the public (optional) <textarea class="note" name="note" rows="3" maxlength="400" placeholder="e.g. Starts at the village hall">' . $h($note) . '</textarea></label>'
        . '<div class="saves"><button class="go green" name="publish" value="1">Save ' . $h($round) . '</button>'
        . '<button class="go draft" name="publish" value="0">Save as draft (hide from website)</button></div>';
     if ($hidden) $o .= '<p class="small hidden-note">🙈 Hidden from the website. Press <b>Save ' . $h($round) . '</b> to put it back.</p>';

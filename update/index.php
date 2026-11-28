@@ -215,6 +215,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   details.round form { padding: 12px 16px 16px; }
   details.round label { display: block; font-weight: 700; margin: 10px 0 6px; }
   details.round textarea { min-height: 220px; margin-top: 6px; }
+  details.round textarea.note { min-height: 80px; }
   details.round input[type=text] { margin-top: 6px; }
   details.round .go { margin-top: 10px; }
   .hello { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--ink); font-size: .9rem; margin: 0 0 6px; }
