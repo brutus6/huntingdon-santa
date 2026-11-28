@@ -130,11 +130,11 @@
 
   // ---- schedule list ----
   function renderRounds() {
-    const t = todayIso(), mine = localStorage.getItem("santa-area");
+    const t = todayIso(), mine = localStorage.getItem("santa-area"), alerted = alertArea(); // alerted = the round they get reminders for
     document.querySelectorAll(".yr").forEach((e) => (e.textContent = t > rounds[rounds.length - 1].date ? `${S.year} (all done, thank you!)` : S.year));
     $("round-list").innerHTML = rounds.map((r) => {
       const d = toDate(r.date);
-      const cls = [isDone(r) ? "past" : "", r.date === t && !isDone(r) ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : ""].join(" ");
+      const cls = [isDone(r) ? "past" : "", r.date === t && !isDone(r) ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : "", alerted && baseArea(r.area) === alerted ? "alerts" : ""].join(" ");
       return `<li class="${cls}">
         <span class="d"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></span>
         <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}${!r.special && !isDone(r) ? `<button type="button" class="roads-link" data-roads="${r.area}">🗺️ Roads (rough plan)</button>` : ""}</span>
@@ -496,7 +496,7 @@
         const sub = await reg.pushManager.getSubscription();
         if (sub) { await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "unsubscribe", subscription: JSON.stringify(sub) }) }); await sub.unsubscribe(); }
         localStorage.removeItem("santa-alerts"); track("alerts_off");
-        pageToast("Reminders turned off"); renderAlerts(); return;
+        pageToast("Reminders turned off"); renderAlerts(); renderRounds(); return;
       }
       if ((await Notification.requestPermission()) !== "granted") {
         note.textContent = "Notifications are switched off for this site. Turn them on in your browser or phone settings, then try again.";
@@ -510,7 +510,7 @@
       const nights = rounds.filter((r) => baseArea(r.area) === a).map((r) => longDate(r.date)).join(" and ");
       pageToast(`🔔 Done! We'll remind you on ${nights}.`);
       note.textContent = `Reminders on for ${a}. One on the day (about 3pm), plus any sleigh updates that night.`;
-      renderAlerts();
+      renderAlerts(); renderRounds();
     } catch (err) {
       note.textContent = "Sorry, reminders couldn't be turned on" + (err && err.message && err.message !== "failed" ? ` (${err.message})` : "") + ". Please try again later.";
     }
