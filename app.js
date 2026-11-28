@@ -617,7 +617,7 @@
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
   window.addEventListener("appinstalled", () => {
     installEvt = null; sheet.hidden = true; setTab("share");
-    pageToast("Installed! Look for Huntingdon Santa on your home screen 🎅");
+    pageToast("Installed! Look for Santa Tracker on your home screen 🎅");
   });
   sheet.addEventListener("click", (e) => { if (e.target === sheet || e.target.closest(".sheet-close")) sheet.hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
