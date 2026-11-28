@@ -84,9 +84,11 @@
       sub.textContent = "Off to bed early so he can visit.\nThank you for supporting Huntingdon Santa!";
     } else if (tonight) {
       const long = tonight.long ? " It's a long round tonight." : "";
-      eb.textContent = tonight === lastRound() ? `Our last round of ${S.year}` : "Tonight";
+      const counting = now().getTime() < countdownMs(tonight);
+      // First night: keep "Countdown to…" until Santa sets off
+      eb.textContent = tonight === lastRound() ? `Our last round of ${S.year}` : tonight === first && counting ? `Countdown to Huntingdon Santa ${S.year}` : "Tonight";
       h.textContent = `Tonight's round: ${tonight.area}`;
-      if (now().getTime() < countdownMs(tonight)) { // not set off yet: count down to it
+      if (counting) { // not set off yet: count down to it
         sub.textContent = `Setting off at ${fromText(tonight)}.${long}\nTrack the sleigh live below.`;
         $("countdown").hidden = false;
         tick(countdownMs(tonight));
