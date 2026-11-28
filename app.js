@@ -38,7 +38,9 @@
   // "Barn Cl" / "barn close" / "Barn Close," all match
   const ROAD_WORDS = { rd: "road", st: "street", cl: "close", ave: "avenue", av: "avenue", dr: "drive", ln: "lane", cres: "crescent", cr: "crescent",
     gdns: "gardens", gds: "gardens", ct: "court", pl: "place", sq: "square", grn: "green", gr: "grove", pk: "park", tce: "terrace", wy: "way" };
-  const normRoad = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/).map((w) => ROAD_WORDS[w] || w).join(" ");
+  // "St Margaret's Road" = "Saint Margarets Road"; "De-La-Haye" = "De La Haye"
+  const normRoad = (n) => String(n || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/)
+    .map((w, i) => (i === 0 && w === "st" ? "saint" : ROAD_WORDS[w] || w)).join(" ");
   const baseArea = (a) => a.replace(/\s+\d+$/, "");
 
   // ---- static bits ----
@@ -445,7 +447,10 @@
     const key = normRoad(street);
     if (!key) return [];
     const near = new Map(roundsByDistance(pt).map((x) => [baseArea(x.name), x.d]));
-    return rounds.filter((r) => !r.special && roadsFor(r.area).some((x) => normRoad(x) === key) && (near.get(baseArea(r.area)) ?? Infinity) <= 2500);
+    const hits = rounds.filter((r) => !r.special && roadsFor(r.area).some((x) => normRoad(x) === key) && (near.get(baseArea(r.area)) ?? Infinity) <= 2500);
+    // Same name in two nearby rounds (St Ives Road in Houghton and in the Hemingfords) = two different roads: keep the nearest
+    const best = Math.min(...hits.map((r) => near.get(baseArea(r.area))));
+    return hits.filter((r) => near.get(baseArea(r.area)) === best);
   }
   // Street name for a postcode or "Use my location" (Photon reverse lookup); "" if unknown
   async function streetAt(pt) {

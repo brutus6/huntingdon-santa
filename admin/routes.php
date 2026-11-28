@@ -68,7 +68,7 @@ $open = (string) ($_POST['round'] ?? $_GET['round'] ?? '');
   $roads = $r['roads'] ?? ($seed[$round]['roads'] ?? []); $note = $r['note'] ?? ($seed[$round]['note'] ?? ''); ?>
   <details class="round" <?= $open === $round ? 'open' : '' ?>>
     <summary><span><?= $h($round) ?> <span class="small">· <?= $h(date('D j M', strtotime($date) ?: time())) ?></span></span>
-      <span class="small"><?= $roads ? count($roads) . ' roads' . ($fromSeed ? ' (draft, not saved)' : '') : 'no roads yet' ?></span></summary>
+      <span class="small"><?= $roads ? count($roads) . ' roads' . ($fromSeed ? ' (draft, not saved)' : '') : (!$r && !empty($seed[$round]) ? 'roads to be confirmed' : 'no roads yet') ?></span></summary>
     <form method="post">
       <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf'] ?? '') ?>"><input type="hidden" name="round" value="<?= $h($round) ?>">
       <label>Roads, in rough order (one per line)
