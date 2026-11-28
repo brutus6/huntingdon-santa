@@ -64,7 +64,6 @@
   function renderHero() {
     const t = todayIso(), first = rounds[0];
     const left = rounds.filter((r) => !isDone(r));      // rounds still to come (including tonight until 9pm)
-    const doneToday = rounds.find((r) => r.date === t && !r.special && isDone(r));
     const eb = $("hero-eyebrow"), h = $("hero-title"), sub = $("hero-sub");
     const sleepsLine = (r) => { const n = sleepsUntil(r.date); return n === 1 ? "1 sleep to go!" : `${plural(n, "sleep")} to go!`; };
     $("countdown").hidden = true;
@@ -85,8 +84,8 @@
     } else if (tonight) {
       const long = tonight.long ? " It's a long round tonight." : "";
       const counting = now().getTime() < countdownMs(tonight);
-      // First night: keep "Countdown to…" until Santa sets off
-      eb.textContent = tonight === lastRound() ? `Our last round of ${S.year}` : tonight === first && counting ? `Countdown to Huntingdon Santa ${S.year}` : "Tonight";
+      // "Countdown to…" until Santa sets off on the first night, then just "Huntingdon Santa 2026" all season
+      eb.textContent = tonight === first && counting ? `Countdown to Huntingdon Santa ${S.year}` : `Huntingdon Santa ${S.year}`;
       h.textContent = `Tonight's round: ${tonight.area}`;
       if (counting) { // not set off yet: count down to it
         sub.textContent = `Setting off at ${fromText(tonight)}.${long}\nTrack the sleigh live below.`;
@@ -97,7 +96,7 @@
       }
     } else if (left.length) {
       const next = left[0];
-      eb.textContent = t < first.date ? `Countdown to Huntingdon Santa ${S.year}` : doneToday ? `Thank you, ${doneToday.area}! 🎄` : "No round tonight";
+      eb.textContent = t < first.date ? `Countdown to Huntingdon Santa ${S.year}` : `Huntingdon Santa ${S.year}`;
       if (next.special) {
         h.textContent = "Next: Christmas Eve, all around the world! 🌍";
         sub.textContent = `${longDate(next.date)}.\n${sleepsLine(next)}`;
