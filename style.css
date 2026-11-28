@@ -43,6 +43,9 @@ h2 { font-size: 1.3rem; margin: 0 0 10px; color: var(--red-dark); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #bbb; flex: none; }
 .status.ok .dot { background: #2bb35a; }
 .status.warn .dot { background: #e8a317; }
+.status.bad .dot { background: #d7263d; }
+.status.warn, .status.bad { color: var(--ink); font-weight: 600; }
+.status[hidden] { display: none; }
 .lbl { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 6px; }
 select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #e6d9cc; background: var(--cream); }
 .mine-result { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--cream); }

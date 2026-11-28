@@ -566,7 +566,8 @@
   // ---- live status from the website's "Service Status" page ----
   // Sleigh status from the leaders' form (/update/ writes /sleigh-status.json: green, amber or red + message).
   // Falls back to the WordPress "Service Status" page if the form has never been used.
-  // Green shows as the small line under the Track button; amber and red as a banner at the top of the card.
+  // The small line under the Track button always shows the level (green dot "no reported issues", amber dot
+  // "Minor issue reported", red dot "Major issue reported"); amber and red also show the message as a banner at the top.
   // Checked when the app opens, every minute while it's on screen, and when it comes back on screen.
   let statusLoaded = false;
   function updatedAt(iso) { // both sources give UK local time first: "2026-12-01T18:42:10(+00:00)"
@@ -600,12 +601,13 @@
       statusLoaded = true;
       const green = st.level === "green";
       alert.hidden = green;
-      box.hidden = !green;
+      box.hidden = false;
+      box.className = "status " + (green ? "ok" : st.level === "red" ? "bad" : "warn");
       if (green) {
-        box.className = "status ok";
         const msg = st.message.replace(/^✅\s*/, "");
         txt.textContent = !msg || /^no reported issues$/i.test(msg) ? "Sleigh status: no reported issues" : `Sleigh status: ${msg}`;
       } else {
+        txt.textContent = st.level === "red" ? "Sleigh status: Major issue reported" : "Sleigh status: Minor issue reported";
         alert.className = "alert " + st.level;
         $("alert-icon").textContent = st.level === "red" ? "⛔" : "⚠️";
         $("alert-text").textContent = st.message;
