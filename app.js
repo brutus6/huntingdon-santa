@@ -477,10 +477,12 @@
     const key = normRoad(street);
     if (!key) return [];
     const near = new Map(roundsByDistance(pt).map((x) => [baseArea(x.name), x.d]));
-    const hits = rounds.filter((r) => !r.special && roadsFor(r.area).some((x) => planRoad(x) === key) && (near.get(baseArea(r.area)) ?? Infinity) <= 2500);
-    // Same name in two nearby rounds (St Ives Road in Houghton and in the Hemingfords) = two different roads: keep the nearest
-    const best = Math.min(...hits.map((r) => near.get(baseArea(r.area))));
-    return hits.filter((r) => near.get(baseArea(r.area)) === best);
+    // Only rounds about as close as the nearest one count (within 500 m of it, and 2.5 km at most), so
+    // Huntingdon's High Street doesn't match Brampton's High Street
+    const nearest = Math.min(...near.values());
+    const hits = rounds.filter((r) => !r.special && roadsFor(r.area).some((x) => planRoad(x) === key)
+      && (near.get(baseArea(r.area)) ?? Infinity) <= Math.min(2500, nearest + 500));
+    return hits; // e.g. Sapley Road is on both the Hartford and Oxmoor 1 plans
   }
   // Street name for a postcode or "Use my location" (Photon reverse lookup); "" if unknown
   async function streetAt(pt) {
