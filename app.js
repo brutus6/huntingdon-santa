@@ -19,7 +19,8 @@
   const noteOf = (r) => (r.start ? "" : timesOf(r).note || "");
   const atMs = (r, hhmm) => { const [h, m] = hhmm.split(":").map(Number); const d = toDate(r.date); d.setHours(h, m, 0, 0); return d.getTime(); };
   const countdownMs = (r) => atMs(r, r.start || timesOf(r).countdown || timesOf(r).time); // when the countdown hits zero
-  const fromText = (r) => `${clock(startOf(r))}${noteOf(r) ? ` (${noteOf(r)})` : ""}`; // "6:30pm (sometimes a little earlier)"
+  const fromText = (r) => `${clock(startOf(r))}${noteOf(r) ? ` (${noteOf(r)})` : ""}`; // countdown only: "6:30pm (sometimes a little earlier)"
+  const shortDate = (iso) => toDate(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
   const clock = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 
   const rounds = S.rounds.slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -73,7 +74,7 @@
       const n = sleepsUntil(next.date);
       eb.textContent = "No round tonight";
       h.textContent = next.special ? "Next: Christmas Eve, all around the world! 🌍" : `Next: ${next.area}`;
-      sub.textContent = `${longDate(next.date)}${n === 1 ? ", tomorrow" : `, in ${plural(n, "sleep")}`}${next.special ? "!" : `, from ${fromText(next)}`}`;
+      sub.textContent = `${longDate(next.date)}${n === 1 ? ", tomorrow" : `, in ${plural(n, "sleep")}`}${next.special ? "!" : `, from ${clock(startOf(next))}`}`;
     } else if (t > last.date) {
       eb.textContent = "Back at the North Pole";
       h.textContent = "Thank you, Huntingdon! 🎄";
@@ -105,7 +106,7 @@
       const cls = [r.date < t ? "past" : "", r.date === t ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : ""].join(" ");
       return `<li class="${cls}">
         <span class="d"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></span>
-        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${fromText(r)}</small>`}</span>
+        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}</span>
         ${r.special ? "" : `<button class="cal" data-date="${r.date}" title="Add to calendar" aria-label="Add ${r.area} to calendar">📅</button>`}
       </li>`;
     }).join("");
@@ -224,14 +225,12 @@
   }
   // Wording is about proximity only ("the nearest round is…"), never "your street is on…", as routes can change.
   const away = (m) => (m <= 50 ? "within 50 m" : m < 950 ? `about ${Math.round(m / 10) * 10} m away` : `about ${(m / 1000).toFixed(1)} km away`);
-  const datesHtml = (rs) => rs.map((r) => `<b>${longDate(r.date)}</b> from ${fromText(r)}`).join(" and ");
+  const datesHtml = (rs) => rs.map((r) => `<b>${shortDate(r.date)}, ${clock(startOf(r))}</b>`).join(" and ");
   // "Second nearest" line when another round is close too (within S.secondNearestMetres)
   function secondNearest(pt, firstArea, firstMetres) {
     const r = roundsByDistance(pt).find((x) => baseArea(x.name) !== firstArea);
     if (!r || r.d > S.secondNearestMetres) return "";
-    const how = r.how === "route" ? `, passing ${away(r.d)}` : r.how === "outline" ? ", and you're inside its area too" : `, ${away(r.d)}`;
-    const label = r.d < firstMetres ? "Also close" : "Second nearest"; // e.g. inside a shared area that's nearer
-    return `<p class="also">${label}: <b>${esc(r.name)}</b>${how}: ${datesHtml(roundsFor(r.name))}.</p>`;
+    return `<p class="also">Also close: <b>${esc(r.name)}</b>: ${datesHtml(roundsFor(r.name))}.</p>`;
   }
 
   function showMatch(pt, label) {
@@ -376,7 +375,7 @@
     box.innerHTML = visits.map((r) => {
       const n = sleepsUntil(r.date);
       const when = r.date === t ? "<strong>Tonight!</strong>" : n > 0 ? `in ${plural(n, "sleep")}` : "already been, thank you!";
-      return `<p style="margin:0 0 8px"><strong>${longDate(r.date)}</strong>, from ${fromText(r)}<br>${r.area}: ${when}${r.long ? ' <span class="badge">Long round</span>' : ""}</p>
+      return `<p style="margin:0 0 8px"><strong>${longDate(r.date)}</strong>, from ${clock(startOf(r))}<br>${r.area}: ${when}${r.long ? ' <span class="badge">Long round</span>' : ""}</p>
         ${n >= 0 ? `<button class="btn ghost cal-btn" data-date="${r.date}">📅 Add to my calendar</button>` : ""}`;
     }).join('<hr style="border:0;border-top:1px solid #eadfd4;margin:12px 0">');
   }
@@ -399,7 +398,7 @@
       `UID:${d}-${baseArea(r.area).replace(/\W/g, "")}@huntingdonsanta.co.uk`, `DTSTAMP:${stamp}`,
       `DTSTART;TZID=Europe/London:${d}T${hm(h, m)}`, `DTEND;TZID=Europe/London:${d}T${hm(endH, m)}`,
       `SUMMARY:🎅 Huntingdon Santa in ${esc(r.area)}`,
-      `DESCRIPTION:Santa's sleigh visits ${esc(r.area)} tonight\\, setting off at ${esc(fromText(r))}. Track him live: ${S.trackerUrl}`,
+      `DESCRIPTION:Santa's sleigh visits ${esc(r.area)} tonight\\, setting off at ${clock(startOf(r))}. Track him live: ${S.trackerUrl}`,
       `URL:${S.trackerUrl}`,
       "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Santa's sleigh sets off in 30 minutes 🎅", "TRIGGER:-PT30M", "END:VALARM",
       "END:VEVENT", "END:VCALENDAR"].join("\r\n");
