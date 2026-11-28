@@ -231,6 +231,8 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   .current-round.next { border-color: #e6d9cc; } .current-round.next .small { color: var(--muted); }
   select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #e6d9cc; background: var(--cream); }
   .roundpick details.round summary { cursor: default; pointer-events: none; }
+  .jump { display: block; text-align: center; background: #fff; color: var(--red-dark); font-weight: 700; text-decoration: none;
+          padding: 12px 16px; border-radius: 999px; margin: 0 0 12px; box-shadow: 0 2px 8px rgba(60,10,10,.15); border: 2px solid #f2c14e; }
   .postrow { display: flex; gap: 10px; }
   .postrow button { flex: 2; }
   .postrow button.reset { flex: 1; background: #fff; color: var(--ink); border: 2px solid #e6d9cc; box-shadow: 0 4px 0 #e6d9cc; }
@@ -276,6 +278,9 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 <?php else: ?>
   <form class="hello" method="post"><span>Hi <?= $h($who() ?: 'there') ?> 👋</span>
     <?php if (!$admin): ?><input type="hidden" name="action" value="lock"><button type="submit">🔒 Lock</button><?php endif; ?></form>
+  <?php $jump = $roundToday !== false ? $roundToday : $roundNext; if ($upcoming): ?>
+    <a class="jump" href="?round=<?= $h(rawurlencode((string) ($jump ?? array_key_first($upcoming)))) ?>#roads">🗺️ Edit planned roads<?= $jump ? ': ' . $h($jump) : '' ?></a>
+  <?php endif; ?>
 
   <div class="card">
     <div class="small">Sleigh status on the website now:</div>
