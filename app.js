@@ -834,6 +834,8 @@
     $("install-steps").innerHTML = installSteps();
     sheet.hidden = false;
   };
+  // The other pages' "Install Web App" tab links to /#install: show the steps here
+  if (location.hash === "#install") { if (installed()) shareApp(); else { $("install-steps").innerHTML = installSteps(); sheet.hidden = false; } }
 
   // ---- gentle snow ----
   (function snow() {
