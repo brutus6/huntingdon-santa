@@ -42,8 +42,7 @@ curl -s -c $C1 -b $C1 --data-urlencode "csrf=$(csrf /tmp/r1.html)" -d "round=Har
 php -r '$r=json_decode(file_get_contents("update/data/routes.json"),true)["rounds"]["Hartford"]; exit($r["roads"]===["Barn Close","Main Street","Sapley Road"] && $r["note"]==="Starts at the church" ? 0 : 1);' && ok "routes.json has the plan in order" || bad "routes.json wrong"
 grep -q "Require all denied" update/data/.htaccess && [ ! -e routes.json ] && ok "saved plans kept in the private folder" || bad "saved plans not private"
 curl -s $U/api/routes.php | grep -q '"rounds"' && ok "website plans API works" || bad "plans API broken"
-if [[ "$(TZ=Europe/London date +%Y-%m-%d)" < 2026-12-17 ]]; then curl -s $U/api/routes.php | grep -q "Barn Close" && bad "plan shown before 8am on the day" || ok "plan held back until the day"; fi
-php -r 'require "update/lib.php"; date_default_timezone_set("Europe/London"); exit(!santa_roads_released("2026-12-01", strtotime("2026-12-01 07:59")) && santa_roads_released("2026-12-01", strtotime("2026-12-01 08:00")) ? 0 : 1);' && ok "plans go on the website at 8am" || bad "8am release time wrong"
+curl -s $U/api/routes.php | grep -q "Barn Close" && ! curl -s $U/api/routes.php | grep -q '"by"' && ok "saved plan on the website straight away (without who saved it)" || bad "saved plan not on the website"
 echo "Leaders' page test:"
 L=/tmp/cl; rm -f $L
 curl -s -c $L -b $L $U/update/ > /tmp/l0.html; grep -q "Open the leaders" /tmp/l0.html && ! grep -q "Post to the website" /tmp/l0.html && ok "PIN asked before the page opens" || bad "leaders' page open without PIN"

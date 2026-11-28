@@ -292,7 +292,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   </form>
 
   <h2 id="roads">🗺️ Planned roads</h2>
-  <p class="small">The website shows each round's roads as a <b>rough plan</b> from <b>8am on the day</b>. Check them and change them if you need to: one road per line, in rough order, full names (like <i>Green End Road</i>) so the street finder can match them.</p>
+  <p class="small">The website shows each round's roads as a <b>rough plan</b> as soon as they're saved. Check them and change them if you need to: one road per line, in rough order, full names (like <i>Green End Road</i>) so the street finder can match them.</p>
   <?php if ($roadsNotice): ?><div class="card msg ok" role="status"><?= $h($roadsNotice) ?></div><?php endif; ?>
   <?php $saved = santa_routes_saved(); $seed = santa_routes_seed();
     foreach ($upcoming as $round => $date) echo santa_routes_form($round, $date, $saved, $seed, $round === $openRound, (string) ($_SESSION['csrf'] ?? ''), 'roads');

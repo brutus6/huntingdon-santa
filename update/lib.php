@@ -327,10 +327,8 @@ function santa_check_login(string $email, string $pw): string
 }
 
 // ---------------- Route plans (rough list of roads per round) ----------------
-// Saved plans live in update/data/routes.json (private). The website gets them from /api/routes.php,
-// which only releases a round's roads from 8am on the day of the round. routes-seed.json holds drafts
-// (shown in the planners as a starting point; never on the website).
-const SANTA_ROADS_RELEASE = '08:00';
+// Saved plans live in update/data/routes.json. The website gets them from /api/routes.php as soon as
+// they're saved. routes-seed.json holds drafts (shown in the planners as a starting point; never on the website).
 
 function santa_routes_file(): string { return __DIR__ . '/data/routes.json'; }
 /** Saved plans: [round => ['roads' => [...], 'note' => '', 'updated' => ISO, 'by' => name]] */
@@ -357,12 +355,6 @@ function santa_routes_rounds(): array
     foreach ($m as $r) if (stripos($r[2], 'world') === false) $rounds[$r[2]] = $r[1];
     return $rounds;
 }
-/** Is this round's plan on the website yet? (from 8am on the day) */
-function santa_roads_released(string $date, ?int $now = null): bool
-{
-    $at = strtotime($date . ' ' . SANTA_ROADS_RELEASE);
-    return $at !== false && ($now ?? time()) >= $at;
-}
 /** Save one round's roads (one per line; bullets/numbers and repeats removed). Returns how many roads. */
 function santa_routes_save(string $round, string $text, string $note, string $who): int
 {
@@ -387,7 +379,7 @@ function santa_routes_saved_text(string $round, string $date, int $n): string
 {
     $what = "✅ Saved $n road" . ($n === 1 ? '' : 's') . " for $round.";
     if ($n === 0) return $what . ' No roads will show on the website for this round.';
-    return $what . (santa_roads_released($date) ? " It's on the website now." : ' It goes on the website at 8am on ' . date('D j M', strtotime($date) ?: time()) . '.');
+    return $what . " It's on the website now.";
 }
 /** The editing form for one round (used by admin/routes.php and the leaders' page). */
 function santa_routes_form(string $round, string $date, array $saved, array $seed, bool $open, string $csrf, string $action = ''): string
@@ -398,7 +390,7 @@ function santa_routes_form(string $round, string $date, array $saved, array $see
     $roads = $r['roads'] ?? ($seed[$round]['roads'] ?? []);
     $note = $r['note'] ?? ($seed[$round]['note'] ?? '');
     $state = $roads ? count($roads) . ' roads' . ($draft ? ' (draft, not saved)' : '') : ($draft ? 'roads to be confirmed' : 'no roads yet');
-    $live = $r && $r['roads'] ? (santa_roads_released($date) ? ' · on the website' : ' · on the website from 8am on the day') : '';
+    $live = $r && $r['roads'] ? ' · on the website' : '';
     $o = '<details class="round"' . ($open ? ' open' : '') . '><summary><span>' . $h($round) . ' <span class="small">· ' . $h(date('D j M', strtotime($date) ?: time())) . '</span></span>'
        . '<span class="small">' . $h($state . $live) . '</span></summary>'
        . '<form method="post"><input type="hidden" name="csrf" value="' . $h($csrf) . '"><input type="hidden" name="round" value="' . $h($round) . '">'

@@ -1,7 +1,7 @@
 <?php
 // Route planner (admins): the rough list of roads for each round, in order, with an optional note.
-// Saved to update/data/routes.json. The website shows a round's plan (as a ROUGH plan) from 8am on the
-// day of the round, through /api/routes.php. Leaders can also edit upcoming rounds on /update/.
+// Saved to update/data/routes.json. The website shows it (as a ROUGH plan) as soon as it's saved,
+// through /api/routes.php. Leaders can also edit upcoming rounds on /update/.
 // If a round has nothing saved yet, /routes-seed.json (from the GitHub repo) is used as a draft.
 declare(strict_types=1);
 require __DIR__ . '/../update/lib.php';
@@ -37,8 +37,7 @@ $open = (string) ($_POST['round'] ?? $_GET['round'] ?? '');
 <h1>🗺️ Route planner</h1>
 <?php if ($notice): ?><p class="card notice"><?= $h($notice) ?></p><?php endif; ?>
 <div class="card warn small">
-  The website always calls this a <b>rough plan</b> that can change on the night, and only shows it from <b>8am on the day of the round</b>
-  (before then it says the roads are posted at 8am). List the roads in roughly the order you'll visit them, one per line
+  The website always calls this a <b>rough plan</b> that can change on the night. It shows as soon as you press Save. List the roads in roughly the order you'll visit them, one per line
   (bullet points and numbers are removed). Use the full name, like <i>Barn Close</i> or <i>Green End Road</i>, so the street finder
   can match it. Leave a round empty to show no roads. Leaders can also change upcoming rounds on the <a href="/update/">leaders' page</a>.
 </div>

@@ -69,7 +69,7 @@
     const sleepsLine = (r) => { const n = sleepsUntil(r.date); return n === 1 ? "1 sleep to go!" : `${plural(n, "sleep")} to go!`; };
     $("countdown").hidden = true;
     const tonight = left[0] && left[0].date === t && !left[0].special ? left[0] : null;
-    // Roads button for the round in this box: "Tonight's" only on the night itself (the plan goes up at 8am that day)
+    // Roads button for the round in this box: "Tonight's" only on the night itself
     const roadsFor1 = left[0] && !left[0].special ? left[0] : null;
     $("roads-btn").hidden = !roadsFor1;
     if (roadsFor1) {
@@ -433,10 +433,7 @@
     track("roads_view");
     $("roads-title").textContent = `🗺️ Rough plan: ${area}`;
     $("roads-when").textContent = `${longDate(r.date)}, setting off at ${clock(startOf(r))}`;
-    // Plans go on the website at 8am on the day of the round (api/routes.php holds them back until then)
-    const wait = now().getTime() < atMs(r, "08:00")
-      ? `🕗 Roads are posted at 8am on the morning of the round (${longDate(r.date)}). Please check back then!`
-      : "🕗 The roads for this round haven't been posted yet. Please check back later, and follow Santa on the live tracker on the night.";
+    const wait = "🕗 The roads for this round haven't been posted yet. Please check back nearer the time, and follow Santa on the live tracker on the night.";
     const note = has ? plan.note || "" : wait;
     $("roads-note").hidden = !note; $("roads-note").textContent = note;
     $("roads-list").hidden = !has;
@@ -448,10 +445,10 @@
   roadsSheet.addEventListener("click", (e) => { if (e.target === roadsSheet || e.target.closest(".sheet-close")) roadsSheet.hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") roadsSheet.hidden = true; });
   const loadRoutes = (u) => { try { return fetch(`${u}?_=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null); } catch (_) { return Promise.resolve(null); } };
-  // Saved plans only, and each round's only from 8am on its day (routes-seed.json drafts are for the planners)
+  // Saved plans only (routes-seed.json drafts are for the planners)
   const getRoutes = () => loadRoutes("/api/routes.php").then((j) => { if (j && j.rounds) { ROUTES = j.rounds; renderAll(); } });
   getRoutes();
-  setInterval(() => { if (!document.hidden) getRoutes(); }, 5 * 60e3); // picks up the 8am plan without a reload
+  setInterval(() => { if (!document.hidden) getRoutes(); }, 5 * 60e3); // picks up changes without a reload
 
   // Is this street on a round's rough plan? Only rounds near the spot count (several towns have a High Street).
   function planFor(street, pt) {
