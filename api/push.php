@@ -1,7 +1,7 @@
 <?php
 // "Remind me on the night" alerts: stores which phones want alerts for which round area.
 //   POST action=subscribe   subscription=<JSON from the browser>  area=<round area>
-//   POST action=unsubscribe endpoint=<url>
+//   POST action=unsubscribe subscription=<JSON from the browser>
 //   GET  action=list        (NAS sender only: header X-Santa-Token)
 //   POST action=remove      ids=<comma list> (NAS sender only: removes phones that have gone away)
 // Only the browser's push address and keys are stored, with the chosen area. No names, no IP addresses.
@@ -34,7 +34,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') reply(405, ['ok' => false]);
 if (!santa_rate_ok($dir . '/push-rate.json', hash('sha256', 'push|' . santa_client_ip($_SERVER)), 20, 3600)) reply(429, ['ok' => false, 'message' => 'Too many tries. Please wait a bit.']);
 
 if ($action === 'unsubscribe') {
-    $id = hash('sha256', (string) ($_POST['endpoint'] ?? ''));
+    // the browser's subscription JSON (a bare URL as a form value is blocked by Bluehost's ModSecurity)
+    $sub = json_decode((string) ($_POST['subscription'] ?? ''), true);
+    $id = hash('sha256', (string) ($sub['endpoint'] ?? ''));
     santa_json_update($file, function (array &$subs) use ($id) { unset($subs[$id]); });
     reply(200, ['ok' => true]);
 }

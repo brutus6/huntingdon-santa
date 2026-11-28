@@ -410,7 +410,7 @@
       const reg = await navigator.serviceWorker.ready;
       if (alertArea() === a) { // turn off
         const sub = await reg.pushManager.getSubscription();
-        if (sub) { await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "unsubscribe", endpoint: sub.endpoint }) }); await sub.unsubscribe(); }
+        if (sub) { await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "unsubscribe", subscription: JSON.stringify(sub) }) }); await sub.unsubscribe(); }
         localStorage.removeItem("santa-alerts"); track("alerts_off");
         pageToast("Reminders turned off"); renderAlerts(); return;
       }
