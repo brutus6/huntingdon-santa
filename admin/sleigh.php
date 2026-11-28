@@ -76,18 +76,26 @@ $ago = fn(int $sec) => $sec < 90 ? "$sec seconds ago" : ($sec < 5400 ? round($se
 <?php if ($owner): ?>
 <div class="card">
   <h2>Set up the tracking app (sleigh phone)</h2>
-  <?php if (empty($s['key'])): ?>
-    <p>First make a key: it goes in the app's address so nobody else can pretend to be the sleigh.</p>
+  <?php if (!empty($s['app_url'])): ?>
+    <p><b>Traccar Client</b> (Android or iPhone). The website's security check blocks tracking apps, so the app sends to your
+       Home Assistant, and the NAS copies each position here.</p>
+    <p><span class="small">Server URL</span> <button class="mini" type="button" onclick="navigator.clipboard.writeText(document.getElementById('appurl').textContent).then(()=>this.textContent='Copied ✓')">Copy</button><br>
+       <code id="appurl" style="word-break:break-all"><?= $h($s['app_url']) ?></code></p>
+    <p><span class="small">Device identifier:</span> <code>sleigh</code> · <span class="small">Location accuracy: Highest · Distance: 0 · Interval: 10 seconds.
+       Allow location "all the time" and turn battery saving off for the app.</span></p>
   <?php else: ?>
-    <p class="small">Use <b>one</b> of these free apps, alongside GreenAlp. Send a position every <b>10 seconds</b>; turn off battery saving for the app.</p>
-    <p><b>Traccar Client</b> (Android or iPhone)<br><span class="small">Server URL:</span> <code><?= $h($base) ?></code><br>
-       <span class="small">Device identifier:</span> <code><?= $h($s['key']) ?></code></p>
-    <p><b>GPSLogger</b> (Android): Log to custom URL<br><code style="word-break:break-all"><?= $h($base) ?>?key=<?= $h($s['key']) ?>&amp;lat=%LAT&amp;lon=%LON&amp;time=%TIMESTAMP&amp;spd=%SPD&amp;dir=%DIR&amp;acc=%ACC</code></p>
-    <p><b>OwnTracks</b> (iPhone or Android): mode HTTP, URL<br><code style="word-break:break-all"><?= $h($base) ?>?key=<?= $h($s['key']) ?></code></p>
-    <p class="small">Key made <?= $h(date('D j M, H:i', strtotime((string) ($s['key_made'] ?? '')) ?: time())) ?>. Keep it to the sleigh phone and leaders.</p>
+    <p class="small">The Home Assistant address for the tracking app isn't set yet (the NAS puts it here).</p>
+  <?php endif; ?>
+  <details><summary class="small">Sending straight to the website (blocked by the security check at the moment)</summary>
+  <?php if (empty($s['key'])): ?>
+    <p class="small">Make a key first.</p>
+  <?php else: ?>
+    <p class="small">Traccar Client: server URL <code><?= $h($base) ?></code>, device identifier <code><?= $h($s['key']) ?></code>.
+       GPSLogger: <code style="word-break:break-all"><?= $h($base) ?>?key=<?= $h($s['key']) ?>&amp;lat=%LAT&amp;lon=%LON&amp;time=%TIMESTAMP&amp;spd=%SPD&amp;dir=%DIR&amp;acc=%ACC</code></p>
   <?php endif; ?>
   <form method="post"><input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf'] ?? '') ?>">
-    <button class="mini<?= empty($s['key']) ? '' : ' danger' ?>" name="action" value="newkey" <?= empty($s['key']) ? '' : 'onclick="return confirm(\'Make a new key? The tracking app will need the new address.\')"' ?>><?= empty($s['key']) ? 'Make a key' : 'Make a new key' ?></button></form>
+    <button class="mini" name="action" value="newkey"><?= empty($s['key']) ? 'Make a key' : 'Make a new key' ?></button></form>
+  </details>
 </div>
 <?php endif; ?>
 <nav class="who" style="margin-top:16px"><a href="./">← Admin home</a><a href="/">Website</a></nav>

@@ -72,7 +72,7 @@ curl -s -c /tmp/cl2 -b /tmp/cl2 -d action=roads -d round=Hartford -d roads=Hacke
 curl -s -o /dev/null -w "%{redirect_url}" $U/admin/routes.php | grep -q "/admin/" && ok "route planner needs a sign-in" || bad "route planner open without sign-in"
 echo "Sleigh tracker test:"
 curl -s -c $C1 -b $C1 $U/admin/sleigh.php > /tmp/s1.html; grep -q "Sleigh tracker" /tmp/s1.html && ok "sleigh tracker page opens for the owner" || bad "sleigh tracker page"
-curl -s -c $C1 -b $C1 -d action=newkey -d "csrf=$(csrf /tmp/s1.html)" $U/admin/sleigh.php > /tmp/s2.html; K=$(grep -o 'Device identifier:</span> <code>[0-9a-f]*' /tmp/s2.html | grep -o '[0-9a-f]\{24\}$')
+curl -s -c $C1 -b $C1 -d action=newkey -d "csrf=$(csrf /tmp/s1.html)" $U/admin/sleigh.php > /tmp/s2.html; K=$(grep -o 'device identifier <code>[0-9a-f]*' /tmp/s2.html | grep -o '[0-9a-f]\{24\}$')
 [ -n "$K" ] && ok "key made" || bad "no key"
 curl -s -o /dev/null -w "%{http_code}" "$U/api/sleigh.php?key=wrong&lat=52.34&lon=-0.16" | grep -q 403 && ok "wrong key refused" || bad "wrong key accepted"
 curl -s "$U/api/sleigh.php?id=$K&lat=52.3401&lon=-0.1601&timestamp=$(date +%s)&speed=3&bearing=10" | grep -q '"ok":true' && ok "Traccar-style position accepted" || bad "Traccar position"

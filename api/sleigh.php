@@ -51,6 +51,13 @@ if (is_array($json) && ($json['_type'] ?? '') === 'location') {          // OwnT
     $p = ['lat' => $in['lat'] ?? null, 'lon' => $in['lon'] ?? null, 't' => is_numeric($t) ? (float) $t : (is_string($t) ? strtotime($t) : null),
           'spd' => $spd, 'brg' => $in['dir'] ?? $in['bearing'] ?? null, 'acc' => $in['acc'] ?? $in['accuracy'] ?? null];
 }
+// The NAS can store the Home Assistant address that Traccar Client should send to (shown to owners in Admin → Sleigh tracker)
+if (!empty($cfg['push_token']) && hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? '')) && isset($_POST['app_url'])) {
+    $u = (string) $_POST['app_url'];
+    if (!preg_match('~^https://hooks\.nabu\.casa/[A-Za-z0-9_\-=]+$~', $u)) out(400, ['ok' => false]);
+    santa_sleigh_settings_update(function (array &$s) use ($u) { $s['app_url'] = $u; });
+    out(200, ['ok' => true]);
+}
 $key = (string) ($in['key'] ?? $in['id'] ?? '');
 $s = santa_sleigh_settings();
 $fromNas = !empty($cfg['push_token']) && hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''));
