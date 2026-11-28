@@ -145,3 +145,95 @@ function santa_notify(string $url, array $payload): string
     if ($ok !== false && preg_match('~ 2\d\d ~', $status . ' ')) return '';
     return $status !== '' ? santa_cut($status, 40) : 'no reply';
 }
+
+// ---------------- Gallery helpers ----------------
+
+/** Re-save a photo as JPEG no bigger than $max px: fixes the rotation and drops ALL hidden data (GPS etc.). */
+function santa_save_image(string $src, string $mime, string $dest, int $max): bool
+{
+    $im = match ($mime) {
+        'image/jpeg' => @imagecreatefromjpeg($src),
+        'image/png' => @imagecreatefrompng($src),
+        'image/webp' => @imagecreatefromwebp($src),
+        default => false,
+    };
+    if (!$im) return false;
+    if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+        $o = (int) ((@exif_read_data($src) ?: [])['Orientation'] ?? 1);
+        $angle = [3 => 180, 6 => -90, 8 => 90][$o] ?? 0;
+        if ($angle) { $r = imagerotate($im, $angle, 0); if ($r) { imagedestroy($im); $im = $r; } }
+    }
+    $w = imagesx($im); $h = imagesy($im);
+    $s = min(1, $max / max($w, $h));
+    $nw = max(1, (int) round($w * $s)); $nh = max(1, (int) round($h * $s));
+    $out = imagecreatetruecolor($nw, $nh);
+    imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255)); // transparent PNGs get a white background
+    imagecopyresampled($out, $im, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    imageinterlace($out, true);
+    $ok = imagejpeg($out, $dest, 82);
+    imagedestroy($im); imagedestroy($out);
+    return $ok;
+}
+
+/** Blank out the recording location phones write into videos (ISO 6709 text like "+52.3381-000.1612+010.000/").
+ *  It lives in the file's header, at the start or the end, so only those parts are searched. */
+function santa_strip_video_location(string $file): void
+{
+    $size = filesize($file);
+    $fh = fopen($file, 'r+b');
+    if (!$fh) return;
+    $chunk = 4 * 1024 * 1024;
+    foreach (array_unique([0, max(0, $size - $chunk)]) as $start) {
+        fseek($fh, $start);
+        $data = (string) fread($fh, $chunk);
+        $clean = preg_replace_callback('~[+-]\d{2}\.\d{2,}[+-]\d{3}\.\d{2,}(?:[+-]\d+(?:\.\d+)?)?(?:CRS[A-Z0-9:]*;?)?/~',
+            fn($m) => preg_replace('/\d/', '0', $m[0]), $data);
+        if ($clean !== null && $clean !== $data) { fseek($fh, $start); fwrite($fh, $clean); }
+    }
+    fclose($fh);
+}
+
+/** Folder the public can see files in, but where nothing can run as a program. */
+function santa_media_dir(string $dir): void
+{
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    $ht = $dir . '/.htaccess';
+    if (!is_file($ht)) @file_put_contents($ht, "Options -Indexes\n<FilesMatch \"\\.(php|phtml|phar|pl|py|cgi|sh|html?|svg|js)$\">\nRequire all denied\n</FilesMatch>\n");
+}
+
+/** Read-modify-write a JSON file under a lock. */
+function santa_json_update(string $file, callable $fn): mixed
+{
+    $fh = fopen($file, 'c+');
+    if (!$fh || !flock($fh, LOCK_EX)) return null;
+    $data = json_decode((string) stream_get_contents($fh), true) ?: [];
+    $result = $fn($data);
+    ftruncate($fh, 0); rewind($fh);
+    fwrite($fh, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+    fflush($fh); flock($fh, LOCK_UN); fclose($fh);
+    return $result;
+}
+
+/** Simple per-visitor limit: true if this key has done $what fewer than $max times in $seconds (and records it). */
+function santa_rate_ok(string $file, string $key, int $max, int $seconds): bool
+{
+    $now = time();
+    return (bool) santa_json_update($file, function (array &$d) use ($key, $max, $seconds, $now) {
+        foreach ($d as $k => $times) { $d[$k] = array_values(array_filter((array) $times, fn($t) => $t > $now - $seconds)); if (!$d[$k]) unset($d[$k]); }
+        if (count($d[$key] ?? []) >= $max) return false;
+        $d[$key][] = $now;
+        return true;
+    });
+}
+
+/** Round names from the site's data.js (so the gallery always offers this year's rounds). */
+function santa_round_names(string $dataJs): array
+{
+    preg_match_all('~area: "([^"]+)"~', (string) @file_get_contents($dataJs), $m);
+    $names = [];
+    foreach ($m[1] as $a) {
+        if (stripos($a, 'world') !== false) continue;
+        $names[preg_replace('~\s+\d+$~', '', $a)] = true;
+    }
+    return array_keys($names);
+}

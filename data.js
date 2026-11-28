@@ -76,6 +76,9 @@ window.SANTA = {
     "Huntingdon and Hartford": ["Oxmoor", "Hartford"]
   },
   routeMetres: 80,
+  // Gallery "are you human" check (Cloudflare Turnstile site key; the secret is the GitHub secret TURNSTILE_SECRET).
+  // Empty = the gallery shows "Sharing opens soon".
+  turnstileSiteKey: "",
   // Streets the map gets wrong: street name (lower case, as the street finder shows it) -> round area
   placeOverrides: { "banks end": "Houghton & Wyton" },
   secondNearestMetres: 800, // also show the second nearest round when it's this close (metres)

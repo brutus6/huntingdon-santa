@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<script>
+  if (location.hostname === "app.huntingdonsanta.co.uk") location.replace("https://huntingdonsanta.co.uk/gallery/" + location.hash);
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Santa memories gallery | Huntingdon Santa</title>
+<meta name="description" content="Photos and videos of Huntingdon Santa's sleigh, shared by local families. Share your own Santa memories!">
+<meta name="theme-color" content="#b3121f">
+<meta name="apple-mobile-web-app-title" content="Santa Tracker">
+<link rel="canonical" href="https://huntingdonsanta.co.uk/gallery/">
+<meta property="og:title" content="Santa memories 📸 | Huntingdon Santa">
+<meta property="og:description" content="Photos and videos of Santa's sleigh, shared by local families. Share yours!">
+<meta property="og:image" content="https://huntingdonsanta.co.uk/icons/icon-512.png">
+<meta property="og:url" content="https://huntingdonsanta.co.uk/gallery/">
+<link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .intro { text-align: center; border-top: 6px solid var(--gold); }
+  .intro h1 { margin: 2px 0 6px; }
+  .intro p { margin: 6px auto; max-width: 460px; }
+  .ugc { display: flex; gap: 10px; align-items: flex-start; background: #fff4d6; border: 2px solid #e8a317; border-radius: 14px; padding: 12px 14px; margin: 14px 0; font-size: .92rem; }
+  .ugc b { color: #8a5a00; }
+  .filter { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; }
+  .filter select { flex: 1; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .tile { position: relative; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 14px rgba(60,10,10,.12); cursor: pointer; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; }
+  .tile img, .tile video { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #1d2a3a; }
+  .tile .cap { padding: 6px 8px 8px; font-size: .8rem; }
+  .tile .cap b { color: var(--red-dark); display: block; }
+  .tile .play { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.6); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: .75rem; }
+  .empty { text-align: center; color: var(--muted); padding: 20px; }
+  /* upload form */
+  .upload h2 { margin-top: 0; }
+  .upload label.f { display: block; font-weight: 700; margin: 14px 0 6px; }
+  .upload input[type=text], .upload input[type=email], .upload textarea, .upload select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #e6d9cc; background: var(--cream); }
+  .upload textarea { min-height: 80px; resize: vertical; }
+  .pickfile { display: block; text-align: center; padding: 22px 12px; border: 3px dashed #e6d9cc; border-radius: 16px; background: var(--cream); cursor: pointer; font-weight: 700; color: var(--red-dark); }
+  .pickfile input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .preview { margin-top: 10px; } .preview img, .preview video { max-width: 100%; max-height: 260px; border-radius: 12px; display: block; margin: 0 auto; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; font-size: .9rem; }
+  .consent input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+  .progress { height: 10px; background: #f0e6dc; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--green); transition: width .2s; }
+  .result { margin-top: 12px; padding: 12px; border-radius: 12px; font-weight: 600; }
+  .result.ok { background: #e3f6e9; border: 2px solid #2bb35a; } .result.bad { background: #fde8e8; border: 2px solid #d7263d; }
+  /* full-size view */
+  .viewer { position: fixed; inset: 0; z-index: 60; background: rgba(10, 10, 20, .92); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+  .viewer[hidden] { display: none; }
+  .viewer img, .viewer video { max-width: 100%; max-height: 70vh; border-radius: 10px; }
+  .viewer .info { color: #fff; text-align: center; margin: 10px 0; max-width: 520px; }
+  .viewer .info b { color: var(--gold); }
+  .viewer .row { display: flex; gap: 10px; }
+  .viewer .row .btn { width: auto; margin: 0; padding: 10px 16px; }
+  .viewer .x { position: absolute; top: 12px; right: 14px; background: none; border: 0; color: #fff; font-size: 1.8rem; cursor: pointer; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="/"><img src="/icons/logo-420.jpg" srcset="/icons/logo-420.jpg 420w, /icons/logo-840.jpg 840w" sizes="(max-width: 477px) 88vw, 420px" width="420" height="120" alt="Huntingdon Santa"></a>
+</header>
+
+<main>
+  <section class="card intro">
+    <p class="eyebrow">Santa memories</p>
+    <h1>📸 Share your Huntingdon Santa moments</h1>
+    <p>Did you catch the sleigh going past? Wave at Santa from the doorstep? We'd love to see your photos and videos, and so would your neighbours!</p>
+    <a class="btn big" href="#share">📤 Share yours</a>
+  </section>
+
+  <div class="ugc" role="note">
+    <span aria-hidden="true">ℹ️</span>
+    <div><b>Shared by people like you.</b> These photos and videos come from members of the public. Our volunteers check every one before it appears, but if you see something that shouldn't be here, tap it and choose 🚩 Report, and we'll look at it straight away.</div>
+  </div>
+
+  <section class="card">
+    <div class="filter">
+      <label for="show" class="lbl" style="margin:0">Show</label>
+      <select id="show"><option value="">All rounds</option></select>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden>No photos here yet. Be the first to share one! 🎅</p>
+  </section>
+
+  <section class="card upload" id="share">
+    <h2>📤 Share a photo or video</h2>
+    <div id="closed" hidden><p>Sharing opens soon. Check back later! 🎅</p></div>
+    <form id="form" novalidate>
+      <label class="pickfile">
+        <span id="pick-text">📷 Tap to choose a photo or video</span>
+        <input type="file" id="media" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,image/*,video/*">
+      </label>
+      <p class="hint" style="margin:6px 0 0">Photos up to 25 MB, videos up to 60 MB (about a minute). We remove hidden location data from your photos before anything is shown.</p>
+      <div class="preview" id="preview"></div>
+
+      <label class="f" for="round">Which round was it? <span class="hint">(required)</span></label>
+      <select id="round" name="round" required><option value="">Choose a round…</option></select>
+
+      <label class="f" for="message">A short message <span class="hint">(optional)</span></label>
+      <textarea id="message" name="message" maxlength="140" placeholder="e.g. The kids were so excited to see Santa wave!"></textarea>
+
+      <label class="f" for="name">Your first name <span class="hint">(optional, shown with your photo)</span></label>
+      <input type="text" id="name" name="name" maxlength="40" autocomplete="given-name">
+
+      <label class="f" for="email">Your email <span class="hint">(optional, never shown, only used if we need to contact you about your upload)</span></label>
+      <input type="email" id="email" name="email" maxlength="120" autocomplete="email">
+
+      <label class="f">Please confirm</label>
+      <label class="consent"><input type="checkbox" name="c_owner" value="yes"> <span>I took this photo/video, or I have permission from the person who did.</span></label>
+      <label class="consent"><input type="checkbox" name="c_people" value="yes"> <span>Everyone who can be recognised in it is happy for it to be shared. For anyone under 18, their parent or guardian agrees.</span></label>
+      <label class="consent"><input type="checkbox" name="c_publish" value="yes"> <span>I give Huntingdon Santa CIC permission to show it on this website and our social media. I can ask for it to be removed at any time by emailing <a class="mail" data-u="huntingdonsanta" data-d="gmail.com" href="#">us</a>.</span></label>
+      <label class="consent"><input type="checkbox" name="c_age" value="yes"> <span>I'm 16 or over (or I'm a parent/guardian uploading for my child).</span></label>
+
+      <div id="turnstile" style="margin-top:12px"></div>
+      <button class="btn big" type="submit" id="send">📤 Share it</button>
+      <div class="progress" id="progress" hidden><i id="bar"></i></div>
+      <div class="result" id="result" role="status" aria-live="polite" hidden></div>
+      <p class="hint">See our <a href="/privacy/">privacy page</a> for how we look after your photos.</p>
+    </form>
+  </section>
+
+  <footer class="foot">
+    <p>Run by volunteers from Huntingdon Santa CIC<br>Company no. 16830709<br>Orchard House, The Lane, Easton, Huntingdon PE28 0TY</p>
+    <p><a href="/">← Back to Santa</a></p>
+  </footer>
+</main>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Photo">
+  <button class="x" type="button" id="close" aria-label="Close">✕</button>
+  <div id="view-media"></div>
+  <div class="info" id="view-info"></div>
+  <div class="row">
+    <button class="btn ghost" type="button" id="report">🚩 Report</button>
+    <button class="btn" type="button" id="close2">Close</button>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="/#home">🎅<span>Tonight</span></a>
+  <a href="/#rounds">🗓️<span>Rounds</span></a>
+  <a href="/#donate">🎁<span>Donate</span></a>
+  <a href="/#help">🙋<span>Help</span></a>
+</nav>
+<div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
+
+<script src="/data.js"></script>
+<script>
+(function () {
+  "use strict";
+  const S = window.SANTA, $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const track = (e) => { try { navigator.sendBeacon("/api/count.php", new URLSearchParams({ e })); } catch (_) {} };
+  track("view_gallery");
+  document.querySelectorAll("a.mail").forEach((a) => { a.href = "mailto:" + a.dataset.u + "@" + a.dataset.d; });
+  let toastT;
+  const toast = (m) => { const t = $("page-toast"); t.textContent = m; t.classList.add("is-visible"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("is-visible"), 3500); };
+
+  // Round names (Oxmoor 1/2 -> Oxmoor)
+  const rounds = [...new Set(S.rounds.filter((r) => !r.special).map((r) => r.area.replace(/\s+\d+$/, "")))];
+  for (const sel of [$("round"), $("show")]) rounds.forEach((r) => sel.add(new Option(r, r)));
+
+  // ---- the gallery ----
+  let items = [], current = null;
+  const media = (it) => "/gallery/media/" + encodeURIComponent(it.src);
+  function draw() {
+    const pick = $("show").value, list = items.filter((it) => !pick || it.round === pick);
+    $("grid").innerHTML = list.map((it, i) => `<button class="tile" type="button" data-i="${items.indexOf(it)}">
+      ${it.type === "image" ? `<img src="/gallery/media/${encodeURIComponent(it.thumb || it.src)}" alt="Photo from ${esc(it.round)}" loading="lazy">`
+        : `<video src="${media(it)}#t=0.5" preload="metadata" muted playsinline></video><span class="play">▶ Video</span>`}
+      <div class="cap"><b>${esc(it.round)}</b>${it.message ? esc(it.message) : ""}${it.name ? ` <span class="hint">· ${esc(it.name)}</span>` : ""}</div></button>`).join("");
+    $("empty").hidden = list.length > 0;
+  }
+  fetch("/gallery/media/items.json?_=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
+    .then((j) => { items = Array.isArray(j) ? j : []; draw(); });
+  $("show").onchange = draw;
+
+  // full-size view
+  $("grid").addEventListener("click", (e) => {
+    const t = e.target.closest(".tile"); if (!t) return;
+    current = items[+t.dataset.i];
+    $("view-media").innerHTML = current.type === "image" ? `<img src="${media(current)}" alt="Photo from ${esc(current.round)}">`
+      : `<video src="${media(current)}" controls autoplay playsinline></video>`;
+    $("view-info").innerHTML = `<b>${esc(current.round)}</b>${current.message ? "<br>" + esc(current.message) : ""}${current.name ? `<br><small>Shared by ${esc(current.name)}</small>` : ""}`;
+    $("viewer").hidden = false;
+  });
+  const closeView = () => { $("viewer").hidden = true; $("view-media").innerHTML = ""; };
+  $("close").onclick = $("close2").onclick = closeView;
+  $("viewer").addEventListener("click", (e) => { if (e.target === $("viewer")) closeView(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeView(); });
+  $("report").onclick = () => {
+    if (!current) return;
+    const why = prompt("What's wrong with it? (optional)") ;
+    if (why === null) return;
+    fetch("/gallery/report.php", { method: "POST", body: new URLSearchParams({ id: current.id, why }) })
+      .then((r) => toast(r.ok ? "Thank you, we'll take a look straight away." : "Sorry, that didn't send. Please email us instead."))
+      .catch(() => toast("Sorry, that didn't send. Please email us instead."));
+    closeView();
+  };
+
+  // ---- sharing form ----
+  const form = $("form"), file = $("media");
+  if (!S.turnstileSiteKey) { form.hidden = true; $("closed").hidden = false; }
+  else {
+    window.onTurnstileLoad = () => window.turnstile.render("#turnstile", { sitekey: S.turnstileSiteKey, theme: "light" });
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad"; s.async = true;
+    document.head.appendChild(s);
+  }
+  file.onchange = () => {
+    const f = file.files[0]; $("preview").innerHTML = "";
+    if (!f) { $("pick-text").textContent = "📷 Tap to choose a photo or video"; return; }
+    const video = f.type.startsWith("video/"), limit = (video ? 60 : 25) * 1024 * 1024;
+    $("pick-text").textContent = (video ? "🎬 " : "📷 ") + f.name + " (tap to change)";
+    if (f.size > limit) { show(false, video ? "That video is too big (60 MB at most). Try a shorter clip." : "That photo is too big (25 MB at most)."); return; }
+    const url = URL.createObjectURL(f);
+    $("preview").innerHTML = video ? `<video src="${url}" controls muted playsinline></video>` : `<img src="${url}" alt="Your photo">`;
+  };
+  function show(ok, msg) { const r = $("result"); r.hidden = false; r.className = "result " + (ok ? "ok" : "bad"); r.textContent = (ok ? "✅ " : "❌ ") + msg; }
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = file.files[0];
+    if (!f) return show(false, "Please choose a photo or video.");
+    if (!$("round").value) return show(false, "Please choose which round it was.");
+    if ([...form.querySelectorAll(".consent input")].some((c) => !c.checked)) return show(false, "Please tick all four boxes to agree before sharing.");
+    const data = new FormData(form);
+    const xhr = new XMLHttpRequest();
+    $("send").disabled = true; $("progress").hidden = false; $("bar").style.width = "0"; $("result").hidden = true;
+    xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) $("bar").style.width = Math.round((100 * ev.loaded) / ev.total) + "%"; };
+    xhr.onload = () => {
+      let j = {}; try { j = JSON.parse(xhr.responseText); } catch (_) {}
+      $("send").disabled = false; $("progress").hidden = true;
+      show(!!j.ok, j.message || "Sorry, something went wrong. Please try again.");
+      if (j.ok) { track("gallery_upload"); form.reset(); $("preview").innerHTML = ""; $("pick-text").textContent = "📷 Tap to choose another"; }
+      if (window.turnstile) window.turnstile.reset("#turnstile");
+    };
+    xhr.onerror = () => { $("send").disabled = false; $("progress").hidden = true; show(false, "The upload didn't finish. Please check your signal and try again."); };
+    xhr.open("POST", "/gallery/upload.php");
+    xhr.send(data);
+  });
+})();
+</script>
+</body>
+</html>

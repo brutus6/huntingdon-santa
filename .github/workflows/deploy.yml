@@ -25,21 +25,23 @@ jobs:
       # The leaders' status form (update/) is PHP: check it, and test the swear-word filter, before uploading
       - name: Check the status form
         run: |
-          for f in update/*.php api/*.php wp-content/mu-plugins/huntingdon-santa-404.php; do php -l "$f"; done
+          for f in update/*.php api/*.php gallery/*.php wp-content/mu-plugins/huntingdon-santa-404.php; do php -l "$f"; done
           php update/selftest.php
+          bash update/test/run-gallery-test.sh
 
       # update/config.php holds the leaders' PIN (scrambled) and the Home Assistant webhook. It is made here
-      # from the repository secrets UPDATE_PIN and HA_WEBHOOK_URL and is never stored in the repository.
+      # from the repository secrets UPDATE_PIN, HA_WEBHOOK_URL and TURNSTILE_SECRET and is never stored in the repository.
       - name: Write the status form settings from secrets
         env:
           UPDATE_PIN: ${{ secrets.UPDATE_PIN }}
           HA_WEBHOOK_URL: ${{ secrets.HA_WEBHOOK_URL }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
         run: |
           if [ -z "$UPDATE_PIN" ]; then
             echo "::warning::UPDATE_PIN secret not set, so /update/ will say it isn't set up yet"
             exit 0
           fi
-          php -r '$c = ["pin_hash" => password_hash(trim((string) getenv("UPDATE_PIN")), PASSWORD_DEFAULT), "ha_webhook" => trim((string) getenv("HA_WEBHOOK_URL"))];
+          php -r '$c = ["pin_hash" => password_hash(trim((string) getenv("UPDATE_PIN")), PASSWORD_DEFAULT), "ha_webhook" => trim((string) getenv("HA_WEBHOOK_URL")), "turnstile_secret" => trim((string) getenv("TURNSTILE_SECRET"))];
                   file_put_contents("update/config.php", "<?php\n// Made by the GitHub deploy from repository secrets. Do not edit.\nreturn " . var_export($c, true) . ";\n");'
           php -l update/config.php
 
@@ -65,6 +67,7 @@ jobs:
             gallery/media/**
             gallery/data/**
             update/selftest.php
+            update/test/**
             update/data/**
             **/.htaccess
             **/.user.ini

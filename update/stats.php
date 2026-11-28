@@ -5,7 +5,7 @@ date_default_timezone_set('Europe/London');
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 $cfg = is_file(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : null;
-session_start(['cookie_httponly' => true, 'cookie_secure' => true, 'cookie_samesite' => 'Strict']);
+session_start(['cookie_httponly' => true, 'cookie_secure' => (($_SERVER['HTTPS'] ?? 'off') !== 'off'), 'cookie_samesite' => 'Strict']);
 if (isset($_POST['pin']) && is_array($cfg) && password_verify((string) $_POST['pin'], (string) ($cfg['pin_hash'] ?? ''))) $_SESSION['santa_ok'] = time();
 $ok = !empty($_SESSION['santa_ok']) && $_SESSION['santa_ok'] > time() - 7200;
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
@@ -15,7 +15,7 @@ $labels = [
     'view_404' => 'Page-not-found views', 'map_open' => 'Live map opened', 'map_resting' => '"Resting tonight" shown',
     'finder_search' => 'Street searches', 'finder_location' => '"Use my location"', 'area_pick' => 'Area picked from list',
     'calendar_add' => 'Added to calendar', 'install' => 'App installed', 'share' => 'Shares', 'kind_more' => 'Read the families reminder',
-    'whatsapp' => 'Volunteer WhatsApp taps', 'facebook' => 'Facebook taps', 'game_link' => 'Game card taps',
+    'whatsapp' => 'Volunteer WhatsApp taps', 'facebook' => 'Facebook taps', 'game_link' => 'Game card taps', 'view_gallery_link' => 'Gallery card taps',
     'donate_bank' => 'Donate: bank', 'donate_paypal' => 'Donate: PayPal', 'donate_gofundme' => 'Donate: GoFundMe',
     'game_start' => 'Games started', 'game_end' => 'Games finished', 'gallery_upload' => 'Gallery uploads', 'alerts_on' => 'Alerts turned on', 'alerts_off' => 'Alerts turned off',
 ];

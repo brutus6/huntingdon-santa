@@ -298,3 +298,5 @@ svg.fa { width: 20px; height: 20px; display: block; }
 .resting { background: var(--cream); border: 2px dashed var(--gold); border-radius: 14px; padding: 16px; text-align: center; }
 .resting p { margin: 0 0 8px; font-size: 1.02rem; }
 .linkish { background: none; border: 0; color: var(--red-dark); text-decoration: underline; font: inherit; font-size: .88rem; cursor: pointer; padding: 4px; }
+.memories-card { border-left: 6px solid #3b82c4; }
+.memories-card p { margin: 0; }

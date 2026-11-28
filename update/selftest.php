@@ -30,5 +30,15 @@ foreach ($ipChecks as [$srv, $want]) {
     $got = santa_client_ip($srv);
     if ($got !== $want) { echo "IP check failed: wanted $want, got $got\n"; $fail++; }
 }
+// Gallery: video location blanking and round names
+$tmp = tempnam(sys_get_temp_dir(), 'v');
+file_put_contents($tmp, "ftypqt  ....\xa9xyz\x00\x1e+52.3381-000.1612+010.000/....mdat" . str_repeat("x", 100));
+santa_strip_video_location($tmp);
+$v = file_get_contents($tmp); unlink($tmp);
+if (strpos($v, '52.3381') !== false || strpos($v, '+00.0000-000.0000+000.000/') === false) { echo "video location not blanked\n"; $fail++; }
+$js = tempnam(sys_get_temp_dir(), 'd');
+file_put_contents($js, '{ date: "2026-12-16", area: "Oxmoor 1" }, { date: "2026-12-20", area: "Oxmoor 2" }, { area: "Sawtry" }, { area: "All around the world!" }');
+if (santa_round_names($js) !== ['Oxmoor', 'Sawtry']) { echo "round names wrong\n"; $fail++; }
+unlink($js);
 echo $fail ? "$fail problem(s)\n" : "Swear-word filter, cleaning and visitor-address: all " . (count($blocked) + count($allowed) + 2 + count($ipChecks)) . " checks passed\n";
 exit($fail ? 1 : 0);
