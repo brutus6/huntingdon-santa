@@ -20,8 +20,6 @@
 <link rel="preload" as="image" href="/icons/santa-192.png">
 <link rel="stylesheet" href="/style.css">
 <style>
-  .game { padding: 14px; }
-  .game h1 { text-align: center; margin: 0 0 4px; }
   .hud { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; margin: 6px 0 8px; }
   .hud .pill { background: var(--cream); border-radius: 999px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
   .hud .pill b { color: var(--red); }
@@ -30,7 +28,8 @@
 
   /* The board: a night-time map of Huntingdon */
   .board {
-    position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 68vh; margin: 0 auto; border-radius: 16px; overflow: hidden;
+    position: relative; width: 100%; height: min(calc(100svh - 150px), 133vw, 720px); min-height: 425px; margin: 0 auto; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 6px 20px rgba(60, 10, 10, .25);
     background: radial-gradient(ellipse at 50% 120%, #2f6f9e 0, #163a5e 45%, #0b223b 100%);
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
@@ -66,21 +65,36 @@
   .overlay { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center;
              text-align: center; padding: 18px; background: rgba(8, 24, 42, .82); color: #fff; }
   .overlay[hidden] { display: none; }
-  .overlay h2 { color: #fff; font-size: 1.5rem; margin: 6px 0; }
-  .overlay p { margin: 6px 0; max-width: 320px; }
-  .overlay .btn { max-width: 300px; }
-  .overlay .legend { display: flex; gap: 14px; justify-content: center; margin: 8px 0; font-size: .85rem; }
-  .overlay .legend span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .overlay .legend img, .overlay .legend i { width: 40px; height: 40px; font-size: 30px; font-style: normal; line-height: 40px; }
   .big-santa { width: 96px; height: 96px; animation: bob 1.6s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
   .count { font-size: 4rem; font-weight: 900; color: #ffd84d; text-shadow: 0 4px 0 #7d0b15; }
   .score-big { font-size: 3rem; font-weight: 900; color: #ffd84d; line-height: 1; margin: 4px 0; }
   .newbest { color: #9dffb0; font-weight: 800; }
-  .cta { background: #fff; color: var(--ink); border-radius: 14px; padding: 10px 12px; margin: 10px 0 4px; font-weight: 700; max-width: 320px; }
-  .end-buttons { width: 100%; max-width: 300px; }
-  .end-buttons .btn { margin-top: 8px; }
   @media (prefers-reduced-motion: reduce) { .pop, .pop.gone, .pop.gone-hit, .float, .big-santa, .pop.sleigh .emo { animation: none; } }
+
+  /* Page cards: before and after playing */
+  .intro { text-align: center; }
+  .intro h1 { margin: 4px 0 6px; }
+  .intro p { margin: 6px auto; max-width: 420px; }
+  .legend { display: flex; gap: 14px; justify-content: center; margin: 12px 0 4px; font-size: .82rem; font-weight: 600; color: var(--muted); }
+  .legend span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .legend img, .legend i { width: 40px; height: 40px; font-size: 30px; font-style: normal; line-height: 40px; }
+  .mybest { color: var(--muted); font-weight: 600; }
+  .mybest b { color: var(--red); }
+  .play { margin: 8px 0 14px; scroll-margin-top: 8px; }
+  .play .hud { margin: 0 0 6px; }
+  .play .hud .pill { background: #fff; box-shadow: 0 2px 8px rgba(60, 10, 10, .15); }
+  .result { text-align: center; border-top: 6px solid var(--gold); scroll-margin-top: 10px; }
+  .result h2 { margin: 0; font-size: 1.4rem; color: var(--red-dark); }
+  .score-big { color: var(--red); text-shadow: none; font-size: 3.4rem; }
+  .result p { margin: 4px 0 0; }
+  .newbest { color: var(--green); }
+  .cta { text-align: center; border-left: 6px solid #2bb35a; }
+  .cta h2 { margin: 6px 0 8px; font-size: 1.2rem; color: var(--green); }
+  .cta em { font-style: normal; text-decoration: underline wavy var(--gold); }
+  .again { display: flex; gap: 10px; }
+  .again .btn { margin: 0; }
+  .game-hint { text-align: center; margin: 4px 12px 0; }
 </style>
 </head>
 <body>
@@ -88,16 +102,30 @@
   <a href="/"><img src="/icons/logo-420.jpg" srcset="/icons/logo-420.jpg 420w, /icons/logo-840.jpg 840w" sizes="(max-width: 477px) 88vw, 420px" width="420" height="120" alt="Huntingdon Santa"></a>
 </header>
 
-<main>
-  <section class="card game">
-    <h1>Spot the Sleigh 🎅</h1>
+<main class="game-page">
+  <!-- Before playing -->
+  <section class="card intro" id="intro">
+    <img class="big-santa" src="/icons/santa-192.png" alt="" width="96" height="96">
+    <h1>Spot the Sleigh</h1>
+    <p>Santa's on the loose and popping up all over Huntingdon! Tap him as fast as you can before he whizzes off. You've got 45 seconds.</p>
+    <div class="legend">
+      <span><img src="/icons/santa-192.png" alt="">Tap Santa</span>
+      <span><i>🛷</i>Big bonus</span>
+      <span><i>🦌</i>Not Rudolph</span>
+      <span><i>⛄</i>No snowmen</span>
+    </div>
+    <button class="btn big" id="go" type="button">▶ Play</button>
+    <p class="mybest" id="mybest" hidden>Your best: <b id="best-intro">0</b></p>
+  </section>
+
+  <!-- While playing -->
+  <section class="play" id="play" hidden>
     <div class="hud">
       <span class="pill">Score <b id="score">0</b></span>
       <span class="pill">⏱ <b id="time">45</b>s</span>
       <span class="pill">Best <b id="best">0</b></span>
     </div>
     <div class="timebar"><i id="timebar"></i></div>
-
     <div class="board" id="board">
       <!-- the River Great Ouse and a few roads, just for looks -->
       <svg viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
@@ -110,38 +138,31 @@
         </g>
       </svg>
       <span class="town" style="left:57%; top:51%">HUNTINGDON</span>
-
-      <div class="overlay" id="start">
-        <img class="big-santa" src="/icons/santa-192.png" alt="">
-        <h2>Santa's on the loose!</h2>
-        <p>He's popping up all over Huntingdon. Tap Santa as fast as you can before he whizzes off. You've got 45 seconds!</p>
-        <div class="legend">
-          <span><img src="/icons/santa-192.png" alt="">Tap!</span>
-          <span><i>🛷</i>Bonus!</span>
-          <span><i>🦌</i>Not Rudolph</span>
-          <span><i>⛄</i>No snowmen</span>
-        </div>
-        <button class="btn big" id="go" type="button">▶ Play</button>
-      </div>
-
       <div class="overlay" id="countdown" hidden><div class="count" id="count">3</div></div>
-
-      <div class="overlay" id="end" hidden>
-        <h2 id="end-title">Ho ho ho!</h2>
-        <div class="score-big" id="end-score">0</div>
-        <p id="end-detail"></p>
-        <p class="newbest" id="end-best" hidden>⭐ New best score!</p>
-        <div class="cta">🎅 Now find the <b>real</b> Huntingdon Santa on a street near you!</div>
-        <div class="end-buttons">
-          <a class="btn big" href="/#mine">🏠 When is Santa near my street?</a>
-          <a class="btn green" href="/#track">📍 Track Santa live</a>
-          <button class="btn ghost" id="again" type="button">🔁 Play again</button>
-          <button class="btn ghost" id="share" type="button">📤 Share my score</button>
-        </div>
-      </div>
     </div>
-    <p class="hint" style="text-align:center;margin:10px 0 0">Every house is a real Huntingdon Santa round. Will the sleigh be on your street this year?</p>
   </section>
+
+  <!-- After playing -->
+  <section id="results" hidden>
+    <div class="card result">
+      <h2 id="end-title">Ho ho ho!</h2>
+      <div class="score-big" id="end-score">0</div>
+      <p id="end-detail"></p>
+      <p class="newbest" id="end-best" hidden>⭐ New best score!</p>
+    </div>
+    <div class="card cta">
+      <img src="/icons/santa-192.png" alt="" width="56" height="56">
+      <h2>Now find the <em>real</em> Huntingdon Santa on a street near you!</h2>
+      <a class="btn big" href="/#mine">🏠 When is Santa near my street?</a>
+      <a class="btn green" href="/#track">📍 Track Santa live</a>
+    </div>
+    <div class="card again">
+      <button class="btn" id="again" type="button">🔁 Play again</button>
+      <button class="btn ghost" id="share" type="button">📤 Share my score</button>
+    </div>
+  </section>
+
+  <p class="hint game-hint">Every house is a real Huntingdon Santa round. Will the sleigh be on your street this year?</p>
 
   <footer class="foot">
     <p>Run by volunteers from Huntingdon Santa CIC<br>Company no. 16830709<br>Orchard House, The Lane, Easton, Huntingdon PE28 0TY</p>
@@ -202,7 +223,8 @@
   let running = false, timeLeft = GAME_SECONDS, score = 0, spotted = 0, streak = 0, best = 0;
   let lastTick = 0, spawnTimer = null, tickTimer = null;
   try { best = parseInt(localStorage.getItem("santa-game-best") || "0", 10) || 0; } catch (_) {}
-  $("best").textContent = best;
+  const showBest = () => { $("best").textContent = best; $("best-intro").textContent = best; $("mybest").hidden = !best; };
+  showBest();
 
   const elapsed = () => GAME_SECONDS - timeLeft;
   function hud() {
@@ -283,7 +305,8 @@
   }
 
   function start() {
-    $("start").hidden = true; $("end").hidden = true;
+    $("intro").hidden = true; $("results").hidden = true; $("play").hidden = false;
+    $("play").scrollIntoView({ behavior: "smooth", block: "start" });
     score = 0; spotted = 0; streak = 0; timeLeft = GAME_SECONDS; hud();
     let n = 3;
     $("countdown").hidden = false; $("count").textContent = n;
@@ -308,12 +331,13 @@
     AREAS.forEach((a) => (a.busy = false));
     const isBest = score > best;
     if (isBest) { best = score; try { localStorage.setItem("santa-game-best", String(best)); } catch (_) {} }
-    $("best").textContent = best;
+    showBest();
     $("end-title").textContent = score >= 600 ? "🏆 Santa's Chief Spotter!" : score >= 350 ? "🌟 Super spotter!" : score >= 150 ? "🎄 Great spotting!" : "🧝 Elf in training!";
     $("end-score").textContent = score;
     $("end-detail").textContent = `You spotted Santa ${spotted} time${spotted === 1 ? "" : "s"}!`;
     $("end-best").hidden = !isBest || score === 0;
-    $("end").hidden = false;
+    $("play").hidden = true; $("results").hidden = false;
+    $("results").firstElementChild.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   let toastTimer;
