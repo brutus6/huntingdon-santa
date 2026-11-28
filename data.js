@@ -76,6 +76,8 @@ window.SANTA = {
     "Huntingdon and Hartford": ["Oxmoor", "Hartford"]
   },
   routeMetres: 80,
+  // Streets the map gets wrong: street name (lower case, as the street finder shows it) -> round area
+  placeOverrides: { "banks end": "Houghton & Wyton" },
   secondNearestMetres: 800, // also show the second nearest round when it's this close (metres)
   sharedRouteMetres: 250,
   outlineMetres: 75, // just outside an outline still counts (outlines are often drawn along roads)

@@ -235,11 +235,14 @@
   }
 
   function showMatch(pt, label) {
-    const m = matchPoint(pt), who = `<strong>${esc(label)}</strong>`;
+    const fixed = (S.placeOverrides || {})[String(label).trim().toLowerCase()];
+    const m = fixed && roundsFor(fixed).length ? { how: "fixed", name: fixed, m: 0, rounds: roundsFor(fixed) } : matchPoint(pt);
+    const who = `<strong>${esc(label)}</strong>`;
     let html;
     if (m && m.rounds.length) {
       pick.value = baseArea(m.rounds[0].area);
-      const how = m.how === "route" ? `, passing ${away(m.m)}`
+      const how = m.how === "fixed" ? "" // a street we've told it the round for (placeOverrides)
+        : m.how === "route" ? `, passing ${away(m.m)}`
         : m.how === "outline" ? ", and you're inside the area it covers"
         : m.how === "edge" ? `, ${away(m.m)}`
         : m.m <= 300 ? ", close to the middle of that area" // no outline drawn yet: distance is to a rough centre point
@@ -250,7 +253,7 @@
         const others = roundsFor(baseArea(m.name)).filter((r) => !m.rounds.includes(r) && !routesNear(pt).some((x) => x.name === r.area));
         if (others.length) html += `<p class="also">Santa's other ${esc(baseArea(m.name))} round, on ${others.map((r) => longDate(r.date)).join(" and ")}, isn't on our map yet, so listen out then too.</p>`;
       }
-      html += secondNearest(pt, baseArea(m.name), m.m || 0);
+      if (m.how !== "fixed") html += secondNearest(pt, baseArea(m.name), m.m || 0);
     } else {
       const best = closestRound(pt);
       pick.value = baseArea(best.name);
