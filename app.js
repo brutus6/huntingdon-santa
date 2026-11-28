@@ -555,6 +555,7 @@
   window.reloadIframe = () => setMapSrc(iframe.src);
   // The map is on another site, so zoom by changing "zoom" in its address and reloading it.
   window.zoomMap = (step) => {
+    if (!iframe.getAttribute("src")) return; // no map showing
     const url = new URL(iframe.src);
     const cur = parseInt(url.searchParams.get("zoom"), 10) || 15;
     const next = Math.min(19, Math.max(10, cur + step));
