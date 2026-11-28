@@ -42,6 +42,16 @@
   const normRoad = (n) => String(n || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/)
     .map((w, i) => (i === 0 && w === "st" ? "saint" : ROAD_WORDS[w] || w)).join(" ");
   const baseArea = (a) => a.replace(/\s+\d+$/, "");
+  // A road as written in a plan, ready to compare with a street name: "Kimbolton High Street", "Station Road, Tilbrook"
+  // and "Church Lane (to the end)" become "high street", "station road", "church lane". A village name at the start
+  // only goes if 2+ words are left, so "Huntingdon Road" stays as it is.
+  const PLACE_WORDS = new Set(S.rounds.flatMap((r) => r.area.toLowerCase().split(/[^a-z]+/)).concat(["hemingford", "huntingdon"])
+    .filter((w) => w.length >= 5 && !["meadows", "weald", "world", "around"].includes(w)));
+  const planRoad = (x) => {
+    const words = normRoad(String(x).replace(/\(.*?\)/g, " ").split(",")[0]).split(" ");
+    while (words.length > 2 && PLACE_WORDS.has(words[0])) words.shift();
+    return words.join(" ");
+  };
 
   // ---- static bits ----
   document.querySelectorAll(".yr").forEach((e) => (e.textContent = S.year));
@@ -467,7 +477,7 @@
     const key = normRoad(street);
     if (!key) return [];
     const near = new Map(roundsByDistance(pt).map((x) => [baseArea(x.name), x.d]));
-    const hits = rounds.filter((r) => !r.special && roadsFor(r.area).some((x) => normRoad(x) === key) && (near.get(baseArea(r.area)) ?? Infinity) <= 2500);
+    const hits = rounds.filter((r) => !r.special && roadsFor(r.area).some((x) => planRoad(x) === key) && (near.get(baseArea(r.area)) ?? Infinity) <= 2500);
     // Same name in two nearby rounds (St Ives Road in Houghton and in the Hemingfords) = two different roads: keep the nearest
     const best = Math.min(...hits.map((r) => near.get(baseArea(r.area))));
     return hits.filter((r) => near.get(baseArea(r.area)) === best);
