@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<script>
+  if (location.hostname === "app.huntingdonsanta.co.uk") location.replace("https://huntingdonsanta.co.uk/game/" + location.hash);
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spot the Sleigh | Huntingdon Santa</title>
+<meta name="description" content="Santa's popping up all over Huntingdon! How many times can you spot him in 45 seconds? A free game from Huntingdon Santa.">
+<meta name="theme-color" content="#b3121f">
+<link rel="canonical" href="https://huntingdonsanta.co.uk/game/">
+<meta property="og:title" content="Spot the Sleigh 🎅 | Huntingdon Santa">
+<meta property="og:description" content="Santa's popping up all over Huntingdon! How many times can you spot him in 45 seconds?">
+<meta property="og:image" content="https://huntingdonsanta.co.uk/icons/icon-512.png">
+<meta property="og:url" content="https://huntingdonsanta.co.uk/game/">
+<link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" as="image" href="/icons/santa-192.png">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .game { padding: 14px; }
+  .game h1 { text-align: center; margin: 0 0 4px; }
+  .hud { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; margin: 6px 0 8px; }
+  .hud .pill { background: var(--cream); border-radius: 999px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
+  .hud .pill b { color: var(--red); }
+  .timebar { height: 8px; border-radius: 99px; background: #f0e6dc; overflow: hidden; margin-bottom: 10px; }
+  .timebar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #2bb35a, #f2c14e, #d7263d); transform-origin: left; }
+
+  /* The board: a night-time map of Huntingdon */
+  .board {
+    position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 68vh; margin: 0 auto; border-radius: 16px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 120%, #2f6f9e 0, #163a5e 45%, #0b223b 100%);
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  .board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .spot { position: absolute; transform: translate(-50%, -50%); width: 68px; text-align: center; pointer-events: none; }
+  .spot .house { display: block; font-size: 26px; line-height: 1; filter: drop-shadow(0 0 6px rgba(255, 214, 120, .6)); }
+  .spot .label { display: block; color: #fff; font-size: .62rem; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 3px #000; margin-top: 2px; }
+  .town { position: absolute; transform: translate(-50%, -50%); color: rgba(255,255,255,.35); font-weight: 800; font-size: .8rem; letter-spacing: .12em; pointer-events: none; }
+
+  /* Things that pop up above a house */
+  .pop {
+    position: absolute; left: 50%; bottom: calc(100% - 4px); width: 64px; height: 64px; margin-left: -32px; padding: 0;
+    border: 0; background: none; cursor: pointer; pointer-events: auto; touch-action: manipulation;
+    animation: popup .22s cubic-bezier(.3, 1.7, .5, 1) both; z-index: 2;
+  }
+  .pop img { width: 64px; height: 64px; display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .pop .emo { font-size: 46px; line-height: 64px; display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+  .spot.below .pop { bottom: auto; top: 22px; } /* houses near the top: pop up underneath so nothing is cut off */
+  .pop.sleigh .emo { filter: drop-shadow(0 0 10px gold) drop-shadow(0 0 4px gold); animation: shimmer .5s ease-in-out infinite alternate; }
+  .pop.gone { animation: popdown .18s ease-in both; pointer-events: none; }
+  .pop.gone-hit { animation: hitout .2s ease-out both; pointer-events: none; }
+  @keyframes popup { from { transform: translateY(30px) scale(.2); opacity: 0; } }
+  @keyframes popdown { to { transform: translateY(24px) scale(.3); opacity: 0; } }
+  @keyframes hitout { to { transform: scale(1.6) rotate(15deg); opacity: 0; } }
+  @keyframes shimmer { to { transform: scale(1.1); } }
+
+  .float { position: absolute; transform: translate(-50%, -100%); font-weight: 800; font-size: .95rem; white-space: nowrap; pointer-events: none;
+           text-shadow: 0 1px 3px #000; animation: floatup .9s ease-out forwards; z-index: 3; }
+  .float.good { color: #9dffb0; } .float.bad { color: #ff9b9b; } .float.gold { color: #ffd84d; font-size: 1.1rem; }
+  @keyframes floatup { to { transform: translate(-50%, -190%); opacity: 0; } }
+
+  /* Start / end screens on top of the board */
+  .overlay { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             text-align: center; padding: 18px; background: rgba(8, 24, 42, .82); color: #fff; }
+  .overlay[hidden] { display: none; }
+  .overlay h2 { color: #fff; font-size: 1.5rem; margin: 6px 0; }
+  .overlay p { margin: 6px 0; max-width: 320px; }
+  .overlay .btn { max-width: 300px; }
+  .overlay .legend { display: flex; gap: 14px; justify-content: center; margin: 8px 0; font-size: .85rem; }
+  .overlay .legend span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .overlay .legend img, .overlay .legend i { width: 40px; height: 40px; font-size: 30px; font-style: normal; line-height: 40px; }
+  .big-santa { width: 96px; height: 96px; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
+  .count { font-size: 4rem; font-weight: 900; color: #ffd84d; text-shadow: 0 4px 0 #7d0b15; }
+  .score-big { font-size: 3rem; font-weight: 900; color: #ffd84d; line-height: 1; margin: 4px 0; }
+  .newbest { color: #9dffb0; font-weight: 800; }
+  .cta { background: #fff; color: var(--ink); border-radius: 14px; padding: 10px 12px; margin: 10px 0 4px; font-weight: 700; max-width: 320px; }
+  .end-buttons { width: 100%; max-width: 300px; }
+  .end-buttons .btn { margin-top: 8px; }
+  @media (prefers-reduced-motion: reduce) { .pop, .pop.gone, .pop.gone-hit, .float, .big-santa, .pop.sleigh .emo { animation: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="/"><img src="/icons/logo-420.jpg" srcset="/icons/logo-420.jpg 420w, /icons/logo-840.jpg 840w" sizes="(max-width: 477px) 88vw, 420px" width="420" height="120" alt="Huntingdon Santa"></a>
+</header>
+
+<main>
+  <section class="card game">
+    <h1>Spot the Sleigh 🎅</h1>
+    <div class="hud">
+      <span class="pill">Score <b id="score">0</b></span>
+      <span class="pill">⏱ <b id="time">45</b>s</span>
+      <span class="pill">Best <b id="best">0</b></span>
+    </div>
+    <div class="timebar"><i id="timebar"></i></div>
+
+    <div class="board" id="board">
+      <!-- the River Great Ouse and a few roads, just for looks -->
+      <svg viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-10 250 C 50 240, 80 200, 120 215 S 170 250, 200 228 S 250 190, 310 205" fill="none" stroke="#5fb4e0" stroke-opacity=".55" stroke-width="11" stroke-linecap="round"/>
+        <path d="M70 30 L 120 90 L 150 160 L 170 240 L 200 330" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="5"/>
+        <path d="M20 215 L 140 170 L 300 150" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="5"/>
+        <g fill="#fff" fill-opacity=".8">
+          <circle cx="20" cy="20" r="1.2"/><circle cx="150" cy="12" r="1"/><circle cx="260" cy="40" r="1.4"/><circle cx="210" cy="90" r="1"/>
+          <circle cx="40" cy="120" r="1"/><circle cx="280" cy="300" r="1.2"/><circle cx="120" cy="370" r="1"/><circle cx="20" cy="330" r="1.3"/>
+        </g>
+      </svg>
+      <span class="town" style="left:57%; top:51%">HUNTINGDON</span>
+
+      <div class="overlay" id="start">
+        <img class="big-santa" src="/icons/santa-192.png" alt="">
+        <h2>Santa's on the loose!</h2>
+        <p>He's popping up all over Huntingdon. Tap Santa as fast as you can before he whizzes off. You've got 45 seconds!</p>
+        <div class="legend">
+          <span><img src="/icons/santa-192.png" alt="">Tap!</span>
+          <span><i>🛷</i>Bonus!</span>
+          <span><i>🦌</i>Not Rudolph</span>
+          <span><i>⛄</i>No snowmen</span>
+        </div>
+        <button class="btn big" id="go" type="button">▶ Play</button>
+      </div>
+
+      <div class="overlay" id="countdown" hidden><div class="count" id="count">3</div></div>
+
+      <div class="overlay" id="end" hidden>
+        <h2 id="end-title">Ho ho ho!</h2>
+        <div class="score-big" id="end-score">0</div>
+        <p id="end-detail"></p>
+        <p class="newbest" id="end-best" hidden>⭐ New best score!</p>
+        <div class="cta">🎅 Now find the <b>real</b> Huntingdon Santa on a street near you!</div>
+        <div class="end-buttons">
+          <a class="btn big" href="/#mine">🏠 When is Santa near my street?</a>
+          <a class="btn green" href="/#track">📍 Track Santa live</a>
+          <button class="btn ghost" id="again" type="button">🔁 Play again</button>
+          <button class="btn ghost" id="share" type="button">📤 Share my score</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint" style="text-align:center;margin:10px 0 0">Every house is a real Huntingdon Santa round. Will the sleigh be on your street this year?</p>
+  </section>
+
+  <footer class="foot">
+    <p>Run by volunteers from Huntingdon Santa CIC<br>Company no. 16830709<br>Orchard House, The Lane, Easton, Huntingdon PE28 0TY</p>
+    <p><a href="/">← Back to Santa</a></p>
+  </footer>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="/#home">🎅<span>Tonight</span></a>
+  <a href="/#rounds">🗓️<span>Rounds</span></a>
+  <a href="/#donate">🎁<span>Donate</span></a>
+  <a href="/#help">🙋<span>Help</span></a>
+</nav>
+
+<div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const GAME_SECONDS = 45;
+
+  // The round areas, placed roughly where they are (left/top as % of the board)
+  const AREAS = [
+    { name: "Sawtry", x: 22, y: 8 },
+    { name: "Alconbury Weald", x: 42, y: 19 },
+    { name: "Wyton on the Hill", x: 84, y: 14 },
+    { name: "Stukeley Meadows", x: 49, y: 31 },
+    { name: "Oxmoor", x: 72, y: 26 },
+    { name: "Houghton & Wyton", x: 89, y: 37 },
+    { name: "Hinchingbrooke", x: 39, y: 43 },
+    { name: "Hartford", x: 74, y: 48 },
+    { name: "Brampton", x: 22, y: 54 },
+    { name: "Kimbolton & Tilbrook", x: 11, y: 66 },
+    { name: "Godmanchester", x: 55, y: 60 },
+    { name: "Hemingfords", x: 84, y: 60 },
+    { name: "Buckden", x: 34, y: 75 },
+    { name: "Papworth", x: 62, y: 86 },
+    { name: "Elsworth", x: 87, y: 84 },
+  ];
+  const TYPES = {
+    santa: { html: '<img src="/icons/santa-192.png" alt="">', label: "Santa!" },
+    sleigh: { html: '<span class="emo">🛷</span>', label: "Golden sleigh!" },
+    reindeer: { html: '<span class="emo">🦌</span>', label: "Rudolph" },
+    snowman: { html: '<span class="emo">⛄</span>', label: "Snowman" },
+  };
+
+  const board = $("board");
+  AREAS.forEach((a) => {
+    const el = document.createElement("div");
+    el.className = "spot" + (a.y < 22 ? " below" : "");
+    el.style.left = a.x + "%"; el.style.top = a.y + "%";
+    el.innerHTML = `<span class="house">🏠</span><span class="label">${a.name}</span>`;
+    board.appendChild(el);
+    a.el = el; a.busy = false;
+  });
+
+  let running = false, timeLeft = GAME_SECONDS, score = 0, spotted = 0, streak = 0, best = 0;
+  let lastTick = 0, spawnTimer = null, tickTimer = null;
+  try { best = parseInt(localStorage.getItem("santa-game-best") || "0", 10) || 0; } catch (_) {}
+  $("best").textContent = best;
+
+  const elapsed = () => GAME_SECONDS - timeLeft;
+  function hud() {
+    $("score").textContent = score;
+    $("time").textContent = Math.ceil(timeLeft);
+    $("timebar").style.transform = `scaleX(${Math.max(0, timeLeft / GAME_SECONDS)})`;
+  }
+
+  function floatText(a, text, cls) {
+    const f = document.createElement("div");
+    f.className = "float " + cls; f.textContent = text;
+    f.style.left = Math.min(80, Math.max(20, a.x)) + "%"; f.style.top = a.y < 22 ? `calc(${a.y}% + 70px)` : `calc(${a.y}% - 30px)`;
+    board.appendChild(f);
+    setTimeout(() => f.remove(), 900);
+  }
+
+  function spawn() {
+    if (!running || document.hidden) return;
+    const free = AREAS.filter((a) => !a.busy);
+    if (!free.length) return;
+    const a = free[Math.floor(Math.random() * free.length)];
+    const t = elapsed(), r = Math.random();
+    const type = t > 8 && r < 0.07 ? "sleigh" : r < 0.2 ? "reindeer" : r < 0.32 ? "snowman" : "santa";
+    // Santa gets quicker as the clock runs down
+    const life = type === "santa" ? Math.max(620, 1450 - t * 18) : type === "sleigh" ? 900 : 1300;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "pop " + type; btn.innerHTML = TYPES[type].html;
+    btn.setAttribute("aria-label", TYPES[type].label);
+    a.busy = true; a.el.appendChild(btn);
+    const born = performance.now();
+    const done = (wasHit) => {
+      btn.classList.add(wasHit ? "gone-hit" : "gone");
+      setTimeout(() => { btn.remove(); a.busy = false; }, 200);
+    };
+    const timer = setTimeout(() => { if (type === "santa") streak = 0; done(false); }, life);
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (!running) return;
+      clearTimeout(timer);
+      hit(a, type, (performance.now() - born) / life);
+      done(true);
+    }, { once: true });
+  }
+
+  function hit(a, type, howLate) {
+    if (type === "santa") {
+      const pts = 10 + Math.round((1 - Math.min(1, howLate)) * 5); // up to +5 for a quick tap
+      score += pts; spotted++; streak++;
+      floatText(a, `+${pts} ${a.name}!`, "good");
+      if (streak % 5 === 0) { score += 10; setTimeout(() => floatText(a, `Ho ho ho! ${streak} in a row +10`, "gold"), 150); }
+      if (navigator.vibrate) navigator.vibrate(15);
+    } else if (type === "sleigh") {
+      score += 25; spotted++;
+      floatText(a, "+25 Golden sleigh!", "gold");
+      if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+    } else {
+      score = Math.max(0, score - 5); streak = 0;
+      floatText(a, type === "reindeer" ? "-5 That's Rudolph!" : "-5 Brrr, a snowman!", "bad");
+      if (navigator.vibrate) navigator.vibrate(60);
+    }
+    hud();
+  }
+
+  function scheduleSpawn() {
+    clearTimeout(spawnTimer);
+    if (!running) return;
+    spawn();
+    if (elapsed() > 18 && Math.random() < 0.35) setTimeout(spawn, 220); // two at once later on
+    spawnTimer = setTimeout(scheduleSpawn, Math.max(430, 1000 - elapsed() * 13));
+  }
+
+  function tick() {
+    const nowMs = performance.now();
+    if (!document.hidden) timeLeft -= (nowMs - lastTick) / 1000; // pauses while the app is in the background
+    lastTick = nowMs;
+    if (timeLeft <= 0) { timeLeft = 0; hud(); finish(); return; }
+    hud();
+  }
+
+  function start() {
+    $("start").hidden = true; $("end").hidden = true;
+    score = 0; spotted = 0; streak = 0; timeLeft = GAME_SECONDS; hud();
+    let n = 3;
+    $("countdown").hidden = false; $("count").textContent = n;
+    const cd = setInterval(() => {
+      n--;
+      if (n > 0) { $("count").textContent = n; return; }
+      clearInterval(cd);
+      $("count").textContent = "Go!";
+      setTimeout(() => {
+        $("countdown").hidden = true;
+        running = true; lastTick = performance.now();
+        tickTimer = setInterval(tick, 100);
+        scheduleSpawn();
+      }, 400);
+    }, 700);
+  }
+
+  function finish() {
+    running = false;
+    clearInterval(tickTimer); clearTimeout(spawnTimer);
+    board.querySelectorAll(".pop").forEach((p) => p.remove());
+    AREAS.forEach((a) => (a.busy = false));
+    const isBest = score > best;
+    if (isBest) { best = score; try { localStorage.setItem("santa-game-best", String(best)); } catch (_) {} }
+    $("best").textContent = best;
+    $("end-title").textContent = score >= 600 ? "🏆 Santa's Chief Spotter!" : score >= 350 ? "🌟 Super spotter!" : score >= 150 ? "🎄 Great spotting!" : "🧝 Elf in training!";
+    $("end-score").textContent = score;
+    $("end-detail").textContent = `You spotted Santa ${spotted} time${spotted === 1 ? "" : "s"}!`;
+    $("end-best").hidden = !isBest || score === 0;
+    $("end").hidden = false;
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("page-toast");
+    t.textContent = msg; t.classList.add("is-visible");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("is-visible"), 3000);
+  }
+  async function share() {
+    const url = "https://huntingdonsanta.co.uk/game/";
+    const text = `I scored ${score} on Spot the Sleigh 🎅 Can you beat me?`;
+    if (navigator.share) { try { await navigator.share({ title: "Spot the Sleigh | Huntingdon Santa", text, url }); } catch (_) {} return; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); toast("Copied! Paste it anywhere to challenge a friend"); }
+    catch (_) { toast("Share this link: " + url); }
+  }
+
+  $("go").onclick = start;
+  $("again").onclick = start;
+  $("share").onclick = share;
+})();
+</script>
+</body>
+</html>
