@@ -182,10 +182,29 @@
       if (own[0] && (areas.length === 1 || own[0].d <= S.sharedRouteMetres)) return asRoute(own[0]);
       return { how: best.d ? "edge" : "outline", outline: best.name, name: areas[0], m: best.d, rounds: roundsFor(areas[0]) }; // no rounds = not visited this year
     }
-    if (routes[0] && routes[0].d <= S.fallbackKm * 1000) return asRoute(routes[0]);
-    const near = nearestAreas(pt).find((a) => !hasOutline.has(a.name));
-    if (near && near.d <= S.fallbackKm) return { how: "near", name: near.name, m: near.d * 1000, rounds: roundsFor(near.name) };
+    const near = roundsByDistance(pt)[0]; // outside every outline: whichever round is nearest
+    if (near && near.d <= S.fallbackKm * 1000) return { how: near.how, name: near.name, m: near.d, rounds: roundsFor(near.name) };
     return null;
+  }
+
+  // Every round area with its distance from pt, nearest first, one entry per area (Oxmoor 1/2 share "Oxmoor").
+  // Drawn route -> distance to the route; outline -> distance to it (0 inside); otherwise the rough area points.
+  // An area whose rounds all have drawn routes (e.g. Hartford) is only measured by its route.
+  function roundsByDistance(pt) {
+    const best = new Map();
+    const add = (name, d, how) => {
+      const base = baseArea(name), cur = best.get(base);
+      if (roundsFor(name).length && (!cur || d < cur.d)) best.set(base, { name, d, how });
+    };
+    const routes = routesNear(pt);
+    for (const r of routes) add(r.name, r.d, "route");
+    const unrouted = (area) => roundsFor(area).some((r) => !routes.some((x) => x.name === r.area));
+    for (const [name, polys] of Object.entries(M.outlines)) {
+      const d = Math.min(...polys.map((poly) => metresToOutline(pt, poly)));
+      for (const area of outlineAreas(name)) if (unrouted(area)) add(area, d, d ? "edge" : "outline");
+    }
+    for (const a of nearestAreas(pt)) if (!hasOutline.has(a.name)) add(a.name, a.d * 1000, "near");
+    return [...best.values()].sort((a, b) => a.d - b.d);
   }
 
   function closestRound(pt) {
@@ -206,6 +225,15 @@
   // Wording is about proximity only ("the nearest round is…"), never "your street is on…", as routes can change.
   const away = (m) => (m <= 50 ? "within 50 m" : m < 950 ? `about ${Math.round(m / 10) * 10} m away` : `about ${(m / 1000).toFixed(1)} km away`);
   const datesHtml = (rs) => rs.map((r) => `<b>${longDate(r.date)}</b> from ${fromText(r)}`).join(" and ");
+  // "Second nearest" line when another round is close too (within S.secondNearestMetres)
+  function secondNearest(pt, firstArea, firstMetres) {
+    const r = roundsByDistance(pt).find((x) => baseArea(x.name) !== firstArea);
+    if (!r || r.d > S.secondNearestMetres) return "";
+    const how = r.how === "route" ? `, passing ${away(r.d)}` : r.how === "outline" ? ", and you're inside its area too" : `, ${away(r.d)}`;
+    const label = r.d < firstMetres ? "Also close" : "Second nearest"; // e.g. inside a shared area that's nearer
+    return `<p class="also">${label}: <b>${esc(r.name)}</b>${how}: ${datesHtml(roundsFor(r.name))}.</p>`;
+  }
+
   function showMatch(pt, label) {
     const m = matchPoint(pt), who = `<strong>${esc(label)}</strong>`;
     let html;
@@ -219,18 +247,16 @@
       html = `🎅 The nearest round to ${who} is <strong>${esc(m.name)}</strong>${how}: ${datesHtml(m.rounds)}.`;
       if (m.rounds.length > 1) html += `<p class="also">There are ${m.rounds.length} ${esc(m.name)} rounds, so listen out on both nights.</p>`;
       if (m.how === "route") { // same area, other rounds whose routes aren't drawn yet (e.g. Oxmoor 1)
-        const others = roundsFor(baseArea(m.name)).filter((r) => r.area !== m.name && !routesNear(pt).some((x) => x.name === r.area));
+        const others = roundsFor(baseArea(m.name)).filter((r) => !m.rounds.includes(r) && !routesNear(pt).some((x) => x.name === r.area));
         if (others.length) html += `<p class="also">Santa's other ${esc(baseArea(m.name))} round, on ${others.map((r) => longDate(r.date)).join(" and ")}, isn't on our map yet, so listen out then too.</p>`;
       }
-      for (const r of routesNear(pt)) { // another drawn route that passes close by
-        if (r.name !== m.name && r.d <= 250)
-          html += `<p class="also">Santa's <b>${esc(r.name)}</b> round also passes ${away(r.d)}, on ${roundsFor(r.name).map((x) => longDate(x.date)).join(" and ")}.</p>`;
-      }
+      html += secondNearest(pt, baseArea(m.name), m.m || 0);
     } else {
       const best = closestRound(pt);
-      pick.value = best.name;
+      pick.value = baseArea(best.name);
       html = (m ? `Santa isn't visiting ${esc(m.outline)} this year. ` : "")
-        + `🎅 The nearest round to ${who} is <strong>${esc(best.name)}</strong>, ${away(best.d * 1000)}: ${datesHtml(roundsFor(best.name))}.`;
+        + `🎅 The nearest round to ${who} is <strong>${esc(best.name)}</strong>, ${away(best.d * 1000)}: ${datesHtml(roundsFor(best.name))}.`
+        + secondNearest(pt, baseArea(best.name), best.d * 1000);
     }
     html += `<p class="also">Routes can change on the night, so follow Santa on the live tracker.<br>Not right? Pick your area below.</p>`;
     localStorage.setItem("santa-area", pick.value);

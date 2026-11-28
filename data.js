@@ -62,11 +62,12 @@ window.SANTA = {
     "177CSrM70A_9T9P892ybMfcgITQpWDtc", // Wyton on the Hill
     "1DXwY1-5j-vFkdtMX1EIimbQBN93255g", // Stukeley Meadows
     "1r5Jh-i6E3ocFAkjotF3UzqeBHuA4xhw", // Hinchingbrooke
-    "1Riu8m_w15QnNg3WNLmbrvfCWxhFpP68", // Oxmoor (Sunday) = Oxmoor 2
+    "1Riu8m_w15QnNg3WNLmbrvfCWxhFpP68", // Oxmoor (Sunday) route, used for both Oxmoor nights
     "1nOs-sHqrvZZugXQWFSf_3WgAJnutO_U"  // Elsworth
   ],
   // Route names on the maps that differ from the round names above
-  routeToRound: { "Oxmoor (Sunday)": "Oxmoor 2" },
+  // (Oxmoor's two nights are treated as one area: "your nearest is Oxmoor", both dates shown)
+  routeToRound: { "Oxmoor (Sunday)": "Oxmoor" },
   outlineToArea: {
     "Houghton and Wyton": "Houghton & Wyton",
     "Hemmingford": "Hemingfords",
@@ -75,6 +76,7 @@ window.SANTA = {
     "Huntingdon and Hartford": ["Oxmoor", "Hartford"]
   },
   routeMetres: 80,
+  secondNearestMetres: 800, // also show the second nearest round when it's this close (metres)
   sharedRouteMetres: 250,
   outlineMetres: 75, // just outside an outline still counts (outlines are often drawn along roads)
   fallbackKm: 2,
