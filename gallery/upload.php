@@ -37,7 +37,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') out(405, 'Please use the uplo
 $cfgFile = __DIR__ . '/../update/config.php';
 $cfg = is_file($cfgFile) ? require $cfgFile : [];
 if (empty($cfg['turnstile_secret'])) out(503, "Uploads aren't switched on yet. Please try again soon!");
-if (empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) out(413, 'That file is too big. Videos can be up to 60 MB and photos up to 25 MB.');
+// an upload over the server limit arrives with no form fields and no files at all
+if (empty($_FILES) && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) out(413, 'That file is too big. Videos can be up to 60 MB and photos up to 25 MB.');
 
 $ip = santa_client_ip($_SERVER);
 $ipKey = hash('sha256', 'santa-gallery|' . $ip);
