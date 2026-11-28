@@ -156,10 +156,13 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   .now.green .dot { background: #2bb35a; } .now.amber .dot { background: #f0a30a; } .now.red .dot { background: #d7263d; }
   .small { font-size: .85rem; color: var(--muted); }
   a { color: var(--red-dark); }
+  .adminnav { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 6px; }
+  .adminnav a { display: inline-block; background: rgba(255,255,255,.95); color: var(--red-dark); font-weight: 700; text-decoration: none; padding: 8px 14px; border-radius: 999px; }
 </style>
 </head>
 <body>
 <main>
+  <?php if (santa_is_admin($cfg)): ?><nav class="adminnav"><a href="/admin/">← Admin home</a><a href="/">Website</a></nav><?php endif; ?>
   <h1>🎅 Sleigh status update</h1>
 
   <?php if ($result): ?>
@@ -216,7 +219,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     <button type="submit">Post to the website</button>
     <p class="small">Green with no message shows "No reported issues". Amber and red messages clear themselves the next morning. Messages are checked for bad language before they go live. Tom gets a notification for every post.</p>
   </form>
-  <p class="small" style="text-align:center"><a href="../">See the website</a></p>
+  <p class="small" style="text-align:center"><a href="../">See the website</a><?php if (santa_is_admin($cfg)): ?> · <a href="/admin/">Admin home</a><?php endif; ?></p>
 </main>
 <script>
   const msg = document.getElementById("message"), left = document.getElementById("left");

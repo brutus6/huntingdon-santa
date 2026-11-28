@@ -42,7 +42,12 @@ foreach ($days as $d => $ev) foreach ($ev as $k => $n) $totals[$k] = ($totals[$k
   input, button { font: inherit; padding: 10px; border-radius: 10px; border: 2px solid #e6d9cc; }
   button { background: #b3121f; color: #fff; border: 0; font-weight: 700; }
   .small { color: #7a6a62; font-size: .85rem; }
+  .adminnav { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+  .adminnav a { display: inline-block; background: #fff; color: #7d0b15; font-weight: 700; text-decoration: none; padding: 8px 14px;
+                border-radius: 999px; box-shadow: 0 2px 8px rgba(60,10,10,.12); }
+  .adminnav.bottom { margin: 18px 0 0; }
 </style></head><body><main>
+<nav class="adminnav"><a href="/admin/">← Admin home</a><a href="/">Website</a></nav>
 <h1>📊 Visitor counts</h1>
 <?php if (!$ok && santa_accounts_exist()): ?>
   <p class="card">Please <a href="/admin/">sign in to the admin area</a> first.</p>
@@ -64,4 +69,5 @@ foreach ($days as $d => $ev) foreach ($ev as $k => $n) $totals[$k] = ($totals[$k
   <?php endforeach; ?>
   </table></div>
 <?php endif; ?>
+<nav class="adminnav bottom"><a href="/admin/">← Admin home</a><a href="/">Website</a></nav>
 </main></body></html>

@@ -107,7 +107,12 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .grid .card { margin: 0; padding: 8px; } .grid img, .grid video { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; }
   details { margin-top: 6px; }
+  .adminnav { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+  .adminnav a { display: inline-block; background: #fff; color: #7d0b15; font-weight: 700; text-decoration: none; padding: 8px 14px;
+                border-radius: 999px; box-shadow: 0 2px 8px rgba(60,10,10,.12); }
+  .adminnav.bottom { margin: 18px 0 0; }
 </style></head><body><main>
+<nav class="adminnav"><a href="/admin/">← Admin home</a><a href="/">Website</a></nav>
 <h1>📸 Gallery approvals</h1>
 <?php if (!$ok && santa_accounts_exist()): ?>
   <p class="card">Please <a href="/admin/">sign in to the admin area</a> first.</p>
@@ -154,4 +159,5 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   <?php endforeach; ?>
   </div>
 <?php endif; ?>
+<nav class="adminnav bottom"><a href="/admin/">← Admin home</a><a href="/">Website</a></nav>
 </main></body></html>
