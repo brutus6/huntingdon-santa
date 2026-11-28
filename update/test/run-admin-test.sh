@@ -55,6 +55,12 @@ R=$(grep -o 'name="round" value="[^"]*"' /tmp/l1.html | head -1 | sed 's/.*value
 if [ -n "$R" ]; then
   curl -s -c $L -b $L -d action=roads --data-urlencode "round=$R" --data-urlencode $'roads=Fen Lane\nNewton Road' -d note= -d "csrf=$(csrf /tmp/l1.html)" $U/update/ | grep -q "Saved 2 roads for" && ok "leader changes the roads ($R)" || bad "leader couldn't save roads"
   php -r '$r=json_decode(file_get_contents("update/data/routes.json"),true)["rounds"][$argv[1]]; exit($r["roads"]===["Fen Lane","Newton Road"] && $r["by"]==="Bob (leader)" ? 0 : 1);' "$R" && ok "leader's roads saved with their name" || bad "leader's roads wrong"
+  curl -s $U/api/routes.php | grep -q "Newton Road" && ok "saved roads on the website" || bad "saved roads not on the website"
+  curl -s -c $L -b $L -d action=roads -d publish=0 --data-urlencode "round=$R" --data-urlencode $'roads=Fen Lane\nNewton Road' -d note= -d "csrf=$(csrf /tmp/l1.html)" $U/update/ | grep -q "hidden from the website" && ok "Save as draft says it's hidden" || bad "draft save message"
+  curl -s $U/api/routes.php | grep -q "Newton Road" && bad "draft still on the website" || ok "draft hidden from the website"
+  curl -s -c $L -b $L $U/update/ | grep -q "Hidden from the website" && ok "leaders' page shows it's hidden" || bad "hidden state not shown"
+  curl -s -c $L -b $L -d action=roads -d publish=1 --data-urlencode "round=$R" --data-urlencode $'roads=Fen Lane\nNewton Road' -d note= -d "csrf=$(csrf /tmp/l1.html)" $U/update/ > /dev/null
+  curl -s $U/api/routes.php | grep -q "Newton Road" && ok "Save puts it back on the website" || bad "Save didn't put it back"
 fi
 curl -s -c $L -b $L -d action=lock $U/update/ > /dev/null; curl -s -c $L -b $L $U/update/ | grep -q "Open the leaders" && ok "Lock closes the page" || bad "Lock didn't close the page"
 rm -f $L; curl -s -c $L -b $L -d level=green -d name=Old -d pin=999 $U/update/ | grep -q "Posted at" && ok "old one-step form (PIN with the post) still works" || bad "old form broken"

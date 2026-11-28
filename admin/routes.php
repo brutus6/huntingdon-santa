@@ -21,8 +21,9 @@ $rounds = santa_routes_rounds();
 $notice = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && santa_csrf_ok() && isset($rounds[$_POST['round'] ?? ''])) {
     $round = (string) $_POST['round'];
-    $n = santa_routes_save($round, (string) ($_POST['roads'] ?? ''), (string) ($_POST['note'] ?? ''), $who);
-    $notice = santa_routes_saved_text($round, $rounds[$round], $n);
+    $draft = ($_POST['publish'] ?? '1') === '0';
+    $n = santa_routes_save($round, (string) ($_POST['roads'] ?? ''), (string) ($_POST['note'] ?? ''), $who, $draft);
+    $notice = santa_routes_saved_text($round, $rounds[$round], $n, $draft);
 }
 $saved = santa_routes_saved();
 $seed = santa_routes_seed();
@@ -39,7 +40,8 @@ $open = (string) ($_POST['round'] ?? $_GET['round'] ?? '');
 <div class="card warn small">
   The website always calls this a <b>rough plan</b> that can change on the night. It shows as soon as you press Save. List the roads in roughly the order you'll visit them, one per line
   (bullet points and numbers are removed). Use the full name, like <i>Barn Close</i> or <i>Green End Road</i>, so the street finder
-  can match it. Leave a round empty to show no roads. Leaders can also change upcoming rounds on the <a href="/update/">leaders' page</a>.
+  can match it. Leave a round empty to show no roads. If there's a problem with a round's roads, press <b>Save as draft</b>:
+  it keeps them here but hides them from the website until someone presses Save again. Leaders can also change upcoming rounds on the <a href="/update/">leaders' page</a>.
 </div>
 <?php foreach ($rounds as $round => $date) echo santa_routes_form($round, $date, $saved, $seed, $open === $round, (string) ($_SESSION['csrf'] ?? '')); ?>
 <nav class="who" style="margin-top:16px"><a href="./">← Admin home</a><a href="/">Website</a></nav>

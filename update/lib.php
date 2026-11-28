@@ -355,8 +355,9 @@ function santa_routes_rounds(): array
     foreach ($m as $r) if (stripos($r[2], 'world') === false) $rounds[$r[2]] = $r[1];
     return $rounds;
 }
-/** Save one round's roads (one per line; bullets/numbers and repeats removed). Returns how many roads. */
-function santa_routes_save(string $round, string $text, string $note, string $who): int
+/** Save one round's roads (one per line; bullets/numbers and repeats removed). Returns how many roads.
+ *  $draft = keep it but hide it from the website (e.g. if there's a problem with the route). */
+function santa_routes_save(string $round, string $text, string $note, string $who, bool $draft = false): int
 {
     $roads = [];
     foreach (preg_split('~\R~', $text) as $line) {
@@ -367,17 +368,18 @@ function santa_routes_save(string $round, string $text, string $note, string $wh
     $note = santa_clean($note, 200);
     santa_routes_saved(); // moves an old public routes.json across first
     santa_private_dir(dirname(santa_routes_file()));
-    santa_json_update(santa_routes_file(), function (array &$d) use ($round, $roads, $note, $who) {
-        $d['rounds'][$round] = ['roads' => $roads, 'note' => $note, 'updated' => date('c'), 'by' => $who];
+    santa_json_update(santa_routes_file(), function (array &$d) use ($round, $roads, $note, $who, $draft) {
+        $d['rounds'][$round] = ['roads' => $roads, 'note' => $note, 'updated' => date('c'), 'by' => $who] + ($draft ? ['draft' => true] : []);
         $d['updated'] = date('c');
     });
-    @file_put_contents(__DIR__ . '/data/admin-signins.log', date('c') . " $who saved roads for $round (" . count($roads) . ")\n", FILE_APPEND | LOCK_EX);
+    @file_put_contents(__DIR__ . '/data/admin-signins.log', date('c') . " $who saved roads for $round (" . count($roads) . ($draft ? ', draft' : '') . ")\n", FILE_APPEND | LOCK_EX);
     return count($roads);
 }
 /** "✅ Saved …" message after a save, saying when it reaches the website. */
-function santa_routes_saved_text(string $round, string $date, int $n): string
+function santa_routes_saved_text(string $round, string $date, int $n, bool $draft = false): string
 {
     $what = "✅ Saved $n road" . ($n === 1 ? '' : 's') . " for $round.";
+    if ($draft) return $what . " It's a draft, so it's hidden from the website until someone presses Save.";
     if ($n === 0) return $what . ' No roads will show on the website for this round.';
     return $what . " It's on the website now.";
 }
@@ -390,14 +392,17 @@ function santa_routes_form(string $round, string $date, array $saved, array $see
     $roads = $r['roads'] ?? ($seed[$round]['roads'] ?? []);
     $note = $r['note'] ?? ($seed[$round]['note'] ?? '');
     $state = $roads ? count($roads) . ' roads' . ($draft ? ' (draft, not saved)' : '') : ($draft ? 'roads to be confirmed' : 'no roads yet');
-    $live = $r && $r['roads'] ? ' · on the website' : '';
+    $hidden = $r && !empty($r['draft']);
+    $live = $r && $r['roads'] ? ($hidden ? ' · draft, hidden from the website' : ' · on the website') : '';
     $o = '<details class="round"' . ($open ? ' open' : '') . '><summary><span>' . $h($round) . ' <span class="small">· ' . $h(date('D j M', strtotime($date) ?: time())) . '</span></span>'
        . '<span class="small">' . $h($state . $live) . '</span></summary>'
        . '<form method="post"><input type="hidden" name="csrf" value="' . $h($csrf) . '"><input type="hidden" name="round" value="' . $h($round) . '">'
        . ($action !== '' ? '<input type="hidden" name="action" value="' . $h($action) . '">' : '')
        . '<label>Roads, in rough order (one per line)<textarea name="roads" placeholder="Green End Road&#10;Fen Lane&#10;…">' . $h(implode("\n", $roads)) . '</textarea></label>'
        . '<label>Note for the public (optional) <input type="text" name="note" maxlength="200" value="' . $h($note) . '" placeholder="e.g. Starts at the village hall"></label>'
-       . '<button class="go green">Save ' . $h($round) . '</button>';
+       . '<div class="saves"><button class="go green" name="publish" value="1">Save ' . $h($round) . '</button>'
+       . '<button class="go draft" name="publish" value="0">Save as draft (hide from website)</button></div>';
+    if ($hidden) $o .= '<p class="small hidden-note">🙈 Hidden from the website. Press <b>Save ' . $h($round) . '</b> to put it back.</p>';
     if ($r) $o .= '<p class="small">Last saved ' . $h(date('D j M, H:i', strtotime((string) $r['updated']) ?: time())) . ' by ' . $h($r['by'] ?? '?') . '</p>';
     elseif ($draft) $o .= '<p class="small">This is a draft: it isn\'t on the website until someone presses Save.</p>';
     return $o . '</form></details>';

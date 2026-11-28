@@ -102,9 +102,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     } elseif ($result === null && $isLeader() && $action === 'roads') {
         $round = (string) ($_POST['round'] ?? '');
         if (isset($rounds[$round]) && $rounds[$round] >= date('Y-m-d')) {
-            $n = santa_routes_save($round, (string) ($_POST['roads'] ?? ''), (string) ($_POST['note'] ?? ''), $who() . ' (leader)');
-            $roadsNotice = santa_routes_saved_text($round, $rounds[$round], $n);
-            santa_log($dataDir, ['event' => 'roads', 'name' => $who(), 'round' => $round, 'roads' => $n]);
+            $draft = ($_POST['publish'] ?? '1') === '0';
+            $n = santa_routes_save($round, (string) ($_POST['roads'] ?? ''), (string) ($_POST['note'] ?? ''), $who() . ' (leader)', $draft);
+            $roadsNotice = santa_routes_saved_text($round, $rounds[$round], $n, $draft);
+            santa_log($dataDir, ['event' => 'roads', 'name' => $who(), 'round' => $round, 'roads' => $n, 'draft' => $draft]);
             $openRound = $round;
         }
     } elseif ($result === null && $isLeader() && $action === 'status') {
@@ -215,6 +216,8 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   .hello button { width: auto; margin: 0; padding: 6px 14px; font-size: .85rem; background: rgba(255,255,255,.95); color: var(--red-dark); box-shadow: none; }
   h2 { font-size: 1.15rem; color: var(--red-dark); margin: 26px 0 4px; }
   .go.green { background: #2bb35a; box-shadow: 0 4px 0 #1d7a3d; }
+  .go.draft { background: #fff; color: var(--ink); border: 2px solid #e6d9cc; box-shadow: none; font-size: .95rem; margin-top: 10px; padding: 11px; }
+  .hidden-note { background: #fff4d6; border-radius: 10px; padding: 8px 10px; }
 </style>
 </head>
 <body>
@@ -292,7 +295,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   </form>
 
   <h2 id="roads">🗺️ Planned roads</h2>
-  <p class="small">The website shows each round's roads as a <b>rough plan</b> as soon as they're saved. Check them and change them if you need to: one road per line, in rough order, full names (like <i>Green End Road</i>) so the street finder can match them.</p>
+  <p class="small">The website shows each round's roads as a <b>rough plan</b> as soon as they're saved. Check them and change them if you need to (if there's a problem, <b>Save as draft</b> hides that round's roads from the website): one road per line, in rough order, full names (like <i>Green End Road</i>) so the street finder can match them.</p>
   <?php if ($roadsNotice): ?><div class="card msg ok" role="status"><?= $h($roadsNotice) ?></div><?php endif; ?>
   <?php $saved = santa_routes_saved(); $seed = santa_routes_seed();
     foreach ($upcoming as $round => $date) echo santa_routes_form($round, $date, $saved, $seed, $round === $openRound, (string) ($_SESSION['csrf'] ?? ''), 'roads');
