@@ -499,7 +499,7 @@
   async function setAlerts() {
     const a = pick.value, note = $("alerts-note");
     if (isIOSDevice && !isStandalone()) { // iPhones only allow alerts from apps on the Home Screen
-      note.innerHTML = "On iPhone, reminders work once Santa Tracker is on your Home Screen: tap <b>📲 Install</b> at the bottom, open it from your Home Screen, then turn reminders on there.";
+      note.innerHTML = "On iPhone, reminders work once Santa Tracker is on your Home Screen: tap <b>📲 Install Web App</b> at the bottom, open it from your Home Screen, then turn reminders on there.";
       return;
     }
     try {
@@ -757,7 +757,7 @@
     const y = r.height > room ? scrollY + r.top - 8 : scrollY + r.bottom - room;
     if (y > scrollY + 1 || r.top < 0) scrollTo({ top: Math.max(0, y), behavior: "smooth" });
   }
-  // "Tonight" tab: back to the top (logo, tonight's round, Track button). If the map is open
+  // "Track Santa" tab: back to the top (logo, tonight's round, Track button). If the map is open
   // and the page top would hide part of it, scroll just far enough to show the whole map instead.
   document.querySelector('.tabs a[href="#home"]').addEventListener("click", (e) => {
     e.preventDefault();
@@ -798,7 +798,7 @@
   let installEvt = null;
   function setTab(kind) {
     tab.dataset.kind = kind;
-    tab.innerHTML = kind === "install" ? "📲<span>Install</span>" : "📤<span>Share</span>";
+    tab.innerHTML = kind === "install" ? "📲<span>Install Web App</span>" : "📤<span>Share</span>";
     tab.setAttribute("aria-label", kind === "install" ? "Install the app" : "Share the app");
   }
   setTab(installed() ? "share" : "install");

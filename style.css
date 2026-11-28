@@ -77,7 +77,8 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
   box-shadow: 0 -4px 14px rgba(0,0,0,.06);
 }
 .tabs a { text-decoration: none; color: var(--red-dark); font-size: 1.3rem; text-align: center; min-width: 64px; }
-.tabs span { display: block; font-size: .72rem; font-weight: 600; }
+.tabs span { display: block; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 359px) { .tabs span { font-size: .66rem; } .tabs a, .tabs .tab-share { min-width: 48px !important; } } /* "Install Web App" fits on small phones
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #snow { display: none; } }
 
 /* ===== Live tracker: expanding panel ===== */
