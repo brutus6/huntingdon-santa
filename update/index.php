@@ -109,9 +109,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $openRound = $round;
         }
     } elseif ($result === null && $isLeader() && $action === 'status') {
-        $name = santa_clean((string) ($_POST['name'] ?? $who()), 40);
-        $level = (string) ($_POST['level'] ?? '');
-        $message = santa_clean((string) ($_POST['message'] ?? ''), SANTA_MAX_MESSAGE);
+        $name = santa_clean((string) ($_POST['name'] ?? ''), 40);
+        if ($name === '') $name = santa_clean($who(), 40);
+        $reset = !empty($_POST['reset']); // the Reset button: back to green "No reported issues"
+        $level = $reset ? 'green' : (string) ($_POST['level'] ?? '');
+        $message = $reset ? '' : santa_clean((string) ($_POST['message'] ?? ''), SANTA_MAX_MESSAGE);
         if ($name === '') {
             $result = ['ok' => false, 'text' => 'Please put your name, so we know who posted.'];
         } elseif (!isset(SANTA_LEVELS[$level])) {
@@ -131,7 +133,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'updated' => date('c'),
             ];
             if (santa_write_atomic($statusFile, json_encode($status, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT))) {
-                $result = ['ok' => true, 'text' => 'Posted at ' . date('H:i') . '. It shows on the website within a minute.'];
+                $result = ['ok' => true, 'text' => ($reset ? 'Reset to "No reported issues" at ' : 'Posted at ') . date('H:i') . '. It shows on the website within a minute.'];
                 $why = santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
                     'event' => 'posted', 'name' => $name, 'level' => $level, 'message' => $status['message'], 'time' => date('H:i'),
                 ]);
@@ -226,6 +228,9 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   .current-round.next { border-color: #e6d9cc; } .current-round.next .small { color: var(--muted); }
   select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #e6d9cc; background: var(--cream); }
   .roundpick details.round summary { cursor: default; pointer-events: none; }
+  .postrow { display: flex; gap: 10px; }
+  .postrow button { flex: 2; }
+  .postrow button.reset { flex: 1; background: #fff; color: var(--ink); border: 2px solid #e6d9cc; box-shadow: 0 4px 0 #e6d9cc; }
   .go.green { background: #2bb35a; box-shadow: 0 4px 0 #1d7a3d; }
   .go.draft { background: #fff; color: var(--ink); border: 2px solid #e6d9cc; box-shadow: none; font-size: .95rem; margin-top: 10px; padding: 11px; }
   .hidden-note { background: #fff4d6; border-radius: 10px; padding: 8px 10px; }
@@ -306,8 +311,12 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     <label class="f" for="name">Your name <span class="small">(not shown on the website)</span></label>
     <input type="text" id="name" name="name" maxlength="40" required value="<?= $h($name) ?>" autocomplete="name">
 
-    <button type="submit">Post to the website</button>
-    <p class="small">Green with no message shows "No reported issues". Any message also shows as a banner at the top of the website, and everything resets to "No reported issues" at midnight. Messages are checked for bad language before they go live. Tom gets a notification for every post.</p>
+    <div class="postrow">
+      <button type="submit">Post to the website</button>
+      <button type="submit" class="reset" name="reset" value="1" formnovalidate
+        onclick="return confirm('Reset the website to green: No reported issues?')">🔄 Reset</button>
+    </div>
+    <p class="small">Green with no message, or <b>🔄 Reset</b>, shows "No reported issues". Any message also shows as a banner at the top of the website, and everything resets to "No reported issues" at midnight. Messages are checked for bad language before they go live. Tom gets a notification for every post.</p>
   </form>
 
   <h2 id="roads">🗺️ Planned roads</h2>

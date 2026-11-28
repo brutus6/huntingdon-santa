@@ -53,6 +53,7 @@ curl -s -c $L -b $L -d action=unlock -d name=Bob -d pin=999 $U/update/ > /dev/nu
 curl -s -c $L -b $L $U/update/ > /tmp/l1.html; grep -q "Post to the website" /tmp/l1.html && grep -q "Planned roads" /tmp/l1.html && grep -q "Hi Bob" /tmp/l1.html && ok "right PIN opens the page" || bad "right PIN didn't open the page"
 curl -s -c $L -b $L -d action=status -d level=green -d name=Bob $U/update/ | grep -q "out of date" && ok "status needs the page's token" || bad "status posted without token"
 curl -s -c $L -b $L -d action=status -d level=amber -d name=Bob --data-urlencode "message=Running late" -d "csrf=$(csrf /tmp/l1.html)" $U/update/ | grep -q "Posted at" && grep -q "Running late" sleigh-status.json && ok "leader posts a status without the PIN again" || bad "status not posted"
+curl -s -c $L -b $L -d action=status -d reset=1 -d name= -d level=amber --data-urlencode "message=ignored" -d "csrf=$(csrf /tmp/l1.html)" $U/update/ | grep -q "Reset to" && grep -q '"level": "green"' sleigh-status.json && grep -q "No reported issues" sleigh-status.json && ok "Reset button puts it back to green" || bad "Reset button"
 R=$(grep -o 'name="round" value="[^"]*"' /tmp/l1.html | head -1 | sed 's/.*value="//; s/"$//')
 if [ -n "$R" ]; then
   curl -s -c $L -b $L -d action=roads --data-urlencode "round=$R" --data-urlencode $'roads=Fen Lane\nNewton Road' -d note= -d "csrf=$(csrf /tmp/l1.html)" $U/update/ | grep -q "Saved 2 roads for" && ok "leader changes the roads ($R)" || bad "leader couldn't save roads"
