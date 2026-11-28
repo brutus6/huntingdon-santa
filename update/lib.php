@@ -433,3 +433,15 @@ function santa_routes_form(string $round, string $date, array $saved, array $see
     elseif ($draft) $o .= '<p class="small">This is a draft: it isn\'t on the website until someone presses Save.</p>';
     return $o . '</form></details>';
 }
+
+// ---------------- Our own sleigh tracker (for the "Santa's nearby" alerts) ----------------
+// update/data/sleigh-settings.json: {key: secret in the tracking app's address, live: alerts really sent (else practice)}
+function santa_sleigh_settings(): array
+{
+    return json_decode((string) @file_get_contents(__DIR__ . '/data/sleigh-settings.json'), true) ?: [];
+}
+function santa_sleigh_settings_update(callable $fn): mixed
+{
+    santa_private_dir(__DIR__ . '/data');
+    return santa_json_update(__DIR__ . '/data/sleigh-settings.json', $fn);
+}

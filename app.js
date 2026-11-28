@@ -285,6 +285,8 @@
   }
 
   function showMatch(pt, label, street) {
+    // Remembered on the phone; only sent to us if they turn on reminders (for the "Santa's nearby" alerts), rounded to ~100 m
+    try { localStorage.setItem("santa-point", JSON.stringify([+pt[0].toFixed(3), +pt[1].toFixed(3)])); } catch (_) { /* ignore */ }
     track(label === "your location" ? "finder_location" : "finder_search");
     const fixed = (S.placeOverrides || {})[String(label).trim().toLowerCase()];
     const m = fixed && roundsFor(fixed).length ? { how: "fixed", name: fixed, m: 0, rounds: roundsFor(fixed) } : matchPoint(pt);
@@ -527,13 +529,16 @@
         return;
       }
       const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(S.vapidPublicKey) }));
-      const res = await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "subscribe", subscription: JSON.stringify(sub), area: a }) });
+      const point = (() => { try { return JSON.parse(localStorage.getItem("santa-point") || "null"); } catch (_) { return null; } })();
+      const form = { action: "subscribe", subscription: JSON.stringify(sub), area: a };
+      if (Array.isArray(point) && point.length === 2) { form.lat = point[0]; form.lon = point[1]; } // for "Santa's nearby" alerts
+      const res = await fetch("/api/push.php", { method: "POST", body: new URLSearchParams(form) });
       const j = await res.json().catch(() => ({}));
       if (!j.ok) throw new Error(j.message || "failed");
       localStorage.setItem("santa-alerts", a); track("alerts_on");
       const nights = rounds.filter((r) => baseArea(r.area) === a).map((r) => longDate(r.date)).join(" and ");
       pageToast(`🔔 Done! We'll remind you on ${nights}.`);
-      note.textContent = `Reminders on for ${a}. One on the day (about 3pm), plus any sleigh updates that night.`;
+      note.textContent = `Reminders on for ${a}. One on the day (about 3pm), plus any sleigh updates that night${point ? " and a heads-up when Santa's nearby" : ""}.`;
       renderAlerts(); renderRounds();
     } catch (err) {
       note.textContent = "Sorry, reminders couldn't be turned on" + (err && err.message && err.message !== "failed" ? ` (${err.message})` : "") + ". Please try again later.";

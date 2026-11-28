@@ -4,7 +4,8 @@
 //   POST action=unsubscribe subscription=<JSON from the browser>
 //   GET  action=list        (NAS sender only: header X-Santa-Token)
 //   POST action=remove      ids=<comma list> (NAS sender only: removes phones that have gone away)
-// Only the browser's push address and keys are stored, with the chosen area. No names, no IP addresses.
+// Stored: the browser's push address and keys, the chosen area and (for the "Santa's nearby" alerts) a rough location
+// for their street, rounded to ~100 m, deleted after 30 days. No names, no IP addresses.
 declare(strict_types=1);
 require __DIR__ . '/../update/lib.php';
 date_default_timezone_set('Europe/London');
@@ -12,6 +13,12 @@ header('Content-Type: application/json');
 header('X-Robots-Tag: noindex');
 header('Cache-Control: no-store');
 function reply(int $code, array $a): never { http_response_code($code); echo json_encode($a); exit; }
+/** Street locations are only kept for 30 days. */
+function santa_push_forget_old_locations(array &$subs): void
+{
+    $cut = date('Y-m-d', strtotime('-30 days'));
+    foreach ($subs as &$s) if (isset($s['pt']) && ($s['pt_since'] ?? '') < $cut) unset($s['pt'], $s['pt_since']);
+}
 
 $cfg = is_file(__DIR__ . '/../update/config.php') ? require __DIR__ . '/../update/config.php' : [];
 $dir = __DIR__ . '/data';
@@ -22,6 +29,7 @@ $isSender = !empty($cfg['push_token']) && hash_equals((string) $cfg['push_token'
 
 if ($action === 'list') {
     if (!$isSender) reply(403, ['ok' => false]);
+    santa_json_update($file, function (array &$subs) { santa_push_forget_old_locations($subs); });
     reply(200, ['ok' => true, 'subscriptions' => json_decode((string) @file_get_contents($file), true) ?: new stdClass()]);
 }
 if ($action === 'remove') {
@@ -51,9 +59,13 @@ if ($action === 'subscribe') {
     $area = santa_clean((string) ($_POST['area'] ?? ''), 40);
     if (!in_array($area, $areas, true)) reply(400, ['ok' => false, 'message' => 'Please choose your area first.']);
     $id = hash('sha256', $endpoint);
-    santa_json_update($file, function (array &$subs) use ($id, $sub, $area) {
+    $lat = $_POST['lat'] ?? null; $lon = $_POST['lon'] ?? null;
+    $pt = is_numeric($lat) && is_numeric($lon) && abs((float) $lat - 52.3) < 0.6 && abs((float) $lon + 0.2) < 0.6
+        ? [round((float) $lat, 3), round((float) $lon, 3)] : null;                       // around Huntingdon only, ~100 m
+    santa_json_update($file, function (array &$subs) use ($id, $sub, $area, $pt) {
         $subs[$id] = ['endpoint' => $sub['endpoint'], 'keys' => ['p256dh' => (string) $sub['keys']['p256dh'], 'auth' => (string) $sub['keys']['auth']],
-                      'area' => $area, 'since' => date('Y-m-d')];
+                      'area' => $area, 'since' => date('Y-m-d')] + ($pt ? ['pt' => $pt, 'pt_since' => date('Y-m-d')] : []);
+        santa_push_forget_old_locations($subs);
     });
     reply(200, ['ok' => true]);
 }

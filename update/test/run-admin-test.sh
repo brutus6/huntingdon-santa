@@ -2,7 +2,7 @@
 # End-to-end test of the admin accounts, run by the GitHub deploy (never uploaded). Throwaway PIN 999.
 set -eu   # (no pipefail: "curl | grep -q" stops reading early and would look like a failure)
 SITE=$(mktemp -d); cp -r . "$SITE/"; cd "$SITE"; rm -f update/data/admins.json
-php -r 'file_put_contents("update/config.php", "<?php return " . var_export(["pin_hash" => password_hash("999", PASSWORD_DEFAULT), "ha_webhook" => ""], true) . ";");'
+php -r 'file_put_contents("update/config.php", "<?php return " . var_export(["pin_hash" => password_hash("999", PASSWORD_DEFAULT), "ha_webhook" => "", "push_token" => "testtoken"], true) . ";");'
 php -S 127.0.0.1:8098 -t "$SITE" >/tmp/php-admin.log 2>&1 & PHPPID=$!; trap 'kill $PHPPID' EXIT; sleep 1
 U=http://127.0.0.1:8098; fail=0
 ok() { echo "  ok: $1"; }; bad() { echo "  FAIL: $1"; echo "::error title=Gallery test::$1"; fail=1; }
@@ -70,4 +70,20 @@ curl -s -c $L -b $L -d action=lock $U/update/ > /dev/null; curl -s -c $L -b $L $
 rm -f $L; curl -s -c $L -b $L -d level=green -d name=Old -d pin=999 $U/update/ | grep -q "Posted at" && ok "old one-step form (PIN with the post) still works" || bad "old form broken"
 curl -s -c /tmp/cl2 -b /tmp/cl2 -d action=roads -d round=Hartford -d roads=Hacked $U/update/ > /dev/null; ! grep -q Hacked update/data/routes.json && ok "roads can't be changed without the PIN" || bad "roads changed without PIN"
 curl -s -o /dev/null -w "%{redirect_url}" $U/admin/routes.php | grep -q "/admin/" && ok "route planner needs a sign-in" || bad "route planner open without sign-in"
+echo "Sleigh tracker test:"
+curl -s -c $C1 -b $C1 $U/admin/sleigh.php > /tmp/s1.html; grep -q "Sleigh tracker" /tmp/s1.html && ok "sleigh tracker page opens for the owner" || bad "sleigh tracker page"
+curl -s -c $C1 -b $C1 -d action=newkey -d "csrf=$(csrf /tmp/s1.html)" $U/admin/sleigh.php > /tmp/s2.html; K=$(grep -o 'Device identifier:</span> <code>[0-9a-f]*' /tmp/s2.html | grep -o '[0-9a-f]\{24\}$')
+[ -n "$K" ] && ok "key made" || bad "no key"
+curl -s -o /dev/null -w "%{http_code}" "$U/api/sleigh.php?key=wrong&lat=52.34&lon=-0.16" | grep -q 403 && ok "wrong key refused" || bad "wrong key accepted"
+curl -s "$U/api/sleigh.php?id=$K&lat=52.3401&lon=-0.1601&timestamp=$(date +%s)&speed=3&bearing=10" | grep -q '"ok":true' && ok "Traccar-style position accepted" || bad "Traccar position"
+curl -s "$U/api/sleigh.php?key=$K&lat=52.3402&lon=-0.1602&time=$(( $(date +%s) + 1 ))&spd=1.5&dir=20" | grep -q '"ok":true' && ok "GPSLogger-style position accepted" || bad "GPSLogger position"
+curl -s -H 'Content-Type: application/json' -d "{\"_type\":\"location\",\"lat\":52.3403,\"lon\":-0.1603,\"tst\":$(( $(date +%s) + 2 )),\"vel\":5}" "$U/api/sleigh.php?key=$K" | grep -q '^\[\]$' && ok "OwnTracks-style position accepted" || bad "OwnTracks position"
+curl -s -H "X-Santa-Token: testtoken" "$U/api/sleigh.php?action=read" | grep -q '"lat":52.3403' && ok "NAS can read the trail (3 positions)" || bad "NAS read"
+curl -s -o /dev/null -w "%{http_code}" "$U/api/sleigh.php?action=read" | grep -q 403 && ok "trail private without the NAS token" || bad "trail readable"
+curl -s -c $C1 -b $C1 $U/admin/sleigh.php | grep -q "3 positions tonight" && ok "admin page shows tonight's positions" || bad "admin positions"
+SUB='{"endpoint":"https://fcm.googleapis.com/fcm/send/test123","keys":{"p256dh":"abc","auth":"def"}}'
+curl -s --data-urlencode "subscription=$SUB" -d action=subscribe -d area=Hartford -d lat=52.340123 -d lon=-0.160987 $U/api/push.php | grep -q '"ok":true' && ok "reminder sign-up with a street location" || bad "sign-up failed"
+curl -s -H "X-Santa-Token: testtoken" "$U/api/push.php?action=list" | grep -q '"pt":\[52.34,-0.161\]' && ok "location stored rounded to ~100 m" || bad "location not rounded/stored"
+php -r '$f="api/data/push-subscriptions.json"; $d=json_decode(file_get_contents($f),true); foreach($d as &$s) $s["pt_since"]="2026-01-01"; file_put_contents($f,json_encode($d));'
+curl -s -H "X-Santa-Token: testtoken" "$U/api/push.php?action=list" | grep -q '"pt"' && bad "month-old location not deleted" || ok "locations older than a month are deleted"
 [ $fail = 0 ] && echo "Admin test: all passed" || { echo "Admin test FAILED"; tail -20 /tmp/php-admin.log; exit 1; }

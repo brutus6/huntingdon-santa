@@ -1,0 +1,74 @@
+<?php
+// Our own sleigh position feed, for the "Santa's nearby" alerts (the public map is still GreenAlp).
+//
+// The tracking app on the sleigh phone sends its position here every few seconds. The secret key is in the
+// address (Admin → Sleigh tracker shows it). Three free apps work as they are:
+//   Traccar Client (Android/iPhone):  server address https://huntingdonsanta.co.uk/api/sleigh.php, device id = the key
+//   GPSLogger (Android), custom URL:  .../api/sleigh.php?key=KEY&lat=%LAT&lon=%LON&time=%TIMESTAMP&spd=%SPD&dir=%DIR&acc=%ACC
+//   OwnTracks (iPhone/Android), HTTP: .../api/sleigh.php?key=KEY  (JSON location messages)
+// Only tonight's trail is kept (update/data/sleigh-live.json, private) and it's replaced on the next round day.
+//
+//   GET action=read  (NAS only, header X-Santa-Token) -> {points, live}  (live = nearby alerts switched on)
+declare(strict_types=1);
+require __DIR__ . '/../update/lib.php';
+date_default_timezone_set('Europe/London');
+header('X-Robots-Tag: noindex');
+header('Cache-Control: no-store');
+function out(int $code, $body): never { http_response_code($code); header('Content-Type: application/json'); echo json_encode($body); exit; }
+
+$cfg = is_file(__DIR__ . '/../update/config.php') ? require __DIR__ . '/../update/config.php' : [];
+$dir = __DIR__ . '/../update/data';
+santa_private_dir($dir);
+$file = $dir . '/sleigh-live.json';
+
+// ---- the NAS reads the trail ----
+if (($_GET['action'] ?? '') === 'read') {
+    if (empty($cfg['push_token']) || !hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''))) out(403, ['ok' => false]);
+    $d = json_decode((string) @file_get_contents($file), true) ?: [];
+    $s = santa_sleigh_settings();
+    out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
+}
+
+// ---- a position from the sleigh phone ----
+$raw = (string) file_get_contents('php://input');
+$json = json_decode($raw, true);
+$in = $_GET + $_POST;
+if (is_array($json) && ($json['_type'] ?? '') === 'location') {          // OwnTracks
+    $p = ['lat' => $json['lat'] ?? null, 'lon' => $json['lon'] ?? null, 't' => $json['tst'] ?? null,
+          'spd' => isset($json['vel']) ? $json['vel'] / 3.6 : null, 'brg' => $json['cog'] ?? null, 'acc' => $json['acc'] ?? null];
+    $owntracks = true;
+} elseif (is_array($json) && isset($json['location']['coords'])) {        // Traccar Client (JSON)
+    $c = $json['location']['coords'];
+    $in['id'] = $in['id'] ?? ($json['device_id'] ?? '');
+    $p = ['lat' => $c['latitude'] ?? null, 'lon' => $c['longitude'] ?? null, 't' => isset($json['location']['timestamp']) ? strtotime((string) $json['location']['timestamp']) : null,
+          'spd' => $c['speed'] ?? null, 'brg' => $c['heading'] ?? null, 'acc' => $c['accuracy'] ?? null];
+} else {                                                                  // Traccar (OsmAnd) or GPSLogger
+    $spd = $in['spd'] ?? null;                                            // GPSLogger: metres a second
+    if ($spd === null && isset($in['speed'])) $spd = (float) $in['speed'] * 0.514444; // OsmAnd: knots
+    $t = $in['time'] ?? $in['timestamp'] ?? null;
+    $p = ['lat' => $in['lat'] ?? null, 'lon' => $in['lon'] ?? null, 't' => is_numeric($t) ? (float) $t : (is_string($t) ? strtotime($t) : null),
+          'spd' => $spd, 'brg' => $in['dir'] ?? $in['bearing'] ?? null, 'acc' => $in['acc'] ?? $in['accuracy'] ?? null];
+}
+$key = (string) ($in['key'] ?? $in['id'] ?? '');
+$s = santa_sleigh_settings();
+if (empty($s['key']) || !hash_equals((string) $s['key'], $key)) out(403, ['ok' => false, 'message' => 'Wrong or missing key']);
+$lat = is_numeric($p['lat']) ? (float) $p['lat'] : null;
+$lon = is_numeric($p['lon']) ? (float) $p['lon'] : null;
+if ($lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180 || ($lat == 0 && $lon == 0)) out(400, ['ok' => false, 'message' => 'No position']);
+$t = is_numeric($p['t']) ? (int) $p['t'] : time();
+if ($t > 1e12) $t = intdiv($t, 1000);                                     // milliseconds
+if ($t > time() + 120 || $t < time() - 6 * 3600) $t = time();
+$point = ['t' => $t, 'lat' => round($lat, 6), 'lon' => round($lon, 6),
+          'spd' => is_numeric($p['spd']) ? round((float) $p['spd'], 2) : null,
+          'brg' => is_numeric($p['brg']) ? round((float) $p['brg']) : null,
+          'acc' => is_numeric($p['acc']) ? round((float) $p['acc']) : null];
+santa_json_update($file, function (array &$d) use ($point) {
+    if (($d['date'] ?? '') !== date('Y-m-d')) $d = ['date' => date('Y-m-d'), 'points' => []]; // a new night: yesterday's trail goes
+    $last = end($d['points']) ?: null;
+    if ($last && $point['t'] <= $last['t']) return;                       // old or repeated
+    $d['points'][] = $point;
+    $d['points'] = array_slice($d['points'], -400);
+    $d['updated'] = date('c');
+});
+if (!empty($owntracks)) { header('Content-Type: application/json'); echo '[]'; exit; }
+out(200, ['ok' => true]);
