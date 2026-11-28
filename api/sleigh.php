@@ -7,6 +7,8 @@
 //   GPSLogger (Android), custom URL:  .../api/sleigh.php?key=KEY&lat=%LAT&lon=%LON&time=%TIMESTAMP&spd=%SPD&dir=%DIR&acc=%ACC
 //   OwnTracks (iPhone/Android), HTTP: .../api/sleigh.php?key=KEY  (JSON location messages)
 // Only tonight's trail is kept (update/data/sleigh-live.json, private) and it's replaced on the next round day.
+// Cloudflare's robot check blocks tracking apps, so in practice the phone sends to Home Assistant (Traccar Client
+// integration, via Nabu Casa) and the NAS copies each position here with its token (header X-Santa-Token).
 //
 //   GET action=read  (NAS only, header X-Santa-Token) -> {points, live}  (live = nearby alerts switched on)
 declare(strict_types=1);
@@ -51,7 +53,8 @@ if (is_array($json) && ($json['_type'] ?? '') === 'location') {          // OwnT
 }
 $key = (string) ($in['key'] ?? $in['id'] ?? '');
 $s = santa_sleigh_settings();
-if (empty($s['key']) || !hash_equals((string) $s['key'], $key)) out(403, ['ok' => false, 'message' => 'Wrong or missing key']);
+$fromNas = !empty($cfg['push_token']) && hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''));
+if (!$fromNas && (empty($s['key']) || !hash_equals((string) $s['key'], $key))) out(403, ['ok' => false, 'message' => 'Wrong or missing key']);
 $lat = is_numeric($p['lat']) ? (float) $p['lat'] : null;
 $lon = is_numeric($p['lon']) ? (float) $p['lon'] : null;
 if ($lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180 || ($lat == 0 && $lon == 0)) out(400, ['ok' => false, 'message' => 'No position']);

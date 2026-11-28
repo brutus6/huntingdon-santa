@@ -78,9 +78,10 @@ curl -s -o /dev/null -w "%{http_code}" "$U/api/sleigh.php?key=wrong&lat=52.34&lo
 curl -s "$U/api/sleigh.php?id=$K&lat=52.3401&lon=-0.1601&timestamp=$(date +%s)&speed=3&bearing=10" | grep -q '"ok":true' && ok "Traccar-style position accepted" || bad "Traccar position"
 curl -s "$U/api/sleigh.php?key=$K&lat=52.3402&lon=-0.1602&time=$(( $(date +%s) + 1 ))&spd=1.5&dir=20" | grep -q '"ok":true' && ok "GPSLogger-style position accepted" || bad "GPSLogger position"
 curl -s -H 'Content-Type: application/json' -d "{\"_type\":\"location\",\"lat\":52.3403,\"lon\":-0.1603,\"tst\":$(( $(date +%s) + 2 )),\"vel\":5}" "$U/api/sleigh.php?key=$K" | grep -q '^\[\]$' && ok "OwnTracks-style position accepted" || bad "OwnTracks position"
-curl -s -H "X-Santa-Token: testtoken" "$U/api/sleigh.php?action=read" | grep -q '"lat":52.3403' && ok "NAS can read the trail (3 positions)" || bad "NAS read"
+curl -s -H "X-Santa-Token: testtoken" -d lat=52.3404 -d lon=-0.1604 -d time=$(( $(date +%s) + 3 )) "$U/api/sleigh.php" | grep -q '"ok":true' && ok "NAS can relay a position (from Home Assistant)" || bad "NAS relay refused"
+curl -s -H "X-Santa-Token: testtoken" "$U/api/sleigh.php?action=read" | grep -q '"lat":52.3404' && ok "NAS can read the trail (4 positions)" || bad "NAS read"
 curl -s -o /dev/null -w "%{http_code}" "$U/api/sleigh.php?action=read" | grep -q 403 && ok "trail private without the NAS token" || bad "trail readable"
-curl -s -c $C1 -b $C1 $U/admin/sleigh.php | grep -q "3 positions tonight" && ok "admin page shows tonight's positions" || bad "admin positions"
+curl -s -c $C1 -b $C1 $U/admin/sleigh.php | grep -q "4 positions tonight" && ok "admin page shows tonight's positions" || bad "admin positions"
 SUB='{"endpoint":"https://fcm.googleapis.com/fcm/send/test123","keys":{"p256dh":"abc","auth":"def"}}'
 curl -s --data-urlencode "subscription=$SUB" -d action=subscribe -d area=Hartford -d lat=52.340123 -d lon=-0.160987 $U/api/push.php | grep -q '"ok":true' && ok "reminder sign-up with a street location" || bad "sign-up failed"
 curl -s -H "X-Santa-Token: testtoken" "$U/api/push.php?action=list" | grep -q '"pt":\[52.34,-0.161\]' && ok "location stored rounded to ~100 m" || bad "location not rounded/stored"
