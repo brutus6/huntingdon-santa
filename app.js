@@ -48,50 +48,51 @@
      <span><b>${d.label}</b><small>${d.note}</small></span></a>`).join("");
 
   // ---- hero: tonight / next / countdown ----
+  // A round is "done" once its night has passed 9pm (when the live map closes); Christmas Eve lasts all day.
+  const isDone = (r) => r.date < todayIso() || (r.date === todayIso() && !r.special && now().getTime() >= mapClosesMs(r));
+  const lastRound = () => rounds.filter((r) => !r.special).slice(-1)[0];
+
   function renderHero() {
-    const t = todayIso();
-    const tonight = rounds.find((r) => r.date === t);
-    const next = rounds.find((r) => r.date > t);
-    const first = rounds[0], last = rounds[rounds.length - 1];
+    const t = todayIso(), first = rounds[0];
+    const left = rounds.filter((r) => !isDone(r));      // rounds still to come (including tonight until 9pm)
+    const doneToday = rounds.find((r) => r.date === t && !r.special && isDone(r));
     const eb = $("hero-eyebrow"), h = $("hero-title"), sub = $("hero-sub");
+    const sleepsLine = (r) => { const n = sleepsUntil(r.date); return n === 1 ? "1 sleep to go!" : `${plural(n, "sleep")} to go!`; };
     $("countdown").hidden = true;
+    const tonight = left[0] && left[0].date === t && !left[0].special ? left[0] : null;
     $("track-btn").classList.toggle("live", mapOpenNow(tonight)); // gentle pulse while the live map is open
 
-    if (tonight && tonight.special) {
+    if (left[0] && left[0].special && left[0].date === t) {
       eb.textContent = "Christmas Eve";
       h.textContent = "Santa is flying all around the world tonight! 🌍";
-      sub.textContent = "Off to bed early so he can visit. Thank you for supporting Huntingdon Santa!";
-    } else if (tonight && now().getTime() >= mapClosesMs(tonight)) { // after 9pm: tonight's round is done
-      eb.textContent = "Tonight";
-      h.textContent = `Thank you, ${tonight.area}! 🎄`;
-      sub.textContent = next && !next.special ? `Santa's finished tonight's round. Next: ${next.area}, ${longDate(next.date)} from ${clock(startOf(next))}.`
-        : "Santa's finished tonight's round. Thank you for coming out to see him!";
+      sub.textContent = "Off to bed early so he can visit.\nThank you for supporting Huntingdon Santa!";
     } else if (tonight) {
       const long = tonight.long ? " It's a long round tonight." : "";
-      eb.textContent = "Tonight";
-      h.textContent = `Santa is in ${tonight.area} tonight!`;
+      eb.textContent = tonight === lastRound() ? `Our last round of ${S.year}` : "Tonight";
+      h.textContent = `Tonight's round: ${tonight.area}`;
       if (now().getTime() < countdownMs(tonight)) { // not set off yet: count down to it
-        sub.textContent = `Setting off at ${fromText(tonight)}.${long} Track the sleigh live below.`;
+        sub.textContent = `Setting off at ${fromText(tonight)}.${long}\nTrack the sleigh live below.`;
         $("countdown").hidden = false;
         tick(countdownMs(tonight));
       } else {
-        sub.textContent = `Santa's on his way!${long} Listen out for the sleigh, and track it live below.`;
+        sub.textContent = `Santa's on his way!${long}\nListen out for the sleigh, and track it live below.`;
       }
-    } else if (t < first.date) {
-      eb.textContent = `Countdown to Huntingdon Santa ${S.year}`;
-      h.textContent = `First round: ${first.area}`;
-      sub.textContent = `${longDate(first.date)}, setting off at ${fromText(first)}. ${plural(sleepsUntil(first.date), "sleep")} to go!`;
-      $("countdown").hidden = false;
-      tick(countdownMs(first));
-    } else if (next) {
-      const n = sleepsUntil(next.date);
-      eb.textContent = "No round tonight";
-      h.textContent = next.special ? "Next: Christmas Eve, all around the world! 🌍" : `Next: ${next.area}`;
-      sub.textContent = `${longDate(next.date)}${n === 1 ? ", tomorrow" : `, in ${plural(n, "sleep")}`}${next.special ? "!" : `, from ${clock(startOf(next))}`}`;
-    } else if (t > last.date) {
+    } else if (left.length) {
+      const next = left[0];
+      eb.textContent = t < first.date ? `Countdown to Huntingdon Santa ${S.year}` : doneToday ? `Thank you, ${doneToday.area}! 🎄` : "No round tonight";
+      if (next.special) {
+        h.textContent = "Next: Christmas Eve, all around the world! 🌍";
+        sub.textContent = `${longDate(next.date)}.\n${sleepsLine(next)}`;
+      } else {
+        h.textContent = `${next === first ? "First round" : next === lastRound() ? "Last round" : "Next round"}: ${next.area}`;
+        sub.textContent = `${longDate(next.date)}, setting off at ${fromText(next)}.\n${sleepsLine(next)}`;
+        $("countdown").hidden = false;
+        tick(countdownMs(next));
+      }
+    } else {
       eb.textContent = "Back at the North Pole";
       h.textContent = "Thank you, Huntingdon! 🎄";
-      sub.textContent = `Santa has finished his rounds for ${S.year}. See you next December!`;
+      sub.textContent = `Santa has finished his rounds for ${S.year}.\nSee you next December!`;
     }
   }
 
@@ -117,7 +118,7 @@
     document.querySelectorAll(".yr").forEach((e) => (e.textContent = t > rounds[rounds.length - 1].date ? `${S.year} (all done, thank you!)` : S.year));
     $("round-list").innerHTML = rounds.map((r) => {
       const d = toDate(r.date);
-      const cls = [r.date < t ? "past" : "", r.date === t ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : ""].join(" ");
+      const cls = [isDone(r) ? "past" : "", r.date === t && !isDone(r) ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : ""].join(" ");
       return `<li class="${cls}">
         <span class="d"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></span>
         <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}</span>
@@ -390,9 +391,9 @@
     box.hidden = false;
     box.innerHTML = visits.map((r) => {
       const n = sleepsUntil(r.date);
-      const when = r.date === t ? "<strong>Tonight!</strong>" : n > 0 ? `in ${plural(n, "sleep")}` : "already been, thank you!";
+      const when = isDone(r) ? "already been, thank you!" : r.date === t ? "<strong>Tonight!</strong>" : `in ${plural(n, "sleep")}`;
       return `<p style="margin:0 0 8px"><strong>${longDate(r.date)}</strong>, from ${clock(startOf(r))}<br>${r.area}: ${when}${r.long ? ' <span class="badge">Long round</span>' : ""}</p>
-        ${n >= 0 ? `<button class="btn ghost cal-btn" data-date="${r.date}">📅 Add to my calendar</button>` : ""}`;
+        ${!isDone(r) ? `<button class="btn ghost cal-btn" data-date="${r.date}">📅 Add to my calendar</button>` : ""}`;
     }).join('<hr style="border:0;border-top:1px solid #eadfd4;margin:12px 0">');
   }
 

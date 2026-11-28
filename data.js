@@ -24,14 +24,13 @@ window.SANTA = {
     { label: "GoFundMe", note: "Give through our GoFundMe page",
       url: "https://www.gofundme.com/f/huntingdonsanta", icon: "💚" }
   ],
-  // Setting-off times (24-hour UK time) shown on the site. "countdown" is when the countdown reaches zero
-  // (weekday countdowns run to 6:20pm, as Tom asked for Sawtry). A round can have its own time with start: "17:45".
   // The live map only opens on round nights: from this many minutes before the start until trackerClosesAt.
   // (Admins can test it any time from the admin area.)
   trackerOpensMinutesBefore: 10,
   trackerClosesAt: "21:00",
+  // Setting-off times (24-hour UK time); countdowns run to these. A round can have its own time with start: "17:45".
   startTimes: {
-    weekday: { time: "18:30", countdown: "18:20" },
+    weekday: { time: "18:30" },
     weekend: { time: "16:30" }
   },
   rounds: [
