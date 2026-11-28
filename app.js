@@ -10,7 +10,9 @@
   const toDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
   const isoOf = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
   const override = params.get("date");
-  const now = () => (override ? new Date(toDate(override).getTime() + 12 * 3600e3) : new Date());
+  // ?date=2026-12-01 (and optionally &time=18:25) previews any moment; the preview clock stands still
+  const overrideTime = /^\d{1,2}:\d{2}$/.test(params.get("time") || "") ? params.get("time").split(":").map(Number) : [12, 0];
+  const now = () => (override ? new Date(toDate(override).getTime() + (overrideTime[0] * 60 + overrideTime[1]) * 60e3) : new Date());
   const todayIso = () => isoOf(now());
   const sleepsUntil = (iso) => Math.round((toDate(iso) - toDate(todayIso())) / 864e5);
   const longDate = (iso) => toDate(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -19,6 +21,11 @@
   const timesOf = (r) => { const day = toDate(r.date).getDay(); return (day === 0 || day === 6) ? S.startTimes.weekend : S.startTimes.weekday; };
   const startOf = (r) => (r.special ? null : r.start || timesOf(r).time);
   const atMs = (r, hhmm) => { const [h, m] = hhmm.split(":").map(Number); const d = toDate(r.date); d.setHours(h, m, 0, 0); return d.getTime(); };
+  // Live map window: 10 minutes before the start until 9pm, round nights only
+  const mapOpensMs = (r) => atMs(r, startOf(r)) - (S.trackerOpensMinutesBefore || 0) * 60e3;
+  const mapClosesMs = (r) => atMs(r, S.trackerClosesAt || "21:00");
+  const mapOpenNow = (r) => !!r && !r.special && now().getTime() >= mapOpensMs(r) && now().getTime() < mapClosesMs(r);
+  const clockAt = (ms) => { const d = new Date(ms); return clock(`${d.getHours()}:${d.getMinutes()}`); };
   const countdownMs = (r) => atMs(r, r.start || timesOf(r).countdown || timesOf(r).time); // when the countdown hits zero
   const fromText = (r) => clock(startOf(r)); // "6:30pm"
   const shortDate = (iso) => toDate(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
@@ -48,12 +55,17 @@
     const first = rounds[0], last = rounds[rounds.length - 1];
     const eb = $("hero-eyebrow"), h = $("hero-title"), sub = $("hero-sub");
     $("countdown").hidden = true;
-    $("track-btn").classList.toggle("live", !!tonight); // gentle pulse when the sleigh is out
+    $("track-btn").classList.toggle("live", mapOpenNow(tonight)); // gentle pulse while the live map is open
 
     if (tonight && tonight.special) {
       eb.textContent = "Christmas Eve";
       h.textContent = "Santa is flying all around the world tonight! 🌍";
       sub.textContent = "Off to bed early so he can visit. Thank you for supporting Huntingdon Santa!";
+    } else if (tonight && now().getTime() >= mapClosesMs(tonight)) { // after 9pm: tonight's round is done
+      eb.textContent = "Tonight";
+      h.textContent = `Thank you, ${tonight.area}! 🎄`;
+      sub.textContent = next && !next.special ? `Santa's finished tonight's round. Next: ${next.area}, ${longDate(next.date)} from ${clock(startOf(next))}.`
+        : "Santa's finished tonight's round. Thank you for coming out to see him!";
     } else if (tonight) {
       const long = tonight.long ? " It's a long round tonight." : "";
       eb.textContent = "Tonight";
@@ -550,24 +562,39 @@
     url.searchParams.set("zoom", next);
     setMapSrc(url.toString());
   };
-  // Nights with no round (and out of season): a message instead of the map, which would just show
-  // wherever the sleigh was last parked. "Show the map anyway" opens it.
-  let mapAnyway = false;
+  // The live map only opens on round nights from 10 minutes before the start until 9pm. Any other time,
+  // Track Santa shows a message instead (admins can test the map from the admin area).
   function restingText() {
-    const t = todayIso(), next = rounds.find((r) => r.date > t), first = rounds[0];
-    if (rounds.some((r) => r.date === t)) return "";
+    const t = todayIso(), first = rounds[0];
+    const tonight = rounds.find((r) => r.date === t && !r.special), next = rounds.find((r) => r.date > t);
+    const nextText = !next ? "That was the last round this year. See you next December!"
+      : next.special ? "Next stop: all around the world on Christmas Eve!"
+      : `His next round is <b>${next.area}</b> on ${longDate(next.date)}, from ${clock(startOf(next))}.`;
+    if (tonight) {
+      const n = now().getTime();
+      if (n < mapOpensMs(tonight)) return `⏰ Tonight's round is <b>${tonight.area}</b>. The live map opens at ${clockAt(mapOpensMs(tonight))}, just before Santa sets off at ${clock(startOf(tonight))}.`;
+      if (n >= mapClosesMs(tonight)) return `🎅 Santa's finished tonight's round in <b>${tonight.area}</b>. ${nextText}`;
+      return "";
+    }
+    if (rounds.some((r) => r.date === t && r.special)) return "🌍 Santa's flying all around the world tonight, so our live map is switched off. Thank you for a wonderful year!";
     if (t < first.date) return `🎅 Santa's still at the North Pole getting ready! His first round is <b>${first.area}</b> on ${longDate(first.date)}, from ${clock(startOf(first))}.`;
     if (!next) return `🎅 Santa's back at the North Pole for a well-earned rest. See you next December!`;
     if (next.special) return `😴 Santa's resting tonight, ready for his big night on Christmas Eve!`;
-    return `😴 Santa's resting tonight. His next round is <b>${next.area}</b> on ${longDate(next.date)}, from ${clock(startOf(next))}.`;
+    return `😴 Santa's resting tonight. ${nextText}`;
   }
-  $("map-anyway").onclick = () => { mapAnyway = true; setTracker(true); };
-  function setTracker(open) {
-    const resting = open && !mapAnyway ? restingText() : "";
+  // Called every minute: if the map is open when it should close (9pm), swap to the message (and vice versa)
+  function refreshTracker() {
+    if (!panel.classList.contains("open")) return;
+    const resting = restingText();
+    if (resting !== $("resting-text").innerHTML || (!resting) !== $("resting").hidden) setTracker(true, true);
+  }
+  function setTracker(open, quiet) {
+    const resting = open ? restingText() : "";
     $("resting").hidden = !resting;
     $("resting-text").innerHTML = resting;
     mapBox.hidden = !!resting;
-    if (open) track(resting ? "map_resting" : "map_open");
+    if (resting && iframe.getAttribute("src")) { iframe.removeAttribute("src"); loadedOnce = false; mapBox.classList.remove("ready"); } // stop the map
+    if (open && !quiet) track(resting ? "map_resting" : "map_open");
     if (open && !resting && !iframe.getAttribute("src")) setMapSrc(S.trackerMap); // load the map on first open only
     panel.classList.toggle("open", open);
     panel.inert = !open; // closed map: hidden from screen readers and can't be tabbed into
@@ -760,7 +787,7 @@
   document.addEventListener("click", (e) => { const a = e.target.closest("[data-ev]"); if (a) track(a.dataset.ev); });
   track("view_home");
 
-  function renderAll() { renderHero(); renderRounds(); renderMine(); }
+  function renderAll() { renderHero(); renderRounds(); renderMine(); refreshTracker(); }
   renderAll();
   document.documentElement.classList.remove("booting"); // show the page now it's filled in (no jumping)
   loadStatus();
