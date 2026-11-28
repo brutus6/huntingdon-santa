@@ -306,7 +306,9 @@
     hud();
   }
 
+  const track = (e) => { try { navigator.sendBeacon("/api/count.php", new URLSearchParams({ e })); } catch (_) {} };
   function start() {
+    track("game_start");
     $("intro").hidden = true; $("results").hidden = true; $("play").hidden = false;
     $("play").scrollIntoView({ behavior: "smooth", block: "start" });
     score = 0; spotted = 0; streak = 0; timeLeft = GAME_SECONDS; hud();
@@ -328,6 +330,7 @@
 
   function finish() {
     running = false;
+    track("game_end");
     clearInterval(tickTimer); clearTimeout(spawnTimer);
     board.querySelectorAll(".pop").forEach((p) => p.remove());
     AREAS.forEach((a) => (a.busy = false));
@@ -361,5 +364,6 @@
   $("share").onclick = share;
 })();
 </script>
+<script>try{navigator.sendBeacon("/api/count.php",new URLSearchParams({e:"view_game"}))}catch(_){}</script>
 </body>
 </html>

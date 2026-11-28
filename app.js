@@ -2,6 +2,8 @@
   "use strict";
   const S = window.SANTA;
   const $ = (id) => document.getElementById(id);
+  // Cookie-free visitor counter: adds one to today's tally for an event (see /api/count.php)
+  const track = (e) => { try { const b = new URLSearchParams({ e }); if (navigator.sendBeacon) navigator.sendBeacon("/api/count.php", b); else fetch("/api/count.php", { method: "POST", body: b, keepalive: true }).catch(() => {}); } catch (_) {} };
 
   // ---- dates (all local time). ?date=2026-12-06 previews any day. ----
   const params = new URLSearchParams(location.search);
@@ -36,7 +38,7 @@
   logo.onerror = () => { logo.hidden = true; $("logo-text").hidden = false; };
 
   $("donate-list").innerHTML = S.donate.map((d) =>
-    `<a href="${d.url}" target="_blank" rel="noopener"><span class="i">${d.icon}</span>
+    `<a href="${d.url}" target="_blank" rel="noopener" data-ev="donate_${/paypal/i.test(d.url) ? "paypal" : /gofundme/i.test(d.url) ? "gofundme" : "bank"}"><span class="i">${d.icon}</span>
      <span><b>${d.label}</b><small>${d.note}</small></span></a>`).join("");
 
   // ---- hero: tonight / next / countdown ----
@@ -118,7 +120,7 @@
   const pick = $("area-pick");
   areas.forEach((a) => pick.add(new Option(a, a)));
   pick.value = localStorage.getItem("santa-area") || "";
-  pick.onchange = () => { localStorage.setItem("santa-area", pick.value); $("find-result").hidden = true; renderAll(); };
+  pick.onchange = () => { track("area_pick"); localStorage.setItem("santa-area", pick.value); $("find-result").hidden = true; renderAll(); };
 
   // ---- "When is Santa near my street?": postcode, street or GPS -> closest round area ----
   const toRad = (x) => (x * Math.PI) / 180;
@@ -235,6 +237,7 @@
   }
 
   function showMatch(pt, label) {
+    track(label === "your location" ? "finder_location" : "finder_search");
     const fixed = (S.placeOverrides || {})[String(label).trim().toLowerCase()];
     const m = fixed && roundsFor(fixed).length ? { how: "fixed", name: fixed, m: 0, rounds: roundsFor(fixed) } : matchPoint(pt);
     const who = `<strong>${esc(label)}</strong>`;
@@ -383,6 +386,7 @@
 
   // ---- calendar (.ics, all-day event) ----
   function addToCalendar(iso) {
+    track("calendar_add");
     const r = rounds.find((x) => x.date === iso);
     const d = iso.replace(/-/g, "");
     const esc = (t) => t.replace(/[,;\\]/g, "\\$&");
@@ -515,6 +519,7 @@
     $("resting").hidden = !resting;
     $("resting-text").innerHTML = resting;
     mapBox.hidden = !!resting;
+    if (open) track(resting ? "map_resting" : "map_open");
     if (open && !resting && !iframe.getAttribute("src")) setMapSrc(S.trackerMap); // load the map on first open only
     panel.classList.toggle("open", open);
     panel.inert = !open; // closed map: hidden from screen readers and can't be tabbed into
@@ -613,6 +618,7 @@
     pageToastTimer = setTimeout(() => t.classList.remove("is-visible"), 3000);
   }
   async function shareApp() {
+    track("share");
     const text = "Find out when Santa's sleigh visits your street, and track him live 🎅";
     if (navigator.share) {
       try { await navigator.share({ title: "Huntingdon Santa", text, url: S.shareUrl }); } catch (_) { /* cancelled */ }
@@ -637,7 +643,7 @@
   setTab(installed() ? "share" : "install");
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
   window.addEventListener("appinstalled", () => {
-    installEvt = null; sheet.hidden = true; setTab("share");
+    installEvt = null; sheet.hidden = true; setTab("share"); track("install");
     pageToast("Installed! Look for Santa Tracker on your home screen 🎅");
   });
   sheet.addEventListener("click", (e) => { if (e.target === sheet || e.target.closest(".sheet-close")) sheet.hidden = true; });
@@ -699,9 +705,12 @@
   if (S.disclaimerTitle) $("disclaimer-title").textContent = S.disclaimerTitle;
   $("disclaimer-share").onclick = shareApp;
   $("kind-more").hidden = !disclaimer.length;
-  $("kind-more").onclick = () => { kindSheet.hidden = false; kindSheet.querySelector(".sheet-card").scrollTop = 0; };
+  $("kind-more").onclick = () => { track("kind_more"); kindSheet.hidden = false; kindSheet.querySelector(".sheet-card").scrollTop = 0; };
   kindSheet.addEventListener("click", (e) => { if (e.target === kindSheet || e.target.closest(".sheet-close")) kindSheet.hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") kindSheet.hidden = true; });
+
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-ev]"); if (a) track(a.dataset.ev); });
+  track("view_home");
 
   function renderAll() { renderHero(); renderRounds(); renderMine(); }
   renderAll();

@@ -25,7 +25,7 @@ jobs:
       # The leaders' status form (update/) is PHP: check it, and test the swear-word filter, before uploading
       - name: Check the status form
         run: |
-          for f in update/*.php wp-content/mu-plugins/huntingdon-santa-404.php; do php -l "$f"; done
+          for f in update/*.php api/*.php wp-content/mu-plugins/huntingdon-santa-404.php; do php -l "$f"; done
           php update/selftest.php
 
       # update/config.php holds the leaders' PIN (scrambled) and the Home Assistant webhook. It is made here
@@ -59,6 +59,11 @@ jobs:
           exclude: |
             **/*.php
             !update/*.php
+            !api/*.php
+            !gallery/*.php
+            api/data/**
+            gallery/media/**
+            gallery/data/**
             update/selftest.php
             update/data/**
             **/.htaccess

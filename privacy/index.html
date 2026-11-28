@@ -127,5 +127,6 @@
     a.href = "mailto:" + addr; a.textContent = addr;
   });
 </script>
+<script>try{navigator.sendBeacon("/api/count.php",new URLSearchParams({e:"view_privacy"}))}catch(_){}</script>
 </body>
 </html>

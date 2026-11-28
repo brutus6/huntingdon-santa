@@ -63,5 +63,6 @@
   ];
   document.getElementById("excuse").textContent = "🤔 " + excuses[Math.floor(Math.random() * excuses.length)];
 </script>
+<script>try{navigator.sendBeacon("/api/count.php",new URLSearchParams({e:"view_404"}))}catch(_){}</script>
 </body>
 </html>
