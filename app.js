@@ -69,8 +69,13 @@
     const sleepsLine = (r) => { const n = sleepsUntil(r.date); return n === 1 ? "1 sleep to go!" : `${plural(n, "sleep")} to go!`; };
     $("countdown").hidden = true;
     const tonight = left[0] && left[0].date === t && !left[0].special ? left[0] : null;
-    $("roads-btn").hidden = !(tonight && roadsFor(tonight.area).length);
-    if (tonight) $("roads-btn").dataset.roads = tonight.area;
+    // Roads button for the round in this box: "Tonight's" only on the night itself (the plan goes up at 8am that day)
+    const roadsFor1 = left[0] && !left[0].special ? left[0] : null;
+    $("roads-btn").hidden = !roadsFor1;
+    if (roadsFor1) {
+      $("roads-btn").dataset.roads = roadsFor1.area;
+      $("roads-btn").textContent = tonight ? "🗺️ Tonight's planned roads" : `🗺️ Planned roads: ${roadsFor1.area}`;
+    }
     $("track-btn").classList.toggle("live", mapOpenNow(tonight)); // gentle pulse while the live map is open
 
     if (left[0] && left[0].special && left[0].date === t) {
@@ -132,7 +137,7 @@
       const cls = [isDone(r) ? "past" : "", r.date === t && !isDone(r) ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : ""].join(" ");
       return `<li class="${cls}">
         <span class="d"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></span>
-        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}${roadsFor(r.area).length && !isDone(r) ? `<button type="button" class="roads-link" data-roads="${r.area}">🗺️ Roads (rough plan)</button>` : ""}</span>
+        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}${!r.special && !isDone(r) ? `<button type="button" class="roads-link" data-roads="${r.area}">🗺️ Roads (rough plan)</button>` : ""}</span>
         ${r.special ? "" : `<button class="cal" data-date="${r.date}" title="Add to calendar" aria-label="Add ${r.area} to calendar">📅</button>`}
       </li>`;
     }).join("");
@@ -423,13 +428,19 @@
   // ---- planned roads pop-up ----
   const roadsSheet = $("roads-sheet");
   function showRoads(area) {
-    const r = rounds.find((x) => x.area === area), plan = ROUTES[area];
-    if (!r || !plan) return;
+    const r = rounds.find((x) => x.area === area), plan = ROUTES[area], has = !!(plan && plan.roads && plan.roads.length);
+    if (!r) return;
     track("roads_view");
     $("roads-title").textContent = `🗺️ Rough plan: ${area}`;
     $("roads-when").textContent = `${longDate(r.date)}, setting off at ${clock(startOf(r))}`;
-    $("roads-note").hidden = !plan.note; $("roads-note").textContent = plan.note || "";
-    $("roads-list").innerHTML = plan.roads.map((x) => `<li>${esc(x)}</li>`).join("");
+    // Plans go on the website at 8am on the day of the round (api/routes.php holds them back until then)
+    const wait = now().getTime() < atMs(r, "08:00")
+      ? `🕗 Roads are posted at 8am on the morning of the round (${longDate(r.date)}). Please check back then!`
+      : "🕗 The roads for this round haven't been posted yet. Please check back later, and follow Santa on the live tracker on the night.";
+    const note = has ? plan.note || "" : wait;
+    $("roads-note").hidden = !note; $("roads-note").textContent = note;
+    $("roads-list").hidden = !has;
+    $("roads-list").innerHTML = has ? plan.roads.map((x) => `<li>${esc(x)}</li>`).join("") : "";
     roadsSheet.hidden = false;
     roadsSheet.querySelector(".sheet-card").scrollTop = 0;
   }
@@ -437,10 +448,10 @@
   roadsSheet.addEventListener("click", (e) => { if (e.target === roadsSheet || e.target.closest(".sheet-close")) roadsSheet.hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") roadsSheet.hidden = true; });
   const loadRoutes = (u) => { try { return fetch(`${u}?_=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null); } catch (_) { return Promise.resolve(null); } };
-  loadRoutes("/routes.json").then((j) => { // only SAVED plans (routes-seed.json drafts are for the admin page)
-    ROUTES = (j && j.rounds) || {};
-    renderAll();
-  });
+  // Saved plans only, and each round's only from 8am on its day (routes-seed.json drafts are for the planners)
+  const getRoutes = () => loadRoutes("/api/routes.php").then((j) => { if (j && j.rounds) { ROUTES = j.rounds; renderAll(); } });
+  getRoutes();
+  setInterval(() => { if (!document.hidden) getRoutes(); }, 5 * 60e3); // picks up the 8am plan without a reload
 
   // Is this street on a round's rough plan? Only rounds near the spot count (several towns have a High Street).
   function planFor(street, pt) {

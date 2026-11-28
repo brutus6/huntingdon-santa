@@ -325,3 +325,88 @@ function santa_check_login(string $email, string $pw): string
         return '';
     });
 }
+
+// ---------------- Route plans (rough list of roads per round) ----------------
+// Saved plans live in update/data/routes.json (private). The website gets them from /api/routes.php,
+// which only releases a round's roads from 8am on the day of the round. routes-seed.json holds drafts
+// (shown in the planners as a starting point; never on the website).
+const SANTA_ROADS_RELEASE = '08:00';
+
+function santa_routes_file(): string { return __DIR__ . '/data/routes.json'; }
+/** Saved plans: [round => ['roads' => [...], 'note' => '', 'updated' => ISO, 'by' => name]] */
+function santa_routes_saved(): array
+{
+    $file = santa_routes_file();
+    $old = dirname(__DIR__) . '/routes.json'; // where plans were kept before 2026-11-28 (public)
+    if (is_file($old)) {
+        santa_private_dir(dirname($file));
+        if (!is_file($file)) @copy($old, $file);
+        if (is_file($file)) @unlink($old);
+    }
+    return json_decode((string) @file_get_contents($file), true)['rounds'] ?? [];
+}
+function santa_routes_seed(): array
+{
+    return json_decode((string) @file_get_contents(dirname(__DIR__) . '/routes-seed.json'), true)['rounds'] ?? [];
+}
+/** This year's rounds from data.js, in order: [round => 'YYYY-MM-DD'] (Oxmoor 1 and 2 are separate). */
+function santa_routes_rounds(): array
+{
+    preg_match_all('~\{ date: "(\d{4}-\d{2}-\d{2})", area: "([^"]+)"~', (string) @file_get_contents(dirname(__DIR__) . '/data.js'), $m, PREG_SET_ORDER);
+    $rounds = [];
+    foreach ($m as $r) if (stripos($r[2], 'world') === false) $rounds[$r[2]] = $r[1];
+    return $rounds;
+}
+/** Is this round's plan on the website yet? (from 8am on the day) */
+function santa_roads_released(string $date, ?int $now = null): bool
+{
+    $at = strtotime($date . ' ' . SANTA_ROADS_RELEASE);
+    return $at !== false && ($now ?? time()) >= $at;
+}
+/** Save one round's roads (one per line; bullets/numbers and repeats removed). Returns how many roads. */
+function santa_routes_save(string $round, string $text, string $note, string $who): int
+{
+    $roads = [];
+    foreach (preg_split('~\R~', $text) as $line) {
+        $line = santa_clean(preg_replace('~^\s*[-*•\d.)]+\s*~u', '', $line) ?? '', 60);
+        if ($line !== '' && !in_array($line, $roads, true)) $roads[] = $line;
+    }
+    $roads = array_slice($roads, 0, 300);
+    $note = santa_clean($note, 200);
+    santa_routes_saved(); // moves an old public routes.json across first
+    santa_private_dir(dirname(santa_routes_file()));
+    santa_json_update(santa_routes_file(), function (array &$d) use ($round, $roads, $note, $who) {
+        $d['rounds'][$round] = ['roads' => $roads, 'note' => $note, 'updated' => date('c'), 'by' => $who];
+        $d['updated'] = date('c');
+    });
+    @file_put_contents(__DIR__ . '/data/admin-signins.log', date('c') . " $who saved roads for $round (" . count($roads) . ")\n", FILE_APPEND | LOCK_EX);
+    return count($roads);
+}
+/** "✅ Saved …" message after a save, saying when it reaches the website. */
+function santa_routes_saved_text(string $round, string $date, int $n): string
+{
+    $what = "✅ Saved $n road" . ($n === 1 ? '' : 's') . " for $round.";
+    if ($n === 0) return $what . ' No roads will show on the website for this round.';
+    return $what . (santa_roads_released($date) ? " It's on the website now." : ' It goes on the website at 8am on ' . date('D j M', strtotime($date) ?: time()) . '.');
+}
+/** The editing form for one round (used by admin/routes.php and the leaders' page). */
+function santa_routes_form(string $round, string $date, array $saved, array $seed, bool $open, string $csrf, string $action = ''): string
+{
+    $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+    $r = $saved[$round] ?? null;
+    $draft = !$r && !empty($seed[$round]);
+    $roads = $r['roads'] ?? ($seed[$round]['roads'] ?? []);
+    $note = $r['note'] ?? ($seed[$round]['note'] ?? '');
+    $state = $roads ? count($roads) . ' roads' . ($draft ? ' (draft, not saved)' : '') : ($draft ? 'roads to be confirmed' : 'no roads yet');
+    $live = $r && $r['roads'] ? (santa_roads_released($date) ? ' · on the website' : ' · on the website from 8am on the day') : '';
+    $o = '<details class="round"' . ($open ? ' open' : '') . '><summary><span>' . $h($round) . ' <span class="small">· ' . $h(date('D j M', strtotime($date) ?: time())) . '</span></span>'
+       . '<span class="small">' . $h($state . $live) . '</span></summary>'
+       . '<form method="post"><input type="hidden" name="csrf" value="' . $h($csrf) . '"><input type="hidden" name="round" value="' . $h($round) . '">'
+       . ($action !== '' ? '<input type="hidden" name="action" value="' . $h($action) . '">' : '')
+       . '<label>Roads, in rough order (one per line)<textarea name="roads" placeholder="Green End Road&#10;Fen Lane&#10;…">' . $h(implode("\n", $roads)) . '</textarea></label>'
+       . '<label>Note for the public (optional) <input type="text" name="note" maxlength="200" value="' . $h($note) . '" placeholder="e.g. Starts at the village hall"></label>'
+       . '<button class="go green">Save ' . $h($round) . '</button>';
+    if ($r) $o .= '<p class="small">Last saved ' . $h(date('D j M, H:i', strtotime((string) $r['updated']) ?: time())) . ' by ' . $h($r['by'] ?? '?') . '</p>';
+    elseif ($draft) $o .= '<p class="small">This is a draft: it isn\'t on the website until someone presses Save.</p>';
+    return $o . '</form></details>';
+}

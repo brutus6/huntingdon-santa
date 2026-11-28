@@ -39,7 +39,26 @@ curl -s -c /tmp/c6 -b /tmp/c6 --data-urlencode "email=sarah@example.com" -d "pas
 grep -q '"hash": "\$2y\$' update/data/admins.json && ! grep -q "SantaSleigh2026" update/data/admins.json && ok "passwords stored scrambled only" || bad "password storage"
 curl -s -c $C1 -b $C1 $U/admin/routes.php > /tmp/r1.html; grep -q "Route planner" /tmp/r1.html && grep -q "Hartford" /tmp/r1.html && ok "route planner lists the rounds" || bad "route planner page"
 curl -s -c $C1 -b $C1 --data-urlencode "csrf=$(csrf /tmp/r1.html)" -d "round=Hartford" --data-urlencode $'roads=1. Barn Close\n- Main Street\n\n• Sapley Road\nBarn Close' -d "note=Starts at the church" $U/admin/routes.php | grep -q "Saved 3 roads for Hartford" && ok "roads saved (bullets/numbers removed, duplicates dropped)" || bad "roads not saved"
-php -r '$r=json_decode(file_get_contents("routes.json"),true)["rounds"]["Hartford"]; exit($r["roads"]===["Barn Close","Main Street","Sapley Road"] && $r["note"]==="Starts at the church" ? 0 : 1);' && ok "routes.json has the plan in order" || bad "routes.json wrong"
-curl -s $U/routes.json | grep -q "Barn Close" && ok "plan readable by the website" || bad "plan not readable"
+php -r '$r=json_decode(file_get_contents("update/data/routes.json"),true)["rounds"]["Hartford"]; exit($r["roads"]===["Barn Close","Main Street","Sapley Road"] && $r["note"]==="Starts at the church" ? 0 : 1);' && ok "routes.json has the plan in order" || bad "routes.json wrong"
+grep -q "Require all denied" update/data/.htaccess && [ ! -e routes.json ] && ok "saved plans kept in the private folder" || bad "saved plans not private"
+curl -s $U/api/routes.php | grep -q '"rounds"' && ok "website plans API works" || bad "plans API broken"
+if [[ "$(TZ=Europe/London date +%Y-%m-%d)" < 2026-12-17 ]]; then curl -s $U/api/routes.php | grep -q "Barn Close" && bad "plan shown before 8am on the day" || ok "plan held back until the day"; fi
+php -r 'require "update/lib.php"; date_default_timezone_set("Europe/London"); exit(!santa_roads_released("2026-12-01", strtotime("2026-12-01 07:59")) && santa_roads_released("2026-12-01", strtotime("2026-12-01 08:00")) ? 0 : 1);' && ok "plans go on the website at 8am" || bad "8am release time wrong"
+echo "Leaders' page test:"
+L=/tmp/cl; rm -f $L
+curl -s -c $L -b $L $U/update/ > /tmp/l0.html; grep -q "Open the leaders" /tmp/l0.html && ! grep -q "Post to the website" /tmp/l0.html && ok "PIN asked before the page opens" || bad "leaders' page open without PIN"
+curl -s -c $L -b $L -d action=unlock -d name=Bob -d pin=111 $U/update/ | grep -q "Wrong PIN" && ok "wrong PIN refused" || bad "wrong PIN not refused"
+curl -s -c $L -b $L -d action=unlock -d name=Bob -d pin=999 $U/update/ > /dev/null
+curl -s -c $L -b $L $U/update/ > /tmp/l1.html; grep -q "Post to the website" /tmp/l1.html && grep -q "Planned roads" /tmp/l1.html && grep -q "Hi Bob" /tmp/l1.html && ok "right PIN opens the page" || bad "right PIN didn't open the page"
+curl -s -c $L -b $L -d action=status -d level=green -d name=Bob $U/update/ | grep -q "out of date" && ok "status needs the page's token" || bad "status posted without token"
+curl -s -c $L -b $L -d action=status -d level=amber -d name=Bob --data-urlencode "message=Running late" -d "csrf=$(csrf /tmp/l1.html)" $U/update/ | grep -q "Posted at" && grep -q "Running late" sleigh-status.json && ok "leader posts a status without the PIN again" || bad "status not posted"
+R=$(grep -o 'name="round" value="[^"]*"' /tmp/l1.html | head -1 | sed 's/.*value="//; s/"$//')
+if [ -n "$R" ]; then
+  curl -s -c $L -b $L -d action=roads --data-urlencode "round=$R" --data-urlencode $'roads=Fen Lane\nNewton Road' -d note= -d "csrf=$(csrf /tmp/l1.html)" $U/update/ | grep -q "Saved 2 roads for" && ok "leader changes the roads ($R)" || bad "leader couldn't save roads"
+  php -r '$r=json_decode(file_get_contents("update/data/routes.json"),true)["rounds"][$argv[1]]; exit($r["roads"]===["Fen Lane","Newton Road"] && $r["by"]==="Bob (leader)" ? 0 : 1);' "$R" && ok "leader's roads saved with their name" || bad "leader's roads wrong"
+fi
+curl -s -c $L -b $L -d action=lock $U/update/ > /dev/null; curl -s -c $L -b $L $U/update/ | grep -q "Open the leaders" && ok "Lock closes the page" || bad "Lock didn't close the page"
+rm -f $L; curl -s -c $L -b $L -d level=green -d name=Old -d pin=999 $U/update/ | grep -q "Posted at" && ok "old one-step form (PIN with the post) still works" || bad "old form broken"
+curl -s -c /tmp/cl2 -b /tmp/cl2 -d action=roads -d round=Hartford -d roads=Hacked $U/update/ > /dev/null; ! grep -q Hacked update/data/routes.json && ok "roads can't be changed without the PIN" || bad "roads changed without PIN"
 curl -s -o /dev/null -w "%{redirect_url}" $U/admin/routes.php | grep -q "/admin/" && ok "route planner needs a sign-in" || bad "route planner open without sign-in"
 [ $fail = 0 ] && echo "Admin test: all passed" || { echo "Admin test FAILED"; tail -20 /tmp/php-admin.log; exit 1; }
