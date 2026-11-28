@@ -6,7 +6,7 @@ SITE=$(mktemp -d); cp -r . "$SITE/"; cd "$SITE"
 php -r 'file_put_contents("update/config.php", "<?php return " . var_export(["pin_hash" => password_hash("999", PASSWORD_DEFAULT), "ha_webhook" => "", "turnstile_secret" => "1x0000000000000000000000000000000AA"], true) . ";");'
 php -S 127.0.0.1:8099 -t "$SITE" >/tmp/php-test.log 2>&1 & PHPPID=$!; trap 'kill $PHPPID' EXIT; sleep 1
 U=http://127.0.0.1:8099; T=XXXX.DUMMY.TOKEN.XXXX; fail=0
-ok() { echo "  ok: $1"; }; bad() { echo "  FAIL: $1"; fail=1; }
+ok() { echo "  ok: $1"; }; bad() { echo "  FAIL: $1"; echo "::error title=Gallery test::$1"; fail=1; }
 up() { curl -s -F "cf-turnstile-response=$T" -F "round=Sawtry" -F "message=$2" -F "name=Test" -F c_owner=yes -F c_people=yes -F c_publish=yes -F "c_age=$3" -F "media=@$1" $U/gallery/upload.php; }
 echo "Gallery test:"
 r=$(up update/test/gps.jpg "Lovely night" yes); echo "$r" | grep -q '"ok":true' && ok "photo accepted" || bad "photo upload: $r"

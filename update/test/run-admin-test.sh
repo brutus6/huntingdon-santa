@@ -5,7 +5,7 @@ SITE=$(mktemp -d); cp -r . "$SITE/"; cd "$SITE"; rm -f update/data/admins.json
 php -r 'file_put_contents("update/config.php", "<?php return " . var_export(["pin_hash" => password_hash("999", PASSWORD_DEFAULT), "ha_webhook" => ""], true) . ";");'
 php -S 127.0.0.1:8098 -t "$SITE" >/tmp/php-admin.log 2>&1 & PHPPID=$!; trap 'kill $PHPPID' EXIT; sleep 1
 U=http://127.0.0.1:8098; fail=0
-ok() { echo "  ok: $1"; }; bad() { echo "  FAIL: $1"; fail=1; }
+ok() { echo "  ok: $1"; }; bad() { echo "  FAIL: $1"; echo "::error title=Gallery test::$1"; fail=1; }
 csrf() { grep -o 'name="csrf" value="[0-9a-f]*"' "$1" | head -1 | grep -o '[0-9a-f]\{32\}'; }
 temp() { grep -o 'class="temp">[^<]*' "$1" | sed 's/class="temp">//'; }
 C1=/tmp/c1; C2=/tmp/c2; C3=/tmp/c3; rm -f $C1 $C2 $C3
