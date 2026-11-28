@@ -1,6 +1,6 @@
 #!/bin/bash
 # End-to-end test of the admin accounts, run by the GitHub deploy (never uploaded). Throwaway PIN 999.
-set -euo pipefail
+set -eu   # (no pipefail: "curl | grep -q" stops reading early and would look like a failure)
 SITE=$(mktemp -d); cp -r . "$SITE/"; cd "$SITE"; rm -f update/data/admins.json
 php -r 'file_put_contents("update/config.php", "<?php return " . var_export(["pin_hash" => password_hash("999", PASSWORD_DEFAULT), "ha_webhook" => ""], true) . ";");'
 php -S 127.0.0.1:8098 -t "$SITE" >/tmp/php-admin.log 2>&1 & PHPPID=$!; trap 'kill $PHPPID' EXIT; sleep 1

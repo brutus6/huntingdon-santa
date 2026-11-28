@@ -1,7 +1,7 @@
 #!/bin/bash
 # End-to-end test of the gallery, run by the GitHub deploy before uploading (never uploaded itself).
 # Uses Cloudflare's official always-pass Turnstile TEST keys and a throwaway PIN.
-set -euo pipefail
+set -eu   # (no pipefail: "curl | grep -q" stops reading early and would look like a failure)
 SITE=$(mktemp -d); cp -r . "$SITE/"; cd "$SITE"
 php -r 'file_put_contents("update/config.php", "<?php return " . var_export(["pin_hash" => password_hash("999", PASSWORD_DEFAULT), "ha_webhook" => "", "turnstile_secret" => "1x0000000000000000000000000000000AA"], true) . ";");'
 php -S 127.0.0.1:8099 -t "$SITE" >/tmp/php-test.log 2>&1 & PHPPID=$!; trap 'kill $PHPPID' EXIT; sleep 1
