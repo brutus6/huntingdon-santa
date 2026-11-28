@@ -383,6 +383,22 @@ function santa_routes_saved_text(string $round, string $date, int $n, bool $draf
     if ($n === 0) return $what . ' No roads will show on the website for this round.';
     return $what . " It's on the website now.";
 }
+/** id for a round's planner box, e.g. "round-houghton-wyton" */
+function santa_round_anchor(string $round): string { return 'round-' . trim((string) preg_replace('~[^a-z0-9]+~', '-', strtolower($round)), '-'); }
+/** Upcoming rounds whose roads aren't on the website yet: [[round, date, why], …] soonest first. */
+function santa_routes_todo(): array
+{
+    $saved = santa_routes_saved(); $seed = santa_routes_seed(); $todo = [];
+    foreach (santa_routes_rounds() as $round => $date) {
+        if ($date < date('Y-m-d')) continue;
+        $r = $saved[$round] ?? null; $n = count($seed[$round]['roads'] ?? []);
+        if ($r && !empty($r['draft'])) $why = 'hidden from the website (saved as a draft)';
+        elseif ($r) { if ($r['roads']) continue; $why = 'saved with no roads'; }
+        else $why = $n ? "draft ready ($n roads), not saved yet" : 'roads to be confirmed';
+        $todo[] = [$round, $date, $why];
+    }
+    return $todo;
+}
 /** The editing form for one round (used by admin/routes.php and the leaders' page). */
 function santa_routes_form(string $round, string $date, array $saved, array $seed, bool $open, string $csrf, string $action = ''): string
 {
@@ -394,7 +410,7 @@ function santa_routes_form(string $round, string $date, array $saved, array $see
     $state = $roads ? count($roads) . ' roads' . ($draft ? ' (draft, not saved)' : '') : ($draft ? 'roads to be confirmed' : 'no roads yet');
     $hidden = $r && !empty($r['draft']);
     $live = $r && $r['roads'] ? ($hidden ? ' · draft, hidden from the website' : ' · on the website') : '';
-    $o = '<details class="round"' . ($open ? ' open' : '') . '><summary><span>' . $h($round) . ' <span class="small">· ' . $h(date('D j M', strtotime($date) ?: time())) . '</span></span>'
+    $o = '<details class="round" id="' . $h(santa_round_anchor($round)) . '"' . ($open ? ' open' : '') . '><summary><span>' . $h($round) . ' <span class="small">· ' . $h(date('D j M', strtotime($date) ?: time())) . '</span></span>'
        . '<span class="small">' . $h($state . $live) . '</span></summary>'
        . '<form method="post"><input type="hidden" name="csrf" value="' . $h($csrf) . '"><input type="hidden" name="round" value="' . $h($round) . '">'
        . ($action !== '' ? '<input type="hidden" name="action" value="' . $h($action) . '">' : '')

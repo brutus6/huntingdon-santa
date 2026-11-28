@@ -95,6 +95,20 @@ if ($ok) {
     $status = json_decode((string) @file_get_contents(__DIR__ . '/../sleigh-status.json'), true);
     if (is_array($status) && ($status['level'] ?? 'green') !== 'green' && substr((string) ($status['updated'] ?? ''), 0, 10) !== $today) $status = null;
     $level = $status['level'] ?? 'green';
+    // "Still to do" list at the top of the dashboard
+    $todo = [];
+    $days = fn($d) => (int) round((strtotime($d) - strtotime($today)) / 86400);
+    foreach (santa_routes_todo() as [$round, $date, $why]) {
+        $n = $days($date);
+        $todo[] = ['href' => 'routes.php?round=' . rawurlencode($round) . '#' . santa_round_anchor($round), 'soon' => $n <= 3,
+            'text' => "Roads for <b>" . $h($round) . "</b>", 'more' => date('D j M', strtotime($date)) . ($n === 0 ? ' (today!)' : ($n === 1 ? ' (tomorrow)' : " (in $n days)")) . " · $why"];
+    }
+    if ($openReports) $todo[] = ['href' => '/update/gallery.php', 'soon' => true, 'text' => "🚩 <b>$openReports reported</b> gallery item" . ($openReports === 1 ? '' : 's') . ' to review', 'more' => ''];
+    if ($pending) $todo[] = ['href' => '/update/gallery.php', 'soon' => false, 'text' => "<b>$pending</b> gallery item" . ($pending === 1 ? '' : 's') . ' waiting for approval', 'more' => ''];
+    if ($me && ($me['role'] ?? '') === 'owner') {
+        $waiting = array_keys(array_filter(santa_admins(), fn($u) => !empty($u['must_change'])));
+        if ($waiting) $todo[] = ['href' => 'users.php', 'soon' => false, 'text' => count($waiting) . ' admin' . (count($waiting) === 1 ? " hasn't" : "s haven't") . ' signed in yet', 'more' => 'they still need their temporary password'];
+    }
 }
 ?><!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -156,6 +170,13 @@ if ($ok) {
   <div class="who"><span><?= $me ? 'Signed in as ' . $h($me['name'] ?? $me['email']) : 'Signed in with the PIN (first-time setup)' ?></span>
     <span class="row"><?php if ($me): ?><a href="?password=1">Change my password</a><?php endif; ?>
     <form method="post" style="display:inline"><button class="link light" name="signout" value="1">Sign out</button></form></span></div>
+
+  <div class="card todo">
+    <h2>📝 Still to do</h2>
+    <?php if ($todo): ?><ul>
+      <?php foreach ($todo as $t): ?><li class="<?= $t['soon'] ? 'soon' : '' ?>"><a href="<?= $h($t['href']) ?>"><?= $t['text'] ?></a><?php if ($t['more']): ?><br><span class="small"><?= $h($t['more']) ?></span><?php endif; ?></li><?php endforeach; ?>
+    </ul><?php else: ?><p class="small" style="margin:0">✅ All done: every upcoming round's roads are on the website and nothing is waiting.</p><?php endif; ?>
+  </div>
 
   <div class="card now <?= $h($level) ?>"><span class="dot"></span>
     <div><b>Sleigh status now:</b> <?= $h($status['message'] ?? 'No reported issues') ?>
