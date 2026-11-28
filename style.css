@@ -286,6 +286,8 @@ svg.fa { width: 20px; height: 20px; display: block; }
 
 .alert.red { background: #fde8e8; border-color: #d7263d; }
 .alert.red b { color: #a3172b; }
+.alert.green { background: #e3f6e9; border-color: #2bb35a; }
+.alert.green b { color: #1d6b3a; }
 
 /* ===== Kindness box + disclaimer pop-up ===== */
 .kind { border-left: 6px solid #2bb35a; }

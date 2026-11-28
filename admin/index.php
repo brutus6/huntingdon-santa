@@ -93,7 +93,7 @@ if ($ok) {
     $stats = json_decode((string) @file_get_contents(__DIR__ . '/../api/data/stats-' . date('Y-m') . '.json'), true) ?: [];
     $views = $stats[$today]['view_home'] ?? 0;
     $status = json_decode((string) @file_get_contents(__DIR__ . '/../sleigh-status.json'), true);
-    if (is_array($status) && ($status['level'] ?? 'green') !== 'green' && substr((string) ($status['updated'] ?? ''), 0, 10) !== $today) $status = null;
+    if (is_array($status) && substr((string) ($status['updated'] ?? ''), 0, 10) !== $today) $status = null; // resets at midnight
     $level = $status['level'] ?? 'green';
     // "Still to do" list at the top of the dashboard
     $todo = [];

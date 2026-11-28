@@ -154,8 +154,8 @@ $roundToday = array_search(date('Y-m-d'), $rounds, true);
 $roundNext = $roundToday === false && $upcoming ? (string) array_key_first($upcoming) : null;
 
 $current = is_file($statusFile) ? json_decode((string) file_get_contents($statusFile), true) : null;
-// Amber/red messages only last for the day they were posted: next morning the site goes back to green
-$expired = is_array($current) && ($current['level'] ?? 'green') !== 'green'
+// Every message only lasts for the day it was posted: at midnight the site goes back to "No reported issues"
+$expired = is_array($current) && ($current['message'] ?? 'No reported issues') !== 'No reported issues'
     && substr((string) ($current['updated'] ?? ''), 0, 10) !== date('Y-m-d');
 if ($expired) $current = ['level' => 'green', 'message' => 'No reported issues', 'updated' => $current['updated']];
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
@@ -273,7 +273,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     <div class="small">Sleigh status on the website now:</div>
     <?php if (is_array($current) && isset(SANTA_LEVELS[$current['level'] ?? ''])): ?>
       <div class="now <?= $h($current['level']) ?>"><span class="dot"></span>
-        <div><b><?= $h($current['message'] ?? '') ?></b><br><span class="small"><?= $expired ? "yesterday's message has expired" : 'since ' . $h(date('D j M, H:i', strtotime((string) ($current['updated'] ?? '')) ?: time())) ?></span></div></div>
+        <div><b><?= $h($current['message'] ?? '') ?></b><br><span class="small"><?= $expired ? "cleared at midnight" : 'since ' . $h(date('D j M, H:i', strtotime((string) ($current['updated'] ?? '')) ?: time())) ?></span></div></div>
     <?php else: ?>
       <div class="now green"><span class="dot"></span><b>No reported issues</b></div>
     <?php endif; ?>
@@ -307,7 +307,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     <input type="text" id="name" name="name" maxlength="40" required value="<?= $h($name) ?>" autocomplete="name">
 
     <button type="submit">Post to the website</button>
-    <p class="small">Green with no message shows "No reported issues". Amber and red messages clear themselves the next morning. Messages are checked for bad language before they go live. Tom gets a notification for every post.</p>
+    <p class="small">Green with no message shows "No reported issues". Any message also shows as a banner at the top of the website, and everything resets to "No reported issues" at midnight. Messages are checked for bad language before they go live. Tom gets a notification for every post.</p>
   </form>
 
   <h2 id="roads">🗺️ Planned roads</h2>

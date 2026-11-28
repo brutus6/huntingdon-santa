@@ -566,8 +566,10 @@
   // ---- live status from the website's "Service Status" page ----
   // Sleigh status from the leaders' form (/update/ writes /sleigh-status.json: green, amber or red + message).
   // Falls back to the WordPress "Service Status" page if the form has never been used.
-  // The small line under the Track button always shows the level (green dot "no reported issues", amber dot
-  // "Minor issue reported", red dot "Major issue reported"); amber and red also show the message as a banner at the top.
+  // The small line under the Track button always shows the level (green dot "No reported issues" or the green
+  // message, amber dot "Minor issue reported", red dot "Major issue reported"). Any message (green, amber or red)
+  // also shows as a banner at the top. Everything resets at midnight: a post from an earlier day counts as
+  // "No reported issues".
   // Checked when the app opens, every minute while it's on screen, and when it comes back on screen.
   let statusLoaded = false;
   function updatedAt(iso) { // both sources give UK local time first: "2026-12-01T18:42:10(+00:00)"
@@ -581,8 +583,8 @@
     if (res.ok) {
       const j = await res.json();
       if (["green", "amber", "red"].includes(j.level)) {
-        // amber/red only last for the day they were posted
-        if (j.level !== "green" && String(j.updated || "").slice(0, 10) !== todayIso()) return { level: "green", message: "", updated: j.updated };
+        // every message only lasts for the day it was posted (resets at midnight)
+        if (String(j.updated || "").slice(0, 10) !== todayIso()) return { level: "green", message: "", updated: j.updated };
         return { level: j.level, message: String(j.message || ""), updated: j.updated };
       }
     } else if (res.status !== 404) throw new Error(res.status);
@@ -591,7 +593,7 @@
     const page = (await wp.json())[0];
     const el = document.createElement("div");
     el.innerHTML = page ? page.content.rendered : "";
-    const msg = el.textContent.trim().replace(/\s+/g, " ");
+    const msg = String(page && page.modified).slice(0, 10) === todayIso() ? el.textContent.trim().replace(/\s+/g, " ") : "";
     return { level: !msg || /no reported issues|✅/i.test(msg) ? "green" : "amber", message: msg, updated: page && page.modified };
   }
   async function loadStatus() {
@@ -600,16 +602,17 @@
       const st = await fetchStatus();
       statusLoaded = true;
       const green = st.level === "green";
-      alert.hidden = green;
+      const msg = st.message.replace(/^✅\s*/, "").trim();
+      const quiet = green && (!msg || /^no reported issues$/i.test(msg)); // nothing to say: no banner
+      alert.hidden = quiet;
       box.hidden = false;
       box.className = "status " + (green ? "ok" : st.level === "red" ? "bad" : "warn");
-      if (green) {
-        const msg = st.message.replace(/^✅\s*/, "");
-        txt.textContent = !msg || /^no reported issues$/i.test(msg) ? "Sleigh status: no reported issues" : `Sleigh status: ${msg}`;
-      } else {
-        txt.textContent = st.level === "red" ? "Sleigh status: Major issue reported" : "Sleigh status: Minor issue reported";
+      txt.textContent = quiet ? "Sleigh status: No reported issues"
+        : green ? `Sleigh status: ${msg}`
+        : st.level === "red" ? "Sleigh status: Major issue reported" : "Sleigh status: Minor issue reported";
+      if (!quiet) {
         alert.className = "alert " + st.level;
-        $("alert-icon").textContent = st.level === "red" ? "⛔" : "⚠️";
+        $("alert-icon").textContent = st.level === "red" ? "⛔" : green ? "✅" : "⚠️";
         $("alert-text").textContent = st.message;
         const at = updatedAt(st.updated);
         $("alert-time").textContent = at ? `· ${at}` : "";
