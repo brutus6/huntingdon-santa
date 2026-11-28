@@ -24,6 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && santa_csrf_ok() && isset($rounds[$_
     $draft = ($_POST['publish'] ?? '1') === '0';
     $n = santa_routes_save($round, (string) ($_POST['roads'] ?? ''), (string) ($_POST['note'] ?? ''), $who, $draft);
     $notice = santa_routes_saved_text($round, $rounds[$round], $n, $draft);
+    santa_routes_notify($cfg, $round, $n, $draft, $who);
 }
 $saved = santa_routes_saved();
 $seed = santa_routes_seed();

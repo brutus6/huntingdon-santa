@@ -1,7 +1,7 @@
 {
   "name": "Huntingdon Santa",
   "short_name": "Santa Tracker",
-  "description": "When Santa's sleigh visits your part of Huntingdon, live tracking and donations.",
+  "description": "When Santa's sleigh visits your street in Huntingdon and the villages around it: planned roads, live tracking and donations.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

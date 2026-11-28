@@ -105,6 +105,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $draft = ($_POST['publish'] ?? '1') === '0';
             $n = santa_routes_save($round, (string) ($_POST['roads'] ?? ''), (string) ($_POST['note'] ?? ''), $who() . ' (leader)', $draft);
             $roadsNotice = santa_routes_saved_text($round, $rounds[$round], $n, $draft);
+            $why = santa_routes_notify($cfg, $round, $n, $draft, $who() . ' (leader)');
+            $roadsNotice .= $why === '' ? ' 📲 Tom has been notified.' : " ⚠️ Couldn't notify Tom ($why).";
             santa_log($dataDir, ['event' => 'roads', 'name' => $who(), 'round' => $round, 'roads' => $n, 'draft' => $draft]);
             $openRound = $round;
         }

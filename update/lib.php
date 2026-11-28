@@ -375,6 +375,16 @@ function santa_routes_save(string $round, string $text, string $note, string $wh
     @file_put_contents(__DIR__ . '/data/admin-signins.log', date('c') . " $who saved roads for $round (" . count($roads) . ($draft ? ', draft' : '') . ")\n", FILE_APPEND | LOCK_EX);
     return count($roads);
 }
+/** Tell Tom (Home Assistant, event "roads") that a round's roads were saved. Returns '' or why it couldn't. */
+function santa_routes_notify(?array $cfg, string $round, int $n, bool $draft, string $who): string
+{
+    $what = $draft ? "saved $round as a draft (hidden from the website), $n road" . ($n === 1 ? '' : 's')
+        : ($n ? "saved $n road" . ($n === 1 ? '' : 's') . " for $round (on the website now)" : "saved $round with no roads (none on the website)");
+    return santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
+        'event' => 'roads', 'round' => $round, 'name' => $who, 'time' => date('H:i'), 'message' => $what,
+        'link' => 'https://huntingdonsanta.co.uk/admin/routes.php?round=' . rawurlencode($round) . '#' . santa_round_anchor($round),
+    ]);
+}
 /** "✅ Saved …" message after a save, saying when it reaches the website. */
 function santa_routes_saved_text(string $round, string $date, int $n, bool $draft = false): string
 {
