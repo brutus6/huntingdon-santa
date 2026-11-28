@@ -25,7 +25,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202611280752">
+<link rel="stylesheet" href="style.css?v=202611280810">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -61,6 +61,10 @@
 
     <div id="tracker-panel" class="tracker-panel" inert>
       <div class="tracker-inner">
+        <div class="resting card-in" id="resting" hidden>
+          <p id="resting-text"></p>
+          <button type="button" class="linkish" id="map-anyway">Show the map anyway</button>
+        </div>
         <div id="live-tracker-container">
           <div class="lt-loading" id="lt-loading"><span class="lt-sleigh">🛷</span>Finding Santa…</div>
           <div class="lt-updating" id="lt-updating" aria-hidden="true">Updating map…</div>
@@ -202,8 +206,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the app">📲<span>Install</span></button>
 </nav>
 
-<script src="data.js?v=202611280752"></script>
-<script src="areas.js?v=202611280752"></script>
-<script src="app.js?v=202611280752"></script>
+<script src="data.js?v=202611280810"></script>
+<script src="areas.js?v=202611280810"></script>
+<script src="app.js?v=202611280810"></script>
 </body>
 </html>

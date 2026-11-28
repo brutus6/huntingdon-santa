@@ -101,6 +101,7 @@
   // ---- schedule list ----
   function renderRounds() {
     const t = todayIso(), mine = localStorage.getItem("santa-area");
+    document.querySelectorAll(".yr").forEach((e) => (e.textContent = t > rounds[rounds.length - 1].date ? `${S.year} (all done, thank you!)` : S.year));
     $("round-list").innerHTML = rounds.map((r) => {
       const d = toDate(r.date);
       const cls = [r.date < t ? "past" : "", r.date === t ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : ""].join(" ");
@@ -429,7 +430,11 @@
     const res = await fetch(fresh(S.statusFile), { cache: "no-store" });
     if (res.ok) {
       const j = await res.json();
-      if (["green", "amber", "red"].includes(j.level)) return { level: j.level, message: String(j.message || ""), updated: j.updated };
+      if (["green", "amber", "red"].includes(j.level)) {
+        // amber/red only last for the day they were posted
+        if (j.level !== "green" && String(j.updated || "").slice(0, 10) !== todayIso()) return { level: "green", message: "", updated: j.updated };
+        return { level: j.level, message: String(j.message || ""), updated: j.updated };
+      }
     } else if (res.status !== 404) throw new Error(res.status);
     const wp = await fetch(fresh(S.statusApi), { cache: "no-store" }); // form not used yet
     if (!wp.ok) throw new Error(wp.status);
@@ -493,13 +498,29 @@
     url.searchParams.set("zoom", next);
     setMapSrc(url.toString());
   };
+  // Nights with no round (and out of season): a message instead of the map, which would just show
+  // wherever the sleigh was last parked. "Show the map anyway" opens it.
+  let mapAnyway = false;
+  function restingText() {
+    const t = todayIso(), next = rounds.find((r) => r.date > t), first = rounds[0];
+    if (rounds.some((r) => r.date === t)) return "";
+    if (t < first.date) return `🎅 Santa's still at the North Pole getting ready! His first round is <b>${first.area}</b> on ${longDate(first.date)}, from ${clock(startOf(first))}.`;
+    if (!next) return `🎅 Santa's back at the North Pole for a well-earned rest. See you next December!`;
+    if (next.special) return `😴 Santa's resting tonight, ready for his big night on Christmas Eve!`;
+    return `😴 Santa's resting tonight. His next round is <b>${next.area}</b> on ${longDate(next.date)}, from ${clock(startOf(next))}.`;
+  }
+  $("map-anyway").onclick = () => { mapAnyway = true; setTracker(true); };
   function setTracker(open) {
-    if (open && !iframe.getAttribute("src")) setMapSrc(S.trackerMap); // load the map on first open only
+    const resting = open && !mapAnyway ? restingText() : "";
+    $("resting").hidden = !resting;
+    $("resting-text").innerHTML = resting;
+    mapBox.hidden = !!resting;
+    if (open && !resting && !iframe.getAttribute("src")) setMapSrc(S.trackerMap); // load the map on first open only
     panel.classList.toggle("open", open);
     panel.inert = !open; // closed map: hidden from screen readers and can't be tabbed into
     trackBtn.setAttribute("aria-expanded", String(open));
     $("track-label").textContent = open ? "Hide live map" : "Track Santa live";
-    if (open) setTimeout(showWholeMap, 650); // after the expand animation
+    if (open && !resting) setTimeout(showWholeMap, 650); // after the expand animation
     else setShareOpen(false);
   }
   trackBtn.onclick = () => setTracker(!panel.classList.contains("open"));

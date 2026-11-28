@@ -105,6 +105,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 }
 
 $current = is_file($statusFile) ? json_decode((string) file_get_contents($statusFile), true) : null;
+// Amber/red messages only last for the day they were posted: next morning the site goes back to green
+$expired = is_array($current) && ($current['level'] ?? 'green') !== 'green'
+    && substr((string) ($current['updated'] ?? ''), 0, 10) !== date('Y-m-d');
+if ($expired) $current = ['level' => 'green', 'message' => 'No reported issues', 'updated' => $current['updated']];
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 ?><!doctype html>
 <html lang="en-GB">
@@ -134,6 +138,10 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   .g .dot { background: #2bb35a; } .a .dot { background: #f0a30a; } .r .dot { background: #d7263d; }
   .levels input:checked + label { border-color: var(--ink); background: var(--cream); }
   .levels input:focus-visible + label { outline: 3px solid #f2c14e; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .presets button { width: auto; margin: 0; padding: 10px 8px; font-size: .88rem; font-weight: 600; color: var(--ink); background: var(--cream);
+                    border: 2px solid #e6d9cc; border-radius: 12px; box-shadow: none; }
+  .presets button:active { border-color: var(--ink); }
   .count { text-align: right; font-size: .8rem; color: var(--muted); }
   .pin { display: flex; gap: 12px; }
   .pin-box { width: 58px !important; height: 64px; text-align: center; font-size: 1.8rem !important; font-weight: 700; padding: 0 !important; }
@@ -162,7 +170,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     <div class="small">Showing on the website now:</div>
     <?php if (is_array($current) && isset(SANTA_LEVELS[$current['level'] ?? ''])): ?>
       <div class="now <?= $h($current['level']) ?>"><span class="dot"></span>
-        <div><b><?= $h($current['message'] ?? '') ?></b><br><span class="small">since <?= $h(date('D j M, H:i', strtotime((string) ($current['updated'] ?? '')) ?: time())) ?></span></div></div>
+        <div><b><?= $h($current['message'] ?? '') ?></b><br><span class="small"><?= $expired ? "yesterday's message has expired" : 'since ' . $h(date('D j M, H:i', strtotime((string) ($current['updated'] ?? '')) ?: time())) ?></span></div></div>
     <?php else: ?>
       <div class="now green"><span class="dot"></span><b>No reported issues</b></div>
     <?php endif; ?>
@@ -175,6 +183,16 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
         <input type="radio" name="level" id="lv-<?= $k ?>" value="<?= $k ?>" <?= $level === $k ? 'checked' : '' ?>>
         <label for="lv-<?= $k ?>" class="<?= $k[0] ?>"><span class="dot"></span><?= $h(ucfirst($k)) ?><br><span class="small"><?= $h($label) ?></span></label>
       <?php endforeach; ?>
+    </div>
+
+    <label class="f">Quick messages <span class="small">(tap one, check it, then post)</span></label>
+    <div class="presets">
+      <button type="button" data-level="green" data-msg="Santa's on his way!">🟢 On his way</button>
+      <button type="button" data-level="green" data-msg="Back on track!">🟢 Back on track</button>
+      <button type="button" data-level="amber" data-msg="Running about 15 minutes late, sorry!">🟠 15 min late</button>
+      <button type="button" data-level="amber" data-msg="Running about 30 minutes late, sorry!">🟠 30 min late</button>
+      <button type="button" data-level="red" data-msg="Cancelled tonight due to the weather. Sorry!">🔴 Cancelled: weather</button>
+      <button type="button" data-level="red" data-msg="Cancelled tonight, sorry! More news on our Facebook page.">🔴 Cancelled</button>
     </div>
 
     <label class="f" for="message">Short message <span class="small">(optional for green)</span></label>
@@ -196,7 +214,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     <label class="remember"><input type="checkbox" id="remember"> Remember my name and PIN on this phone</label>
 
     <button type="submit">Post to the website</button>
-    <p class="small">Green with no message shows "No reported issues". Messages are checked for bad language before they go live. Tom gets a notification for every post.</p>
+    <p class="small">Green with no message shows "No reported issues". Amber and red messages clear themselves the next morning. Messages are checked for bad language before they go live. Tom gets a notification for every post.</p>
   </form>
   <p class="small" style="text-align:center"><a href="../">See the website</a></p>
 </main>
@@ -204,6 +222,11 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   const msg = document.getElementById("message"), left = document.getElementById("left");
   const count = () => (left.textContent = msg.maxLength - msg.value.length);
   msg.addEventListener("input", count); count();
+  // Quick messages fill in the colour and message (the leader still taps Post)
+  document.querySelectorAll(".presets button").forEach((b) => b.addEventListener("click", () => {
+    document.getElementById("lv-" + b.dataset.level).checked = true;
+    msg.value = b.dataset.msg; count(); msg.focus();
+  }));
   // PIN boxes: one number each, jump to the next box as you type, back on Backspace, paste fills them all
   const boxes = [...document.querySelectorAll(".pin-box")], pin = document.getElementById("pin");
   const fill = (digits, from = 0) => {
