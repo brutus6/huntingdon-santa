@@ -255,8 +255,20 @@
    "note": "Starts on South Park Drive. North Lodge Drive up to the roundabout and back; Varrier Jones Drive to just past the school."
   },
   "Oxmoor 1": {
-   "roads": [],
-   "note": "Roads to be confirmed. Please check back nearer the night."
+   "roads": [
+    "Sapley Road",
+    "Burnett Way",
+    "Robertson Way",
+    "Jeffrey Drive",
+    "Coneygear Road",
+    "Essex Road",
+    "Surrey Road",
+    "Norfolk Road",
+    "Kent Road",
+    "Nene Road",
+    "Sallowbush Road"
+   ],
+   "note": "Starts at Coneygear Park."
   },
   "Hartford": {
    "roads": [
@@ -277,8 +289,27 @@
    "note": "Starts and finishes at Hartford Village Hall. Not Barn Close or Elizabeth Drive: please wait at the corner of Eagle Way and Owl Way, or at the bottom of Owl Way."
   },
   "Oxmoor 2": {
-   "roads": [],
-   "note": "Roads to be confirmed. Please check back nearer the night."
+   "roads": [
+    "Trinity Place",
+    "Ingram Street",
+    "Temple Close",
+    "Euston Street",
+    "West Street",
+    "Cross Street",
+    "East Street",
+    "Claytons Way",
+    "Queens Drive",
+    "Coronation Avenue",
+    "Coldhams North",
+    "American Lane",
+    "Priory Road",
+    "Avenue Road",
+    "Cowper Road",
+    "California Road",
+    "Buttsgrove Way",
+    "Thames Road"
+   ],
+   "note": ""
   },
   "Hinchingbrooke": {
    "roads": [
