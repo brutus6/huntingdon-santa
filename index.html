@@ -25,7 +25,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202611280819">
+<link rel="stylesheet" href="style.css?v=202611280823">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -133,6 +133,10 @@
     <label for="area-pick" class="lbl or">Your area (or pick one)</label>
     <select id="area-pick"><option value="">Pick an area…</option></select>
     <div id="mine-result" class="mine-result" hidden></div>
+    <div id="alerts" class="alerts" hidden>
+      <button id="alerts-btn" class="btn green" type="button">🔔 Remind me on the night</button>
+      <p class="hint" id="alerts-note">One reminder on the day (about 3pm), plus any sleigh updates that night. Nothing else.</p>
+    </div>
     <p class="tiny">Streets and postcodes are looked up with postcodes.io and Photon (map data © OpenStreetMap contributors). "Use my location" is worked out on your phone and isn't sent anywhere.</p>
   </section>
 
@@ -212,8 +216,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the app">📲<span>Install</span></button>
 </nav>
 
-<script src="data.js?v=202611280819"></script>
-<script src="areas.js?v=202611280819"></script>
-<script src="app.js?v=202611280819"></script>
+<script src="data.js?v=202611280823"></script>
+<script src="areas.js?v=202611280823"></script>
+<script src="app.js?v=202611280823"></script>
 </body>
 </html>

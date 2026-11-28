@@ -76,6 +76,8 @@ window.SANTA = {
     "Huntingdon and Hartford": ["Oxmoor", "Hartford"]
   },
   routeMetres: 80,
+  // "Remind me on the night" alerts: public key of the NAS sender (private key stays on the NAS)
+  vapidPublicKey: "BARB7kqrkykfQcBVTNKPXIzrWzJHWkGv_VlUJXlT4WChStchsW0sTAj9JA10abUsQXJvtHJ1vzclF97w1gKkvjE",
   // Gallery "are you human" check (Cloudflare Turnstile site key; the secret is the GitHub secret TURNSTILE_SECRET).
   // Empty = the gallery shows "Sharing opens soon".
   turnstileSiteKey: "",

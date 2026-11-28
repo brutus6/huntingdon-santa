@@ -30,18 +30,19 @@ jobs:
           bash update/test/run-gallery-test.sh
 
       # update/config.php holds the leaders' PIN (scrambled) and the Home Assistant webhook. It is made here
-      # from the repository secrets UPDATE_PIN, HA_WEBHOOK_URL and TURNSTILE_SECRET and is never stored in the repository.
+      # from the repository secrets UPDATE_PIN, HA_WEBHOOK_URL, TURNSTILE_SECRET and SITE_TOKEN and is never stored in the repository.
       - name: Write the status form settings from secrets
         env:
           UPDATE_PIN: ${{ secrets.UPDATE_PIN }}
           HA_WEBHOOK_URL: ${{ secrets.HA_WEBHOOK_URL }}
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+          SITE_TOKEN: ${{ secrets.SITE_TOKEN }}
         run: |
           if [ -z "$UPDATE_PIN" ]; then
             echo "::warning::UPDATE_PIN secret not set, so /update/ will say it isn't set up yet"
             exit 0
           fi
-          php -r '$c = ["pin_hash" => password_hash(trim((string) getenv("UPDATE_PIN")), PASSWORD_DEFAULT), "ha_webhook" => trim((string) getenv("HA_WEBHOOK_URL")), "turnstile_secret" => trim((string) getenv("TURNSTILE_SECRET"))];
+          php -r '$c = ["pin_hash" => password_hash(trim((string) getenv("UPDATE_PIN")), PASSWORD_DEFAULT), "ha_webhook" => trim((string) getenv("HA_WEBHOOK_URL")), "turnstile_secret" => trim((string) getenv("TURNSTILE_SECRET")), "push_token" => trim((string) getenv("SITE_TOKEN"))];
                   file_put_contents("update/config.php", "<?php\n// Made by the GitHub deploy from repository secrets. Do not edit.\nreturn " . var_export($c, true) . ";\n");'
           php -l update/config.php
 

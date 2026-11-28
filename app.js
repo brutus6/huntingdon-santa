@@ -372,6 +372,7 @@
 
   function renderMine() {
     const box = $("mine-result"), a = pick.value;
+    renderAlerts();
     if (!a) { box.hidden = true; return; }
     const t = todayIso();
     const visits = rounds.filter((r) => baseArea(r.area) === a);
@@ -383,6 +384,54 @@
         ${n >= 0 ? `<button class="btn ghost cal-btn" data-date="${r.date}">📅 Add to my calendar</button>` : ""}`;
     }).join('<hr style="border:0;border-top:1px solid #eadfd4;margin:12px 0">');
   }
+
+  // ---- "Remind me on the night" alerts (sent by the NAS; see /api/push.php) ----
+  const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!S.vapidPublicKey;
+  const isIOSDevice = /iphone|ipad|ipod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const alertArea = () => { try { return localStorage.getItem("santa-alerts") || ""; } catch (_) { return ""; } };
+  function renderAlerts() {
+    const a = pick.value, wrap = $("alerts"), btn = $("alerts-btn");
+    const iosNeedsInstall = isIOSDevice && !isStandalone();
+    wrap.hidden = !a || (!canPush && !iosNeedsInstall);
+    if (wrap.hidden) return;
+    const on = alertArea();
+    btn.textContent = on === a ? `🔕 Turn off reminders for ${a}` : on ? `🔔 Switch my reminders to ${a}` : "🔔 Remind me on the night";
+    btn.className = "btn " + (on === a ? "ghost" : "green");
+  }
+  const b64 = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
+  async function setAlerts() {
+    const a = pick.value, note = $("alerts-note");
+    if (isIOSDevice && !isStandalone()) { // iPhones only allow alerts from apps on the Home Screen
+      note.innerHTML = "On iPhone, reminders work once Santa Tracker is on your Home Screen: tap <b>📲 Install</b> at the bottom, open it from your Home Screen, then turn reminders on there.";
+      return;
+    }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if (alertArea() === a) { // turn off
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) { await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "unsubscribe", endpoint: sub.endpoint }) }); await sub.unsubscribe(); }
+        localStorage.removeItem("santa-alerts"); track("alerts_off");
+        pageToast("Reminders turned off"); renderAlerts(); return;
+      }
+      if ((await Notification.requestPermission()) !== "granted") {
+        note.textContent = "Notifications are switched off for this site. Turn them on in your browser or phone settings, then try again.";
+        return;
+      }
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(S.vapidPublicKey) }));
+      const res = await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "subscribe", subscription: JSON.stringify(sub), area: a }) });
+      const j = await res.json().catch(() => ({}));
+      if (!j.ok) throw new Error(j.message || "failed");
+      localStorage.setItem("santa-alerts", a); track("alerts_on");
+      const nights = rounds.filter((r) => baseArea(r.area) === a).map((r) => longDate(r.date)).join(" and ");
+      pageToast(`🔔 Done! We'll remind you on ${nights}.`);
+      note.textContent = `Reminders on for ${a}. One on the day (about 3pm), plus any sleigh updates that night.`;
+      renderAlerts();
+    } catch (err) {
+      note.textContent = "Sorry, reminders couldn't be turned on" + (err && err.message && err.message !== "failed" ? ` (${err.message})` : "") + ". Please try again later.";
+    }
+  }
+  $("alerts-btn").onclick = setAlerts;
 
   // ---- calendar (.ics, all-day event) ----
   function addToCalendar(iso) {
