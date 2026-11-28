@@ -877,6 +877,21 @@
   kindSheet.addEventListener("click", (e) => { if (e.target === kindSheet || e.target.closest(".sheet-close")) kindSheet.hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") kindSheet.hidden = true; });
 
+  // ---- "10 Top Tips When Seeing Santa" card + pop-up (text in data.js) ----
+  const tipsSheet = $("tips-sheet"), tips = [].concat(S.topTips || []).filter((t) => t && t.title);
+  $("tips").hidden = !tips.length;
+  if (S.topTipsTitle) { $("tips-heading").textContent = `💡 ${S.topTipsTitle}`; $("tips-title").textContent = `💡 ${S.topTipsTitle}`; }
+  $("tips-list").innerHTML = tips.map((t) => {
+    const title = t.link ? `<a href="${esc(t.link)}" class="tip-link">${esc(t.title)}</a>` : esc(t.title);
+    return `<li><b>${title}</b>${t.text ? ` <span>${esc(t.text)}</span>` : ""}</li>`;
+  }).join("");
+  $("tips-more").onclick = () => { track("tips_open"); tipsSheet.hidden = false; tipsSheet.querySelector(".sheet-card").scrollTop = 0; };
+  $("tips-share").onclick = shareApp;
+  tipsSheet.addEventListener("click", (e) => {
+    if (e.target === tipsSheet || e.target.closest(".sheet-close") || e.target.closest(".tip-link")) tipsSheet.hidden = true; // a tip's link closes it
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") tipsSheet.hidden = true; });
+
   document.addEventListener("click", (e) => { const a = e.target.closest("[data-ev]"); if (a) track(a.dataset.ev); });
   track("view_home");
 

@@ -10,7 +10,7 @@ header('Cache-Control: no-store');
 const SANTA_EVENTS = [
     'view_home', 'view_game', 'view_privacy', 'view_gallery', 'view_404',
     'map_open', 'map_resting', 'finder_search', 'finder_location', 'area_pick', 'calendar_add',
-    'install', 'share', 'kind_more', 'whatsapp', 'facebook', 'game_link', 'view_gallery_link',
+    'install', 'share', 'kind_more', 'tips_open', 'whatsapp', 'facebook', 'game_link', 'view_gallery_link',
     'donate_bank', 'donate_paypal', 'donate_gofundme',
     'game_start', 'game_end', 'gallery_upload', 'alerts_on', 'alerts_off', 'roads_view',
 ];

@@ -328,3 +328,14 @@ svg.fa { width: 20px; height: 20px; display: block; }
 @media (max-width: 380px) { .roads-list { columns: 1; } }
 .roads-list li { margin: 0 0 4px; break-inside: avoid; }
 .roads-link { background: none; border: 0; padding: 2px 0 0; font: inherit; font-size: .78rem; font-weight: 600; color: var(--green); text-decoration: underline; cursor: pointer; display: block; }
+
+/* ===== 10 top tips card + pop-up ===== */
+.tips-card { border-left: 6px solid var(--gold); }
+.tips-card p { margin: 0; }
+.tips-list { list-style: none; counter-reset: tip; padding: 0; margin: 4px 0 14px; }
+.tips-list li { counter-increment: tip; position: relative; padding: 2px 0 12px 46px; margin: 0 0 10px; border-bottom: 1px solid #f0e6dc; min-height: 34px; }
+.tips-list li:last-child { border-bottom: 0; }
+.tips-list li::before { content: counter(tip); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--red); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.tips-list b { display: block; color: var(--red-dark); }
+.tips-list a { color: var(--red-dark); }

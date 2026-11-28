@@ -123,4 +123,19 @@ window.SANTA = {
     "- **Zero-Tolerance Policy:** Anyone being abusive or trolling our team online or on the road will be blocked immediately.",
     "Tell your neighbours, share this post, and let's make this our best year yet!"
   ],
+
+  // "10 Top Tips When Seeing Santa" card + pop-up. "link" (optional) turns the tip's title into a link.
+  topTipsTitle: "10 Top Tips When Seeing Santa",
+  topTips: [
+    { title: "Tell your neighbours", text: "Help spread the word, as not everyone follows us online." },
+    { title: "Don't stay inside", text: "Track us online and come outside to find Santa; it's more fun!" },
+    { title: "Don't wait until the end of the round", text: "Come to an earlier road; we face more challenges at the end of our rounds." },
+    { title: "Manage expectations", text: "There are many factors at play that mean sometimes plans change; say, \"we might see Santa\", or \"let's try and find him\"." },
+    { title: "Wrap up warm", text: "You could be waiting outside for a while." },
+    { title: "Keep an eye on children", text: "Kids can understandably get over-excited, but getting too close to the moving sleigh can be dangerous." },
+    { title: "Donate online", text: "If you don't have cash on you, consider donating online instead.", link: "#donate" },
+    { title: "Be kind to our volunteers", text: "You might have been waiting outside for 15 minutes, but they have likely been out for hours." },
+    { title: "Share your photos with us", text: "We love seeing the kids enjoy themselves.", link: "/gallery/" },
+    { title: "Have fun!", text: "" }
+  ],
 };

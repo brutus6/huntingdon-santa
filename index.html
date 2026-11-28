@@ -25,7 +25,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202611281352">
+<link rel="stylesheet" href="style.css?v=202611281359">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -146,6 +146,12 @@
     <button id="kind-more" class="btn ghost" type="button" hidden>Read more</button>
   </section>
 
+  <section id="tips" class="card tips-card">
+    <h2 id="tips-heading">💡 10 Top Tips When Seeing Santa</h2>
+    <p>Come outside, wrap up warm, and a few more ways to give your family the best chance of seeing Santa.</p>
+    <button id="tips-more" class="btn ghost" type="button">See the 10 tips</button>
+  </section>
+
   <section id="game" class="card game-card">
     <h2>🎮 Can you spot Santa?</h2>
     <p>Santa's popping up all over Huntingdon! How many times can you spot him in 45 seconds?</p>
@@ -186,6 +192,17 @@
 </main>
 
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
+
+<!-- 10 top tips, opened from the tips card (text in data.js) -->
+<div id="tips-sheet" class="sheet" hidden>
+  <div class="sheet-card disclaimer" role="dialog" aria-modal="true" aria-labelledby="tips-title">
+    <button class="sheet-close" type="button" aria-label="Close">✕</button>
+    <h3 id="tips-title">💡 10 Top Tips When Seeing Santa</h3>
+    <ol id="tips-list" class="tips-list"></ol>
+    <button id="tips-share" class="btn green" type="button">📤 Share with your neighbours</button>
+    <button class="btn ghost sheet-close" type="button">Close</button>
+  </div>
+</div>
 
 <!-- Full disclaimer, opened by "Read more" in the kindness box -->
 <div id="disclaimer-sheet" class="sheet" hidden>
@@ -230,8 +247,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the web app">📲<span>Install Web App</span></button>
 </nav>
 
-<script src="data.js?v=202611281352"></script>
-<script src="areas.js?v=202611281352"></script>
-<script src="app.js?v=202611281352"></script>
+<script src="data.js?v=202611281359"></script>
+<script src="areas.js?v=202611281359"></script>
+<script src="app.js?v=202611281359"></script>
 </body>
 </html>
