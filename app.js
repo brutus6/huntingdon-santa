@@ -32,7 +32,7 @@
   const clock = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
 
   const rounds = S.rounds.slice().sort((a, b) => a.date.localeCompare(b.date));
-  // Planned roads per round (rough plan, edited in Admin → Route planner). Loaded below; empty until then.
+  // Planned roads per round (rough plan, saved in Admin → Route planner). Loaded below; empty until then.
   let ROUTES = {};
   const roadsFor = (area) => (ROUTES[area] && ROUTES[area].roads) || [];
   // "Barn Cl" / "barn close" / "Barn Close," all match
@@ -435,7 +435,7 @@
   roadsSheet.addEventListener("click", (e) => { if (e.target === roadsSheet || e.target.closest(".sheet-close")) roadsSheet.hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") roadsSheet.hidden = true; });
   const loadRoutes = (u) => { try { return fetch(`${u}?_=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null); } catch (_) { return Promise.resolve(null); } };
-  loadRoutes("/routes.json").then((j) => j || loadRoutes("/routes-seed.json")).then((j) => {
+  loadRoutes("/routes.json").then((j) => { // only SAVED plans (routes-seed.json drafts are for the admin page)
     ROUTES = (j && j.rounds) || {};
     renderAll();
   });
