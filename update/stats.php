@@ -7,7 +7,7 @@ header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 $cfg = is_file(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : null;
 santa_session();
-if (!santa_google_on($cfg) && isset($_POST['pin']) && is_array($cfg) && password_verify((string) $_POST['pin'], (string) ($cfg['pin_hash'] ?? ''))) { $_SESSION['santa_ok'] = time(); $_SESSION['csrf'] = bin2hex(random_bytes(16)); }
+if (!santa_accounts_exist() && isset($_POST['pin']) && is_array($cfg) && password_verify((string) $_POST['pin'], (string) ($cfg['pin_hash'] ?? ''))) { $_SESSION['santa_ok'] = time(); $_SESSION['santa_pin'] = 1; $_SESSION['csrf'] = bin2hex(random_bytes(16)); }
 $ok = santa_is_admin($cfg);
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 
@@ -44,7 +44,7 @@ foreach ($days as $d => $ev) foreach ($ev as $k => $n) $totals[$k] = ($totals[$k
   .small { color: #7a6a62; font-size: .85rem; }
 </style></head><body><main>
 <h1>📊 Visitor counts</h1>
-<?php if (!$ok && santa_google_on($cfg)): ?>
+<?php if (!$ok && santa_accounts_exist()): ?>
   <p class="card">Please <a href="/admin/">sign in to the admin area</a> first.</p>
 <?php elseif (!$ok): ?>
   <form class="card" method="post"><label>Leaders' PIN <input type="password" name="pin" inputmode="numeric" autofocus></label> <button>Show</button></form>

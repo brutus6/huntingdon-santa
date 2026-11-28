@@ -238,42 +238,90 @@ function santa_round_names(string $dataJs): array
     return array_keys($names);
 }
 
-// ---------------- Admin sign-in ----------------
+// ---------------- Admin accounts ----------------
+// Admins sign in with email + password (accounts in update/data/admins.json, passwords hashed).
+// Until the first account exists, the leaders' PIN opens the admin area once so the owner can create it.
 
 function santa_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) return;
     session_start(['cookie_httponly' => true, 'cookie_secure' => (($_SERVER['HTTPS'] ?? 'off') !== 'off'), 'cookie_samesite' => 'Lax', 'cookie_path' => '/']);
 }
-
-/** Admin pages: once Google sign-in is set up (google_client_id + admin_emails in config), only approved
- *  Google accounts get in; until then the leaders' PIN works. Sessions last 8 hours. */
-function santa_google_on(?array $cfg): bool
+function santa_admins_file(): string { return __DIR__ . '/data/admins.json'; }
+function santa_admins(): array
 {
-    return is_array($cfg) && !empty($cfg['google_client_id']) && !empty($cfg['admin_emails']);
+    return json_decode((string) @file_get_contents(santa_admins_file()), true)['users'] ?? [];
 }
-function santa_is_admin(?array $cfg): bool
+/** Change the accounts under a lock. $fn gets the users array by reference. */
+function santa_admins_update(callable $fn): mixed
+{
+    santa_private_dir(__DIR__ . '/data');
+    return santa_json_update(santa_admins_file(), function (array &$d) use ($fn) {
+        $d['users'] ??= [];
+        return $fn($d['users']);
+    });
+}
+function santa_accounts_exist(): bool { return count(santa_admins()) > 0; }
+/** The signed-in admin's account (with 'email'), or null. Sessions last 8 hours. */
+function santa_current_admin(): ?array
 {
     santa_session();
-    if (empty($_SESSION['santa_ok']) || $_SESSION['santa_ok'] < time() - 8 * 3600) return false;
-    return !santa_google_on($cfg) || !empty($_SESSION['santa_admin']);
+    $email = (string) ($_SESSION['santa_user'] ?? '');
+    if ($email === '' || ($_SESSION['santa_ok'] ?? 0) < time() - 8 * 3600) return null;
+    $u = santa_admins()[$email] ?? null;
+    return $u ? $u + ['email' => $email] : null;
 }
-/** Check a Google sign-in token with Google, and that the account is on the approved list. Returns the email or ''. */
-function santa_google_email(array $cfg, string $credential): string
+/** Allowed into admin pages: a signed-in admin who has set their own password, or (before any account
+ *  exists) someone who entered the leaders' PIN. */
+function santa_is_admin(?array $cfg = null): bool
 {
-    if ($credential === '' || strlen($credential) > 4096) return '';
-    $ch = curl_init('https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($credential));
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10]);
-    $t = json_decode((string) curl_exec($ch), true);
-    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    if ($code !== 200 || !is_array($t)) return '';
-    $email = strtolower((string) ($t['email'] ?? ''));
-    $approved = array_map(fn($e) => strtolower(trim($e)), (array) $cfg['admin_emails']);
-    $ok = ($t['aud'] ?? '') === $cfg['google_client_id']
-        && in_array($t['iss'] ?? '', ['accounts.google.com', 'https://accounts.google.com'], true)
-        && (($t['email_verified'] ?? '') === 'true' || ($t['email_verified'] ?? false) === true)
-        && (int) ($t['exp'] ?? 0) > time()
-        && in_array($email, $approved, true);
-    return $ok ? $email : '';
+    santa_session();
+    if (santa_accounts_exist()) { $u = santa_current_admin(); return $u !== null && empty($u['must_change']); }
+    return !empty($_SESSION['santa_ok']) && $_SESSION['santa_ok'] > time() - 8 * 3600 && !empty($_SESSION['santa_pin']);
+}
+function santa_sign_in_as(string $email): void
+{
+    santa_session();
+    session_regenerate_id(true);
+    $_SESSION = ['santa_user' => $email, 'santa_ok' => time(), 'csrf' => bin2hex(random_bytes(16))];
+}
+function santa_csrf_ok(): bool
+{
+    santa_session();
+    return !empty($_SESSION['csrf']) && hash_equals((string) $_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''));
+}
+/** A friendly temporary password, e.g. "Tinsel-Sleigh-58". */
+function santa_temp_password(): string
+{
+    $w = ['Tinsel', 'Sleigh', 'Reindeer', 'Snowy', 'Holly', 'Jingle', 'Frosty', 'Cracker', 'Mistletoe', 'Bauble', 'Gingerbread',
+          'Sparkle', 'Carol', 'Stocking', 'Chimney', 'Elf', 'Robin', 'Candle', 'Twinkle', 'Pudding', 'Snowflake', 'Lantern'];
+    return $w[random_int(0, count($w) - 1)] . '-' . $w[random_int(0, count($w) - 1)] . '-' . random_int(10, 99);
+}
+/** Problems with a new password, or ''. */
+function santa_password_problem(string $pw, string $email): string
+{
+    if (strlen($pw) < 10) return 'Please use at least 10 characters.';
+    if (stripos($pw, explode('@', $email)[0]) !== false) return "Please don't use your email name in your password.";
+    if (in_array(strtolower($pw), ['password123', '1234567890', 'qwertyuiop', 'huntingdon', 'santaclaus1', 'christmas1'], true)) return 'That password is too easy to guess.';
+    return '';
+}
+/** Check email + password. Wrong passwords lock that account for 15 minutes after 5 tries. Returns '' or a message. */
+function santa_check_login(string $email, string $pw): string
+{
+    $email = strtolower(trim($email));
+    $now = time();
+    return (string) santa_admins_update(function (array &$users) use ($email, $pw, $now) {
+        if (!isset($users[$email])) { password_verify($pw, '$2y$10$abcdefghijklmnopqrstuuJZr3b0e7l5qEp3sLzVQ0r1cQdF2W5lG'); return 'Wrong email or password.'; }
+        $u = &$users[$email];
+        if (($u['locked_until'] ?? 0) > $now) return 'Too many wrong passwords. Please wait 15 minutes, or ask Tom to reset it.';
+        if (!password_verify($pw, (string) $u['hash'])) {
+            $u['fails'] = ($u['fails'] ?? 0) + 1;
+            if ($u['fails'] >= 5) { $u['locked_until'] = $now + 900; $u['fails'] = 0; }
+            return 'Wrong email or password.';
+        }
+        $u['fails'] = 0; unset($u['locked_until']);
+        $u['last_login'] = date('c');
+        if (password_needs_rehash((string) $u['hash'], PASSWORD_DEFAULT)) $u['hash'] = password_hash($pw, PASSWORD_DEFAULT);
+        return '';
+    });
 }

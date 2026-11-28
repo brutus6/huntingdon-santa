@@ -12,9 +12,9 @@ header('X-Frame-Options: DENY');
 $cfg = is_file(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : null;
 santa_session();
 $loginError = '';
-if (isset($_POST['pin']) && !santa_google_on($cfg)) {
+if (isset($_POST['pin']) && !santa_accounts_exist()) {
     if (is_array($cfg) && password_verify((string) $_POST['pin'], (string) ($cfg['pin_hash'] ?? ''))) {
-        $_SESSION['santa_ok'] = time();
+        $_SESSION['santa_ok'] = time(); $_SESSION['santa_pin'] = 1;
         $_SESSION['csrf'] = bin2hex(random_bytes(16));
     } else {
         $loginError = 'Wrong PIN.';
@@ -109,7 +109,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   details { margin-top: 6px; }
 </style></head><body><main>
 <h1>📸 Gallery approvals</h1>
-<?php if (!$ok && santa_google_on($cfg)): ?>
+<?php if (!$ok && santa_accounts_exist()): ?>
   <p class="card">Please <a href="/admin/">sign in to the admin area</a> first.</p>
 <?php elseif (!$ok): ?>
   <form class="card" method="post"><label>Leaders' PIN <input type="password" name="pin" inputmode="numeric" autofocus></label> <button class="yes" style="flex:none">Open</button>
