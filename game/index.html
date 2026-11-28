@@ -34,9 +34,9 @@
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
   .board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .spot { position: absolute; transform: translate(-50%, -50%); width: 68px; text-align: center; pointer-events: none; }
+  .spot { position: absolute; transform: translate(-50%, -50%); width: 56px; text-align: center; pointer-events: none; }
   .spot .house { display: block; font-size: 26px; line-height: 1; filter: drop-shadow(0 0 6px rgba(255, 214, 120, .6)); }
-  .spot .label { display: block; color: #fff; font-size: .62rem; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 3px #000; margin-top: 2px; }
+  .spot .label { display: block; color: #fff; font-size: .58rem; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 3px #000; margin-top: 2px; hyphens: manual; }
   .town { position: absolute; transform: translate(-50%, -50%); color: rgba(255,255,255,.35); font-weight: 800; font-size: .8rem; letter-spacing: .12em; pointer-events: none; }
 
   /* Things that pop up above a house */
@@ -187,21 +187,21 @@
 
   // The round areas, placed roughly where they are (left/top as % of the board)
   const AREAS = [
-    { name: "Sawtry", x: 22, y: 8 },
-    { name: "Alconbury Weald", x: 42, y: 19 },
-    { name: "Wyton on the Hill", x: 84, y: 14 },
-    { name: "Stukeley Meadows", x: 44, y: 36 },
-    { name: "Oxmoor", x: 66, y: 34 },
-    { name: "Houghton & Wyton", x: 89, y: 37 },
-    { name: "Hinchingbrooke", x: 31, y: 48 },
-    { name: "Hartford", x: 79, y: 48 },
-    { name: "Brampton", x: 22, y: 59 },
-    { name: "Kimbolton & Tilbrook", x: 11, y: 70 },
-    { name: "Godmanchester", x: 55, y: 60 },
-    { name: "Hemingfords", x: 84, y: 60 },
-    { name: "Buckden", x: 34, y: 75 },
-    { name: "Papworth", x: 62, y: 86 },
-    { name: "Elsworth", x: 87, y: 84 },
+    { name: "Sawtry", x: 20, y: 8 },
+    { name: "Alconbury Weald", x: 40, y: 22 },
+    { name: "Wyton on the Hill", x: 84, y: 27 },
+    { name: "Stukeley Meadows", x: 43, y: 45 },
+    { name: "Oxmoor", x: 63, y: 42 },
+    { name: "Houghton & Wyton", x: 89, y: 59 },
+    { name: "Hinchingbrooke", x: 24, y: 48 },
+    { name: "Hartford", x: 82, y: 45 },
+    { name: "Brampton", x: 13, y: 60 },
+    { name: "Kimbolton & Tilbrook", x: 10, y: 74 },
+    { name: "Godmanchester", x: 55, y: 62 },
+    { name: "Hemingfords", x: 76, y: 73 },
+    { name: "Buckden", x: 32, y: 76 },
+    { name: "Papworth", x: 60, y: 88 },
+    { name: "Elsworth", x: 86, y: 86 },
   ];
   const TYPES = {
     santa: { html: '<img src="/icons/santa-192.png" alt="">', label: "Santa!" },
@@ -215,7 +215,8 @@
     const el = document.createElement("div");
     el.className = "spot" + (a.y < 22 ? " below" : "");
     el.style.left = a.x + "%"; el.style.top = a.y + "%";
-    el.innerHTML = `<span class="house">🏠</span><span class="label">${a.name}</span>`;
+    const label = a.name.replace("Hinchingbrooke", "Hinching\u00ADbrooke").replace("Godmanchester", "Godman\u00ADchester").replace("Hemingfords", "Heming\u00ADfords");
+    el.innerHTML = `<span class="house">🏠</span><span class="label">${label}</span>`;
     board.appendChild(el);
     a.el = el; a.busy = false;
   });
