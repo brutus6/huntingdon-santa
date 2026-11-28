@@ -61,8 +61,8 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 .rounds li.today .a::after { content: "TONIGHT"; margin-left: 8px; font-size: .7rem; color: #fff; background: var(--red); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
 .rounds li.mine .a { color: var(--green); }
 /* The round they've turned "Remind me on the night" on for */
-.rounds li.alerts { background: #e3f6e9; border-radius: 12px; border-bottom-color: transparent; }
-.rounds li.alerts .a > small.when::after { content: " · 🔔 reminders on"; color: var(--green); font-weight: 700; }
+.rounds li.reminded { background: #e3f6e9; border-radius: 12px; border-bottom-color: transparent; }
+.rounds li.reminded .a > small.when::after { content: " · 🔔 reminders on"; color: var(--green); font-weight: 700; }
 .cal { flex: none; background: none; border: 0; font-size: 1.2rem; cursor: pointer; padding: 6px; }
 .donate a { display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; background: var(--cream); border-radius: 14px; padding: 14px; margin-top: 10px; border: 2px solid transparent; }
 .donate a:hover { border-color: var(--gold); }
@@ -304,6 +304,9 @@ svg.fa { width: 20px; height: 20px; display: block; }
 .memories-card { border-left: 6px solid #3b82c4; }
 .memories-card p { margin: 0; }
 .alerts { margin-top: 12px; }
+/* "Add to calendar" + "Planned roads" under a finder result or a picked area */
+.round-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.round-btns .btn { flex: 1 1 150px; width: auto; margin: 0; padding: 11px 14px; font-size: .92rem; }
 .alerts .btn { margin-top: 0; }
 .alerts .hint { margin: 6px 0 0; }
 .admin-link { display: inline-block; margin-top: 4px; padding: 4px 12px; border-radius: 999px; border: 1px solid #e6d9cc; color: var(--muted) !important; text-decoration: none; font-size: .78rem; }

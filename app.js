@@ -135,7 +135,7 @@
     document.querySelectorAll(".yr").forEach((e) => (e.textContent = t > rounds[rounds.length - 1].date ? `${S.year} (all done, thank you!)` : S.year));
     $("round-list").innerHTML = rounds.map((r) => {
       const d = toDate(r.date);
-      const cls = [isDone(r) ? "past" : "", r.date === t && !isDone(r) ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : "", alerted && baseArea(r.area) === alerted ? "alerts" : ""].join(" ");
+      const cls = [isDone(r) ? "past" : "", r.date === t && !isDone(r) ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : "", alerted && baseArea(r.area) === alerted ? "reminded" : ""].join(" ");
       return `<li class="${cls}">
         <span class="d"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></span>
         <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}${!r.special && !isDone(r) ? `<button type="button" class="roads-link" data-roads="${r.area}">🗺️ Roads (rough plan)</button>` : ""}</span>
@@ -250,10 +250,19 @@
     return c.sort((a, b) => a.d - b.d)[0];
   }
 
+  // "📅 Add to calendar" and "🗺️ Planned roads" for rounds still to come (named when there's more than one, e.g. Oxmoor 1 and 2)
+  function roundButtons(rs) {
+    rs = rs.filter((r) => !r.special && !isDone(r));
+    const named = rs.length > 1;
+    return rs.map((r) => `<div class="round-btns">
+      <button type="button" class="btn ghost cal-btn" data-date="${r.date}">📅 ${named ? `Add ${esc(r.area)} to calendar` : "Add to my calendar"}</button>
+      <button type="button" class="btn ghost" data-roads="${esc(r.area)}">🗺️ ${named ? `${esc(r.area)} roads` : "Planned roads"}</button></div>`).join("");
+  }
   function showFind(html, isErr) {
     const r = $("find-result");
     r.className = "find-result" + (isErr ? " err" : "");
     r.innerHTML = html; r.hidden = false;
+    renderMine(); // its calendar/roads buttons move up into this result
   }
   // Wording is about proximity only ("the nearest round is…"), never "your street is on…", as routes can change.
   const away = (m) => (m <= 50 ? "within 50 m" : m < 950 ? `about ${Math.round(m / 10) * 10} m away` : `about ${(m / 1000).toFixed(1)} km away`);
@@ -275,7 +284,7 @@
     if (planned.length) { // on a round's rough plan: say so (gently), instead of the distance
       pick.value = baseArea(planned[0].area);
       html = `🗺️ <strong>${esc(street)}</strong> is on our rough plan for <strong>${esc(planned.map((r) => r.area).join(" and "))}</strong>: ${datesHtml(planned)}.`
-        + `<p class="also">Plans can change on the night, so please follow the live tracker. ${planned.map((r) => `<button type="button" class="roads-link" style="display:inline" data-roads="${esc(r.area)}">See the ${esc(r.area)} plan</button>`).join(" ")}</p>`;
+        + `<p class="also">Plans can change on the night, so please follow the live tracker.</p>` + roundButtons(planned);
       localStorage.setItem("santa-area", pick.value);
       renderAll();
       showFind(html);
@@ -296,12 +305,13 @@
         if (others.length) html += `<p class="also">Santa's other ${esc(baseArea(m.name))} round, on ${others.map((r) => longDate(r.date)).join(" and ")}, isn't on our map yet, so listen out then too.</p>`;
       }
       if (m.how !== "fixed") html += secondNearest(pt, baseArea(m.name), m.m || 0);
+      html += roundButtons(m.rounds);
     } else {
       const best = closestRound(pt);
       pick.value = baseArea(best.name);
       html = (m ? `Santa isn't visiting ${esc(m.outline)} this year. ` : "")
         + `🎅 The nearest round to ${who} is <strong>${esc(best.name)}</strong>, ${away(best.d * 1000)}: ${datesHtml(roundsFor(best.name))}.`
-        + secondNearest(pt, baseArea(best.name), best.d * 1000);
+        + secondNearest(pt, baseArea(best.name), best.d * 1000) + roundButtons(roundsFor(best.name));
     }
     html += `<p class="also">Routes can change on the night, so follow Santa on the live tracker.<br>Not right? Pick your area below.</p>`;
     localStorage.setItem("santa-area", pick.value);
@@ -417,12 +427,13 @@
     if (!a) { box.hidden = true; return; }
     const t = todayIso();
     const visits = rounds.filter((r) => baseArea(r.area) === a);
+    const btns = $("find-result").hidden; // a finder result above already has the buttons
     box.hidden = false;
     box.innerHTML = visits.map((r) => {
       const n = sleepsUntil(r.date);
       const when = isDone(r) ? "already been, thank you!" : r.date === t ? "<strong>Tonight!</strong>" : `in ${plural(n, "sleep")}`;
       return `<p style="margin:0 0 8px"><strong>${longDate(r.date)}</strong>, from ${clock(startOf(r))}<br>${r.area}: ${when}${r.long ? ' <span class="badge">Long round</span>' : ""}</p>
-        ${!isDone(r) ? `<button class="btn ghost cal-btn" data-date="${r.date}">📅 Add to my calendar</button>` : ""}`;
+        ${btns ? roundButtons([r]) : ""}`;
     }).join('<hr style="border:0;border-top:1px solid #eadfd4;margin:12px 0">');
   }
 
