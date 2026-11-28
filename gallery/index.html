@@ -18,7 +18,7 @@
 <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=202611280934">
+<link rel="stylesheet" href="/style.css?v=202611280938">
 <style>
   .intro { text-align: center; border-top: 6px solid var(--gold); }
   .intro h1 { margin: 2px 0 6px; }
@@ -148,7 +148,7 @@
 </nav>
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
 
-<script src="/data.js?v=202611280934"></script>
+<script src="/data.js?v=202611280938"></script>
 <script>
 (function () {
   "use strict";
@@ -176,7 +176,7 @@
     $("empty").hidden = list.length > 0;
   }
   fetch("/gallery/media/items.json?_=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
-    .then((j) => { items = Array.isArray(j) ? j : []; draw(); });
+    .then((j) => { items = (Array.isArray(j) ? j : []).filter((it) => !it.hidden); draw(); });
   $("show").onchange = draw;
 
   // full-size view
@@ -197,7 +197,7 @@
     const why = prompt("What's wrong with it? (optional)") ;
     if (why === null) return;
     fetch("/gallery/report.php", { method: "POST", body: new URLSearchParams({ id: current.id, why }) })
-      .then((r) => toast(r.ok ? "Thank you, we'll take a look straight away." : "Sorry, that didn't send. Please email us instead."))
+      .then((r) => { if (r.ok) { items = items.filter((x) => x !== current); draw(); } toast(r.ok ? "Thank you. We've hidden it while our volunteers take a look." : "Sorry, that didn't send. Please email us instead."); })
       .catch(() => toast("Sorry, that didn't send. Please email us instead."));
     closeView();
   };

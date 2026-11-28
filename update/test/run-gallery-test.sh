@@ -25,5 +25,11 @@ curl -s -c /tmp/ck -b /tmp/ck -d pin=999 $U/update/gallery.php > /tmp/mod.html
 csrf=$(grep -o 'name="csrf" value="[0-9a-f]*"' /tmp/mod.html | head -1 | grep -o '[0-9a-f]\{32\}'); id=$(basename "$photo" .jpg)
 curl -s -c /tmp/ck -b /tmp/ck -d "action=approve&id=$id&csrf=$csrf" $U/update/gallery.php | grep -q "Approved" && ok "approve works" || bad "approve failed"
 grep -q "$id" gallery/media/items.json 2>/dev/null && [ -f "gallery/media/$id.jpg" ] && ok "approved photo is on the gallery" || bad "approved photo missing"
+curl -s -d "id=$id&why=test report" $U/gallery/report.php | grep -q '"ok":true' && ok "report accepted" || bad "report refused"
+hid() { php -r '$i=json_decode(file_get_contents("gallery/media/items.json"),true); foreach($i as $x) if($x["id"]===$argv[1]) echo empty($x["hidden"])?"shown":"hidden";' "$id"; }
+[ "$(hid)" = hidden ] && ok "reported item hidden from the public" || bad "reported item not hidden"
+curl -s -c /tmp/ck -b /tmp/ck $U/update/gallery.php > /tmp/mod2.html; grep -q "Reported (1)" /tmp/mod2.html && grep -q "test report" /tmp/mod2.html && ok "report shown for review" || bad "report not shown"
+curl -s -c /tmp/ck -b /tmp/ck -d "action=keep&id=$id&csrf=$csrf" $U/update/gallery.php | grep -q "Kept" && [ "$(hid)" = shown ] && ok "Keep puts it back on show" || bad "Keep failed"
+curl -s -d "id=20990101-000000-deadbeef" $U/gallery/report.php | grep -q '"ok":false' && ok "reports for unknown items refused" || bad "unknown item report accepted"
 curl -s -o /dev/null -w "%{http_code}" $U/update/data/gallery-consents.log | grep -q 200 && echo "  (php -S ignores .htaccess, so the private-folder check is done on the live site)" || true
 [ $fail = 0 ] && echo "Gallery test: all passed" || { echo "Gallery test FAILED"; tail -20 /tmp/php-test.log; exit 1; }

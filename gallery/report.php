@@ -1,5 +1,7 @@
 <?php
-// "Report" on a gallery item: tells Tom through Home Assistant. Limited to 5 reports an hour per connection.
+// "Report" on a gallery item: records the report, HIDES the item from the public gallery until an admin
+// reviews it (Gallery approvals → Reported: Keep or Remove), and tells Tom through Home Assistant.
+// Limited to 5 reports an hour per connection.
 declare(strict_types=1);
 require __DIR__ . '/../update/lib.php';
 date_default_timezone_set('Europe/London');
@@ -10,10 +12,22 @@ $cfg = is_file(__DIR__ . '/../update/config.php') ? require __DIR__ . '/../updat
 $id = (string) ($_POST['id'] ?? '');
 $why = santa_clean((string) ($_POST['why'] ?? ''), 200);
 $dataDir = __DIR__ . '/../update/data';
+$itemsFile = __DIR__ . '/media/items.json';
 santa_private_dir($dataDir);
 if (!preg_match('~^\d{8}-\d{6}-[0-9a-f]{8}$~', $id)) { http_response_code(400); echo '{"ok":false}'; exit; }
 if (!santa_rate_ok($dataDir . '/gallery-report-rate.json', hash('sha256', santa_client_ip($_SERVER)), 5, 3600)) { http_response_code(429); echo '{"ok":false}'; exit; }
+// only items that are really on the gallery; hide it until reviewed
+$item = is_file($itemsFile) ? santa_json_update($itemsFile, function (array &$items) use ($id) {
+    foreach ($items as &$it) if (($it['id'] ?? '') === $id) { $it['hidden'] = true; return $it; }
+    return null;
+}) : null;
+if (!$item) { http_response_code(404); echo '{"ok":false}'; exit; }
+santa_json_update($dataDir . '/gallery-reports.json', function (array &$r) use ($id, $why) {
+    $r[$id] ??= ['first' => date('c'), 'reports' => []];
+    $r[$id]['reports'][] = ['time' => date('c'), 'why' => $why];
+    $r[$id]['open'] = true;
+});
 @file_put_contents($dataDir . '/gallery-reports.log', date('c') . ' ' . json_encode(['id' => $id, 'why' => $why], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
 santa_notify((string) ($cfg['ha_webhook'] ?? ''), ['event' => 'report', 'name' => 'A visitor', 'level' => 'amber', 'time' => date('H:i'),
-    'message' => "Gallery item $id" . ($why !== '' ? ": $why" : '')]);
+    'message' => ($item['round'] ?? '') . ' ' . (($item['type'] ?? '') === 'video' ? 'video' : 'photo') . ' reported and hidden' . ($why !== '' ? ": \"$why\"" : '') . '. Please review it.']);
 echo '{"ok":true}';

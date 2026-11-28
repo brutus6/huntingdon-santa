@@ -83,6 +83,7 @@ $wantChange = $me && (isset($_GET['password']) || ($error !== '' && isset($_POST
 // Numbers for the tiles
 if ($ok) {
     $pending = count(glob($dataDir . '/gallery-pending/*.json') ?: []);
+    $openReports = count(array_filter(json_decode((string) @file_get_contents($dataDir . '/gallery-reports.json'), true) ?: [], fn($r) => !empty($r['open'])));
     $live = count(json_decode((string) @file_get_contents(__DIR__ . '/../gallery/media/items.json'), true) ?: []);
     $subs = json_decode((string) @file_get_contents(__DIR__ . '/../api/data/push-subscriptions.json'), true) ?: [];
     $perArea = [];
@@ -163,7 +164,7 @@ if ($ok) {
   <div class="tiles">
     <a class="tile" href="/update/"><span class="i">🛷</span><b>Post a sleigh update</b><small>Green, amber or red message for tonight</small></a>
     <a class="tile" href="/update/gallery.php"><span class="i">📸</span><b>Gallery approvals</b>
-      <small><?= $pending ? '<span class="badge">' . $pending . ' waiting</span>' : '<span class="badge ok">none waiting</span>' ?> · <?= $live ?> live</small></a>
+      <small><?= $openReports ? '<span class="badge">🚩 ' . $openReports . ' reported</span> ' : '' ?><?= $pending ? '<span class="badge">' . $pending . ' waiting</span>' : '<span class="badge ok">none waiting</span>' ?> · <?= $live ?> live</small></a>
     <a class="tile" href="/update/stats.php"><span class="i">📊</span><b>Visitor counts</b><small><?= $views ?> main page views today</small></a>
     <?php if ($me && ($me['role'] ?? '') === 'owner'): ?>
     <a class="tile" href="users.php"><span class="i">👥</span><b>Manage admin users</b><small>Add people, reset passwords</small></a>

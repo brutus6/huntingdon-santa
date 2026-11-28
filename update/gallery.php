@@ -26,6 +26,7 @@ if ($ok && empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16
 $pendingDir = __DIR__ . '/data/gallery-pending';
 $mediaDir = dirname(__DIR__) . '/gallery/media';
 $itemsFile = $mediaDir . '/items.json';
+$reportsFile = __DIR__ . '/data/gallery-reports.json';
 santa_private_dir(__DIR__ . '/data');
 santa_private_dir($pendingDir);
 santa_media_dir($mediaDir);
@@ -69,11 +70,16 @@ if ($ok && isset($_POST['action'], $_POST['id']) && hash_equals((string) ($_SESS
     } elseif ($_POST['action'] === 'reject' && $meta) {
         foreach ([$meta['file'], $meta['thumb'] ?? null, "$id.json"] as $f) if ($f) @unlink("$pendingDir/$f");
         $notice = '🗑️ Rejected and deleted.';
+    } elseif ($_POST['action'] === 'keep') { // report dismissed: show it again
+        santa_json_update($itemsFile, function (array &$items) use ($id) { foreach ($items as &$it) if (($it['id'] ?? '') === $id) unset($it['hidden']); });
+        santa_json_update($reportsFile, function (array &$r) use ($id) { if (isset($r[$id])) { $r[$id]['open'] = false; $r[$id]['kept'] = date('c'); } });
+        $notice = '✅ Kept: it is back on the gallery.';
     } elseif ($_POST['action'] === 'remove') {
         $removed = santa_json_update($itemsFile, function (array &$items) use ($id) {
             foreach ($items as $i => $it) if (($it['id'] ?? '') === $id) { array_splice($items, $i, 1); return $it; }
             return null;
         });
+        santa_json_update($reportsFile, function (array &$r) use ($id) { if (isset($r[$id])) { $r[$id]['open'] = false; $r[$id]['removed'] = date('c'); } });
         if ($removed) {
             foreach ([$removed['src'], $removed['thumb'] ?? null] as $f) if ($f) @unlink("$mediaDir/" . basename($f));
             $notice = '🗑️ Removed from the gallery and deleted.';
@@ -87,6 +93,8 @@ if ($ok) {
     usort($pending, fn($a, $b) => strcmp($a['id'], $b['id']));
 }
 $approved = $ok ? (json_decode((string) @file_get_contents($itemsFile), true) ?: []) : [];
+$reports = $ok ? (json_decode((string) @file_get_contents($reportsFile), true) ?: []) : [];
+$reported = array_values(array_filter($approved, fn($it) => !empty($reports[$it['id']]['open'])));
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 ?><!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -103,6 +111,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   button { font: inherit; font-weight: 700; padding: 12px 16px; border-radius: 999px; border: 0; cursor: pointer; flex: 1; }
   .yes { background: #2bb35a; color: #fff; } .no { background: #d7263d; color: #fff; } .soft { background: #fde8e8; color: #a3172b; flex: none; }
   input[type=password] { font: inherit; padding: 10px; border-radius: 10px; border: 2px solid #e6d9cc; }
+  .reported { border: 3px solid #d7263d; }
   .notice { background: #e3f6e9; border: 2px solid #2bb35a; border-radius: 12px; padding: 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .grid .card { margin: 0; padding: 8px; } .grid img, .grid video { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; }
@@ -122,6 +131,25 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 <?php else: ?>
   <?php if ($notice): ?><p class="notice"><?= $h($notice) ?></p><?php endif; ?>
   <p class="small">Check each one: no one in it should be identifiable without permission, no house numbers or car number plates you'd rather not show, nothing unkind. If in doubt, reject.</p>
+
+  <?php if ($reported): ?>
+  <h2>🚩 Reported (<?= count($reported) ?>)</h2>
+  <p class="small">Reported items are hidden from the public gallery until you decide.</p>
+  <?php foreach ($reported as $it): $rep = $reports[$it['id']]; ?>
+    <div class="card item reported">
+      <?php if ($it['type'] === 'image'): ?><img src="/gallery/media/<?= $h($it['src']) ?>" alt=""><?php else: ?><video src="/gallery/media/<?= $h($it['src']) ?>" controls preload="metadata" playsinline></video><?php endif; ?>
+      <div class="meta"><b><?= $h($it['round']) ?></b> · <?= $h($it['type'] === 'image' ? 'Photo' : 'Video') ?>
+        <?= $it['message'] !== '' ? ' · “' . $h($it['message']) . '”' : '' ?><?= $it['name'] !== '' ? ' · from ' . $h($it['name']) : '' ?><br>
+        <b>Reported <?= count($rep['reports']) ?> time<?= count($rep['reports']) === 1 ? '' : 's' ?>:</b>
+        <ul class="small"><?php foreach ($rep['reports'] as $r): ?><li><?= $h(date('D j M, H:i', strtotime($r['time']) ?: time())) ?>: <?= $r['why'] !== '' ? '“' . $h($r['why']) . '”' : 'no reason given' ?></li><?php endforeach; ?></ul></div>
+      <form method="post" class="row">
+        <input type="hidden" name="id" value="<?= $h($it['id']) ?>"><input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+        <button class="yes" name="action" value="keep">✅ Keep it (show again)</button>
+        <button class="no" name="action" value="remove" onclick="return confirm('Remove this from the gallery and delete it?')">🗑️ Remove from gallery</button>
+      </form>
+    </div>
+  <?php endforeach; ?>
+  <?php endif; ?>
 
   <h2>Waiting for approval (<?= count($pending) ?>)</h2>
   <?php if (!$pending): ?><p class="card">Nothing waiting. 🎉</p><?php endif; ?>
@@ -152,7 +180,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   <?php foreach ($approved as $it): ?>
     <div class="card">
       <?php if ($it['type'] === 'image'): ?><img src="/gallery/media/<?= $h($it['thumb'] ?: $it['src']) ?>" alt=""><?php else: ?><video src="/gallery/media/<?= $h($it['src']) ?>" preload="metadata" muted playsinline></video><?php endif; ?>
-      <div class="small"><b><?= $h($it['round']) ?></b> · <?= $h($it['date']) ?><br><span style="font-size:.75rem"><?= $h($it['id']) ?></span></div>
+      <div class="small"><?= !empty($reports[$it['id']]['open']) ? '<span style="color:#a3172b;font-weight:700">🚩 Reported, hidden</span><br>' : '' ?><b><?= $h($it['round']) ?></b> · <?= $h($it['date']) ?><br><span style="font-size:.75rem"><?= $h($it['id']) ?></span></div>
       <form method="post"><input type="hidden" name="id" value="<?= $h($it['id']) ?>"><input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
         <button class="soft" name="action" value="remove" onclick="return confirm('Take this off the gallery and delete it?')">Remove</button></form>
     </div>
