@@ -143,8 +143,19 @@
    "note": ""
   },
   "Kimbolton & Tilbrook": {
-   "roads": [],
-   "note": "Roads to be confirmed. Please check back nearer the night."
+   "roads": [
+    "London Road",
+    "East Street",
+    "High Street",
+    "Castle Gardens",
+    "Station Road",
+    "Kym View Close",
+    "Newtown Lane",
+    "Stow Road",
+    "Aragon Place",
+    "Church Lane"
+   ],
+   "note": "Starts at the school entrance on London Road (B645) and finishes at the White Horse in Tilbrook. Short stops at the entrances to Ashfield, Hunters Way and Montagu Gardens. Turns at Constables Leys."
   },
   "Buckden": {
    "roads": [
