@@ -83,8 +83,9 @@ curl -s -H "X-Santa-Token: testtoken" "$U/api/sleigh.php?action=read" | grep -q 
 curl -s -o /dev/null -w "%{http_code}" "$U/api/sleigh.php?action=read" | grep -q 403 && ok "trail private without the NAS token" || bad "trail readable"
 curl -s -c $C1 -b $C1 $U/admin/sleigh.php | grep -q "4 positions tonight" && ok "admin page shows tonight's positions" || bad "admin positions"
 SUB='{"endpoint":"https://fcm.googleapis.com/fcm/send/test123","keys":{"p256dh":"abc","auth":"def"}}'
-curl -s --data-urlencode "subscription=$SUB" -d action=subscribe -d area=Hartford -d lat=52.340123 -d lon=-0.160987 $U/api/push.php | grep -q '"ok":true' && ok "reminder sign-up with a street location" || bad "sign-up failed"
-curl -s -H "X-Santa-Token: testtoken" "$U/api/push.php?action=list" | grep -q '"pt":\[52.34,-0.161\]' && ok "location stored rounded to ~100 m" || bad "location not rounded/stored"
+curl -s --data-urlencode "subscription=$SUB" -d action=subscribe -d area=Hartford -d lat=52.340123 -d lon=-0.160987 -d street="Sapley Road" $U/api/push.php | grep -q '"ok":true' && ok "reminder sign-up with a street location" || bad "sign-up failed"
+curl -s -H "X-Santa-Token: testtoken" "$U/api/push.php?action=list" | grep -q '"pt":\[52.3401,-0.161\]' && ok "location stored rounded to ~10 m" || bad "location not rounded/stored"
+curl -s -H "X-Santa-Token: testtoken" "$U/api/push.php?action=list" | grep -q '"street":"Sapley Road"' && ok "street name stored" || bad "street name not stored"
 php -r '$f="api/data/push-subscriptions.json"; $d=json_decode(file_get_contents($f),true); foreach($d as &$s) $s["pt_since"]="2026-01-01"; file_put_contents($f,json_encode($d));'
-curl -s -H "X-Santa-Token: testtoken" "$U/api/push.php?action=list" | grep -q '"pt"' && bad "month-old location not deleted" || ok "locations older than a month are deleted"
+curl -s -H "X-Santa-Token: testtoken" "$U/api/push.php?action=list" | grep -q '"pt"\|"street"' && bad "month-old location not deleted" || ok "locations and street names older than a month are deleted"
 [ $fail = 0 ] && echo "Admin test: all passed" || { echo "Admin test FAILED"; tail -20 /tmp/php-admin.log; exit 1; }
