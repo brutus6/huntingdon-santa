@@ -329,6 +329,7 @@
     localStorage.setItem("santa-area", pick.value);
     renderAll();
     showFind(html);
+    refreshPoint();
   }
 
   // ---- type-ahead: postcodes from postcodes.io, streets and places from Photon (OpenStreetMap) ----
@@ -509,6 +510,23 @@
     btn.textContent = on === a ? `🔕 Turn off reminders for ${a}` : on ? `🔔 Switch my reminders to ${a}` : "🔔 Remind me on the night";
     btn.className = "btn " + (on === a ? "ghost" : "green");
   }
+  // The service worker, waiting at most 8 s (a broken or missing one would otherwise leave the button doing nothing).
+  async function swReady() {
+    const wait = (ms) => new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms));
+    if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register("sw.js").catch(() => {});
+    try { return await Promise.race([navigator.serviceWorker.ready, wait(8000)]); }
+    catch (_) { throw new Error("this browser didn't finish setting up alerts: reload the page and try again"); }
+  }
+  const savedPoint = () => { try { return JSON.parse(localStorage.getItem("santa-point") || "null"); } catch (_) { return null; } };
+  // Already getting reminders for this area and picked another street in it: send the new street point quietly.
+  async function refreshPoint() {
+    try {
+      if (!canPush || Notification.permission !== "granted" || alertArea() !== pick.value) return;
+      const reg = await swReady(), sub = await reg.pushManager.getSubscription(), point = savedPoint();
+      if (!sub || !Array.isArray(point)) return;
+      await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "subscribe", subscription: JSON.stringify(sub), area: pick.value, lat: point[0], lon: point[1] }) });
+    } catch (_) { /* not important */ }
+  }
   const b64 = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
   async function setAlerts() {
     const a = pick.value, note = $("alerts-note");
@@ -516,20 +534,23 @@
       note.innerHTML = "On iPhone, reminders work once Santa Tracker is on your Home Screen: tap <b>📲 Install Web App</b> at the bottom, open it from your Home Screen, then turn reminders on there.";
       return;
     }
+    const btn = $("alerts-btn");
+    btn.disabled = true; note.textContent = alertArea() === a ? "Turning reminders off…" : "Turning reminders on…";
     try {
-      const reg = await navigator.serviceWorker.ready;
+      const reg = await swReady();
+      if (alertArea() === a && !(await reg.pushManager.getSubscription())) localStorage.removeItem("santa-alerts"); // the browser dropped it: treat as off
       if (alertArea() === a) { // turn off
         const sub = await reg.pushManager.getSubscription();
         if (sub) { await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "unsubscribe", subscription: JSON.stringify(sub) }) }); await sub.unsubscribe(); }
         localStorage.removeItem("santa-alerts"); track("alerts_off");
-        pageToast("Reminders turned off"); renderAlerts(); renderRounds(); return;
+        note.textContent = ""; pageToast("Reminders turned off"); renderAlerts(); renderRounds(); return;
       }
       if ((await Notification.requestPermission()) !== "granted") {
         note.textContent = "Notifications are switched off for this site. Turn them on in your browser or phone settings, then try again.";
         return;
       }
       const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(S.vapidPublicKey) }));
-      const point = (() => { try { return JSON.parse(localStorage.getItem("santa-point") || "null"); } catch (_) { return null; } })();
+      const point = savedPoint();
       const form = { action: "subscribe", subscription: JSON.stringify(sub), area: a };
       if (Array.isArray(point) && point.length === 2) { form.lat = point[0]; form.lon = point[1]; } // for "Santa's nearby" alerts
       const res = await fetch("/api/push.php", { method: "POST", body: new URLSearchParams(form) });
@@ -542,7 +563,7 @@
       renderAlerts(); renderRounds();
     } catch (err) {
       note.textContent = "Sorry, reminders couldn't be turned on" + (err && err.message && err.message !== "failed" ? ` (${err.message})` : "") + ". Please try again later.";
-    }
+    } finally { btn.disabled = false; }
   }
   $("alerts-btn").onclick = setAlerts;
 
