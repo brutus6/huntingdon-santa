@@ -14,7 +14,7 @@
 <link rel="icon" href="../icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="stylesheet" href="../style.css?v=202611291352">
+<link rel="stylesheet" href="../style.css?v=202611291424">
 <style>
   .policy h2 { margin-top: 0; }
   .policy h3 { font-size: 1.05rem; color: var(--red-dark); margin: 18px 0 6px; }
@@ -41,13 +41,13 @@
   <section class="card hero" style="text-align:left">
     <p class="eyebrow">Huntingdon Santa</p>
     <h1>Privacy &amp; cookies</h1>
-    <p class="updated">Last updated 28 November 2026</p>
+    <p class="updated">Last updated 29 November 2026</p>
     <p>Huntingdon Santa is run by volunteers. We want you to enjoy following Santa's sleigh without worrying about your information, so we collect as little as possible. Here's what happens when you use our website and app.</p>
     <h3>The short version</h3>
     <ul class="summary">
       <li>No account, no sign-up, and no adverts.</li>
       <li>The Santa app page doesn't use analytics, tracking or advertising cookies.</li>
-      <li>If you turn on reminders, we keep a rough location for your street (to about 100 m) for one month, so we can tell you when Santa's nearby. Then it's deleted.</li>
+      <li>If you turn on reminders, we keep the location of the street or postcode you searched (or a rough one, to about 100 m, if you used "Use my location") and the street's name for one month, so we can tell you when Santa's nearby. Then they're deleted.</li>
       <li>We count visits without cookies and without storing anything about you.</li>
       <li>We don't sell or share your information.</li>
     </ul>
@@ -75,7 +75,7 @@
     <ul>
       <li><b>Typing a postcode</b> sends it to <a href="https://postcodes.io/" target="_blank" rel="noopener">postcodes.io</a> to find where it is on the map.</li>
       <li><b>Typing a street</b> sends the words you type to <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a>, a free street finder run by komoot using OpenStreetMap data. Any house number is left out.</li>
-      <li><b>"Use my location"</b> asks your permission first. Your location is compared with Santa's rounds on your phone. It's only sent to us if you then turn on reminders (see below), and then only roughly, to about 100 m.</li>
+      <li><b>"Use my location"</b> asks your permission first. Your location is compared with Santa's rounds on your phone. It's only sent to us if you then turn on reminders (see below), and then only roughly, to about 100 m, with no street name.</li>
     </ul>
     <p>We don't see or keep what you type. Those services receive it, along with your device's internet address, as any website does, and handle it under their own privacy policies.</p>
   </section>
@@ -93,10 +93,10 @@
   <section class="card">
     <h2>"Remind me on the night" alerts</h2>
     <p>If you turn on reminders, your browser gives us a push address (a long code that lets us send a notification to that browser, through Google, Apple or Mozilla's push service). We store that code with the area you chose and the date. We don't know who you are or your phone number.</p>
-    <p>We use it only to send a reminder on your area's round night(s), any sleigh updates that night, and a heads-up when Santa's near your street. Turn reminders off with the same button, or in your browser's settings, and we delete it. All push codes are deleted after the season.</p>
+    <p>We use it only to send a reminder on your area's round night(s), any sleigh updates that night, a heads-up when Santa sets off, and heads-ups as he gets near your street. Turn reminders off with the same button, or in your browser's settings, and we delete it. All push codes are deleted after the season.</p>
     <h2>"Santa's nearby" alerts and your location</h2>
-    <p>When you turn on reminders after finding your street (by typing it, a postcode, or "Use my location"), we also store a rough location for it, rounded to about 100 metres, with your push code. On round nights we compare it with where the sleigh is, so we can send "Santa's nearby" when he's close and heading your way.</p>
-    <p>We keep that location for <b>one month</b> and then delete it automatically (your reminders carry on without it). It isn't linked to your name, and we don't share it. Turning reminders off deletes it straight away.</p>
+    <p>When you turn on reminders after finding your street, we also store a location for it with your push code. If you typed a street or postcode, that's the location of that street or postcode (to about 10 metres; it's a public place, never your house number) plus the street's name. If you used "Use my location", it's rounded to about 100 metres and has no street name. On round nights we compare it with where the sleigh is, so we can send heads-ups as he gets close and heading your way, and "he's on your road".</p>
+    <p>We keep that location and street name for <b>one month</b> and then delete them automatically (your reminders carry on without it). It isn't linked to your name, and we don't share it. Turning reminders off deletes it straight away.</p>
     <p>To work this out, the sleigh's own phone sends us its position during a round. We keep only that night's trail, and it's replaced the next round day.</p>
   </section>
 

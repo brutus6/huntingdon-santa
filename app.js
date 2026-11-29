@@ -285,8 +285,15 @@
   }
 
   function showMatch(pt, label, street) {
-    // Remembered on the phone; only sent to us if they turn on reminders (for the "Santa's nearby" alerts), rounded to ~100 m
-    try { localStorage.setItem("santa-point", JSON.stringify([+pt[0].toFixed(3), +pt[1].toFixed(3)])); } catch (_) { /* ignore */ }
+    // Remembered on the phone; only sent to us if they turn on reminders (for the "Santa's nearby" alerts). A street or postcode
+    // they typed is a public place, so it's kept to ~10 m (4 decimals); their own GPS position is rounded to ~100 m (3 decimals).
+    // The street name is kept too (for "he's on your road"), except for GPS, which deliberately has no street lookup.
+    const dp = label === "your location" ? 3 : 4;
+    try { localStorage.setItem("santa-last-label", String(label)); } catch (_) { /* ignore */ }
+    try {
+      localStorage.setItem("santa-point", JSON.stringify([+pt[0].toFixed(dp), +pt[1].toFixed(dp)]));
+      if (street && label !== "your location") localStorage.setItem("santa-street", street); else localStorage.removeItem("santa-street");
+    } catch (_) { /* ignore */ }
     track(label === "your location" ? "finder_location" : "finder_search");
     const fixed = (S.placeOverrides || {})[String(label).trim().toLowerCase()];
     const m = fixed && roundsFor(fixed).length ? { how: "fixed", name: fixed, m: 0, rounds: roundsFor(fixed) } : matchPoint(pt);
@@ -518,13 +525,14 @@
     catch (_) { throw new Error("this browser didn't finish setting up alerts: reload the page and try again"); }
   }
   const savedPoint = () => { try { return JSON.parse(localStorage.getItem("santa-point") || "null"); } catch (_) { return null; } };
+  const savedStreet = () => { try { return localStorage.getItem("santa-street") || ""; } catch (_) { return ""; } };
   // Already getting reminders for this area and picked another street in it: send the new street point quietly.
   async function refreshPoint() {
     try {
       if (!canPush || Notification.permission !== "granted" || alertArea() !== pick.value) return;
       const reg = await swReady(), sub = await reg.pushManager.getSubscription(), point = savedPoint();
       if (!sub || !Array.isArray(point)) return;
-      await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "subscribe", subscription: JSON.stringify(sub), area: pick.value, lat: point[0], lon: point[1] }) });
+      await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "subscribe", subscription: JSON.stringify(sub), area: pick.value, lat: point[0], lon: point[1], street: savedStreet() }) });
     } catch (_) { /* not important */ }
   }
   const b64 = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
@@ -552,14 +560,14 @@
       const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(S.vapidPublicKey) }));
       const point = savedPoint();
       const form = { action: "subscribe", subscription: JSON.stringify(sub), area: a };
-      if (Array.isArray(point) && point.length === 2) { form.lat = point[0]; form.lon = point[1]; } // for "Santa's nearby" alerts
+      if (Array.isArray(point) && point.length === 2) { form.lat = point[0]; form.lon = point[1]; form.street = savedStreet(); } // for "Santa's nearby" alerts
       const res = await fetch("/api/push.php", { method: "POST", body: new URLSearchParams(form) });
       const j = await res.json().catch(() => ({}));
       if (!j.ok) throw new Error(j.message || "failed");
       localStorage.setItem("santa-alerts", a); track("alerts_on");
       const nights = rounds.filter((r) => baseArea(r.area) === a).map((r) => longDate(r.date)).join(" and ");
       pageToast(`🔔 Done! We'll remind you on ${nights}.`);
-      note.textContent = `Reminders on for ${a}. One on the day (about 3pm), plus any sleigh updates that night${point ? " and a heads-up when Santa's nearby" : ""}.`;
+      note.textContent = `Reminders on for ${a}. One on the day (about 3pm), plus any sleigh updates that night${point ? " and heads-ups as Santa gets near" : ""}.${point && !/^[A-Z]{1,2}\d/i.test(localStorage.getItem("santa-last-label") || "") ? " Tip: search your postcode for the most accurate heads-ups." : ""}`;
       renderAlerts(); renderRounds();
     } catch (err) {
       note.textContent = "Sorry, reminders couldn't be turned on" + (err && err.message && err.message !== "failed" ? ` (${err.message})` : "") + ". Please try again later.";

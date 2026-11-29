@@ -5,7 +5,7 @@
 //   GET  action=list        (NAS sender only: header X-Santa-Token)
 //   POST action=remove      ids=<comma list> (NAS sender only: removes phones that have gone away)
 // Stored: the browser's push address and keys, the chosen area and (for the "Santa's nearby" alerts) a rough location
-// for their street, rounded to ~100 m, deleted after 30 days. No names, no IP addresses.
+// for their street (~10 m for a typed street/postcode plus its name, ~100 m for GPS), deleted after 30 days. No names, no IP addresses.
 declare(strict_types=1);
 require __DIR__ . '/../update/lib.php';
 date_default_timezone_set('Europe/London');
@@ -13,11 +13,11 @@ header('Content-Type: application/json');
 header('X-Robots-Tag: noindex');
 header('Cache-Control: no-store');
 function reply(int $code, array $a): never { http_response_code($code); echo json_encode($a); exit; }
-/** Street locations are only kept for 30 days. */
+/** Street locations (point and street name) are only kept for 30 days. */
 function santa_push_forget_old_locations(array &$subs): void
 {
     $cut = date('Y-m-d', strtotime('-30 days'));
-    foreach ($subs as &$s) if (isset($s['pt']) && ($s['pt_since'] ?? '') < $cut) unset($s['pt'], $s['pt_since']);
+    foreach ($subs as &$s) if (isset($s['pt']) && ($s['pt_since'] ?? '') < $cut) unset($s['pt'], $s['pt_since'], $s['street']);
 }
 
 $cfg = is_file(__DIR__ . '/../update/config.php') ? require __DIR__ . '/../update/config.php' : [];
@@ -61,10 +61,11 @@ if ($action === 'subscribe') {
     $id = hash('sha256', $endpoint);
     $lat = $_POST['lat'] ?? null; $lon = $_POST['lon'] ?? null;
     $pt = is_numeric($lat) && is_numeric($lon) && abs((float) $lat - 52.3) < 0.6 && abs((float) $lon + 0.2) < 0.6
-        ? [round((float) $lat, 3), round((float) $lon, 3)] : null;                       // around Huntingdon only, ~100 m
-    santa_json_update($file, function (array &$subs) use ($id, $sub, $area, $pt) {
+        ? [round((float) $lat, 4), round((float) $lon, 4)] : null;                       // around Huntingdon only (the app sends ~10 m for a typed street/postcode, ~100 m for GPS)
+    $street = $pt ? santa_clean((string) ($_POST['street'] ?? ''), 60) : '';            // the street they searched, for "he's on your road"
+    santa_json_update($file, function (array &$subs) use ($id, $sub, $area, $pt, $street) {
         $subs[$id] = ['endpoint' => $sub['endpoint'], 'keys' => ['p256dh' => (string) $sub['keys']['p256dh'], 'auth' => (string) $sub['keys']['auth']],
-                      'area' => $area, 'since' => date('Y-m-d')] + ($pt ? ['pt' => $pt, 'pt_since' => date('Y-m-d')] : []);
+                      'area' => $area, 'since' => date('Y-m-d')] + ($pt ? ['pt' => $pt, 'pt_since' => date('Y-m-d')] + ($street !== '' ? ['street' => $street] : []) : []);
         santa_push_forget_old_locations($subs);
     });
     reply(200, ['ok' => true]);
