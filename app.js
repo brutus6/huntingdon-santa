@@ -23,7 +23,10 @@
   const atMs = (r, hhmm) => { const [h, m] = hhmm.split(":").map(Number); const d = toDate(r.date); d.setHours(h, m, 0, 0); return d.getTime(); };
   // Live map window: 10 minutes before the start until 9pm, round nights only
   const mapOpensMs = (r) => atMs(r, startOf(r)) - (S.trackerOpensMinutesBefore || 0) * 60e3;
-  const mapClosesMs = (r) => atMs(r, S.trackerClosesAt || "21:00");
+  // 9pm, or earlier tonight if the NAS has closed the map (from 8:30pm once the round's over; see loadMapClosed)
+  let mapClosedAt = null; // ms, today only
+  const mapClosesMs = (r) => { const nine = atMs(r, S.trackerClosesAt || "21:00");
+    return r.date === todayIso() && mapClosedAt ? Math.min(mapClosedAt, nine) : nine; };
   const mapOpenNow = (r) => !!r && !r.special && now().getTime() >= mapOpensMs(r) && now().getTime() < mapClosesMs(r);
   const clockAt = (ms) => { const d = new Date(ms); return clock(`${d.getHours()}:${d.getMinutes()}`); };
   const countdownMs = (r) => atMs(r, r.start || timesOf(r).countdown || timesOf(r).time); // when the countdown hits zero
@@ -942,12 +945,22 @@
   track("view_home");
 
   function renderAll() { renderHero(); renderRounds(); renderMine(); refreshTracker(); }
+  // From 8:30pm on a round night, ask whether the NAS has closed tonight's map early (the sleigh's heading back to base)
+  function loadMapClosed() {
+    if (override || mapClosedAt || !S.trackerEarlyCloseFrom) return;
+    const t = todayIso(), r = rounds.find((x) => x.date === t && !x.special), n = now().getTime();
+    if (!r || n < atMs(r, S.trackerEarlyCloseFrom) || n >= atMs(r, S.trackerClosesAt || "21:00")) return;
+    fetch("/api/sleigh.php?action=map&_=" + Date.now(), { cache: "no-store" }).then((res) => (res.ok ? res.json() : null)).then((j) => {
+      if (j && j.date === t && j.closed && !mapClosedAt) { mapClosedAt = j.closed * 1000; renderAll(); }
+    }).catch(() => {});
+  }
   renderAll();
+  loadMapClosed();
   document.documentElement.classList.remove("booting"); // show the page now it's filled in (no jumping)
   loadStatus();
   // Refresh at midnight and when the app is reopened.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderAll(); loadStatus(); } });
-  setInterval(renderAll, 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderAll(); loadStatus(); loadMapClosed(); } });
+  setInterval(() => { renderAll(); if (!document.hidden) loadMapClosed(); }, 60e3);
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
