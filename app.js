@@ -304,7 +304,7 @@
       pick.value = baseArea(planned[0].area);
       html = `🗺️ <strong>${esc(street)}</strong> is on our rough plan for <strong>${esc(planned.map((r) => r.area).join(" and "))}</strong>: ${datesHtml(planned)}.`
         + `<p class="also">Plans can change on the night, so please follow the live tracker.</p>` + roundButtons(planned);
-      localStorage.setItem("santa-area", pick.value);
+      localStorage.setItem("santa-area", pick.value); localStorage.setItem("santa-point-area", pick.value);
       renderAll();
       showFind(html);
       return;
@@ -333,7 +333,7 @@
         + secondNearest(pt, baseArea(best.name), best.d * 1000) + roundButtons(roundsFor(best.name));
     }
     html += `<p class="also">Routes can change on the night, so follow Santa on the live tracker.<br>Not right? Pick your area below.</p>`;
-    localStorage.setItem("santa-area", pick.value);
+    localStorage.setItem("santa-area", pick.value); localStorage.setItem("santa-point-area", pick.value);
     renderAll();
     showFind(html);
     refreshPoint();
@@ -516,7 +516,7 @@
     wrap.hidden = !a || (!canPush && !iosNeedsInstall);
     if (wrap.hidden) return;
     const on = alertArea();
-    btn.textContent = on === a ? `🔕 Turn off reminders for ${a}` : on ? `🔔 Switch my reminders to ${a}` : "🔔 Remind me on the night";
+    btn.textContent = on === a ? `🔕 Turn off reminders for ${a}` : on ? `🔔 Switch my reminders to ${a}` : "🔔 Notify me when Santa's nearby";
     btn.className = "btn " + (on === a ? "ghost" : "green");
   }
   // The service worker, waiting at most 8 s (a broken or missing one would otherwise leave the button doing nothing).
@@ -574,7 +574,10 @@
       note.textContent = "Sorry, reminders couldn't be turned on" + (err && err.message && err.message !== "failed" ? ` (${err.message})` : "") + ". Please try again later.";
     } finally { btn.disabled = false; }
   }
-  $("alerts-btn").onclick = () => setAlerts();
+  // Already searched their street or postcode for this area (or turning alerts off): straight on, as before.
+  // Otherwise ask for their postcode in the alerts pop-up, so they get the "Santa's nearby" heads-ups too.
+  const hasPointFor = (a) => { try { return Array.isArray(savedPoint()) && (localStorage.getItem("santa-point-area") || localStorage.getItem("santa-area")) === a; } catch (_) { return false; } };
+  $("alerts-btn").onclick = () => (alertArea() === pick.value || hasPointFor(pick.value) ? setAlerts() : popShow(true));
 
   // ---- alerts pop-up (Tom, 2026-12-01): most people use the finder and never see the bell button ----
   // Shows once, about 6 s after the page opens, to anyone who could get alerts but hasn't turned them on (iPhones not on
@@ -594,9 +597,9 @@
   }
   const popBusy = () => document.hidden || [...document.querySelectorAll(".sheet")].some((s) => !s.hidden)
     || $("tracker-panel").classList.contains("open") || ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName);
-  function popShow() {
+  function popShow(fromButton) {
     popNote.textContent = ""; popResult.hidden = true; popGo.hidden = false; popPlace = null;
-    pop.hidden = false; track("alertpop_show");
+    pop.hidden = false; if (!fromButton) track("alertpop_show"); // counts the automatic pop-ups only
   }
   function popClose(signedUp) {
     pop.hidden = true;
