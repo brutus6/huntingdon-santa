@@ -27,10 +27,9 @@ window.SANTA = {
   // The live map only opens on round nights: from this many minutes before the start until trackerClosesAt.
   // (Admins can test it any time from the admin area.)
   trackerOpensMinutesBefore: 10,
-  trackerClosesAt: "21:00",
-  // From this time the NAS closes the map early once the round's over: the sleigh going over 10 mph (heading back
-  // to base), still for 10 minutes, or no positions for 10 minutes. It stays closed for the night.
-  trackerEarlyCloseFrom: "20:30",
+  // 8:35pm so people can't follow the sleigh back to base. The NAS also stops the "nearby" alerts and Facebook
+  // location updates at this time.
+  trackerClosesAt: "20:35",
   // Setting-off times (24-hour UK time); countdowns run to these. A round can have its own time with start: "17:45".
   startTimes: {
     weekday: { time: "18:30" },

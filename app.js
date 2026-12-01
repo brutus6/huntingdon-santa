@@ -21,12 +21,9 @@
   const timesOf = (r) => { const day = toDate(r.date).getDay(); return (day === 0 || day === 6) ? S.startTimes.weekend : S.startTimes.weekday; };
   const startOf = (r) => (r.special ? null : r.start || timesOf(r).time);
   const atMs = (r, hhmm) => { const [h, m] = hhmm.split(":").map(Number); const d = toDate(r.date); d.setHours(h, m, 0, 0); return d.getTime(); };
-  // Live map window: 10 minutes before the start until 9pm, round nights only
+  // Live map window: 10 minutes before the start until 8:35pm (trackerClosesAt), round nights only
   const mapOpensMs = (r) => atMs(r, startOf(r)) - (S.trackerOpensMinutesBefore || 0) * 60e3;
-  // 9pm, or earlier tonight if the NAS has closed the map (from 8:30pm once the round's over; see loadMapClosed)
-  let mapClosedAt = null; // ms, today only
-  const mapClosesMs = (r) => { const nine = atMs(r, S.trackerClosesAt || "21:00");
-    return r.date === todayIso() && mapClosedAt ? Math.min(mapClosedAt, nine) : nine; };
+  const mapClosesMs = (r) => atMs(r, S.trackerClosesAt || "20:35");
   const mapOpenNow = (r) => !!r && !r.special && now().getTime() >= mapOpensMs(r) && now().getTime() < mapClosesMs(r);
   const clockAt = (ms) => { const d = new Date(ms); return clock(`${d.getHours()}:${d.getMinutes()}`); };
   const countdownMs = (r) => atMs(r, r.start || timesOf(r).countdown || timesOf(r).time); // when the countdown hits zero
@@ -70,13 +67,13 @@
      <span><b>${d.label}</b><small>${d.note}</small></span></a>`).join("");
 
   // ---- hero: tonight / next / countdown ----
-  // A round is "done" once its night has passed 9pm (when the live map closes); Christmas Eve lasts all day.
+  // A round is "done" once its night has passed 8:35pm (when the live map closes); Christmas Eve lasts all day.
   const isDone = (r) => r.date < todayIso() || (r.date === todayIso() && !r.special && now().getTime() >= mapClosesMs(r));
   const lastRound = () => rounds.filter((r) => !r.special).slice(-1)[0];
 
   function renderHero() {
     const t = todayIso(), first = rounds[0];
-    const left = rounds.filter((r) => !isDone(r));      // rounds still to come (including tonight until 9pm)
+    const left = rounds.filter((r) => !isDone(r));      // rounds still to come (including tonight until 8:35pm)
     const eb = $("hero-eyebrow"), h = $("hero-title"), sub = $("hero-sub");
     const sleepsLine = (r) => { const n = sleepsUntil(r.date); return n === 1 ? "1 sleep to go!" : `${plural(n, "sleep")} to go!`; };
     $("countdown").hidden = true;
@@ -702,7 +699,7 @@
     url.searchParams.set("zoom", next);
     setMapSrc(url.toString());
   };
-  // The live map only opens on round nights from 10 minutes before the start until 9pm. Any other time,
+  // The live map only opens on round nights from 10 minutes before the start until 8:35pm. Any other time,
   // Track Santa shows a message instead (admins can test the map from the admin area).
   function restingText() {
     const t = todayIso(), first = rounds[0];
@@ -722,7 +719,7 @@
     if (next.special) return `😴 Santa's resting tonight, ready for his big night on Christmas Eve!`;
     return `😴 Santa's resting tonight. ${nextText}`;
   }
-  // Called every minute: if the map is open when it should close (9pm), swap to the message (and vice versa)
+  // Called every minute: if the map is open when it should close (8:35pm), swap to the message (and vice versa)
   function refreshTracker() {
     if (!panel.classList.contains("open")) return;
     const resting = restingText();
@@ -945,22 +942,12 @@
   track("view_home");
 
   function renderAll() { renderHero(); renderRounds(); renderMine(); refreshTracker(); }
-  // From 8:30pm on a round night, ask whether the NAS has closed tonight's map early (the sleigh's heading back to base)
-  function loadMapClosed() {
-    if (override || mapClosedAt || !S.trackerEarlyCloseFrom) return;
-    const t = todayIso(), r = rounds.find((x) => x.date === t && !x.special), n = now().getTime();
-    if (!r || n < atMs(r, S.trackerEarlyCloseFrom) || n >= atMs(r, S.trackerClosesAt || "21:00")) return;
-    fetch("/api/sleigh.php?action=map&_=" + Date.now(), { cache: "no-store" }).then((res) => (res.ok ? res.json() : null)).then((j) => {
-      if (j && j.date === t && j.closed && !mapClosedAt) { mapClosedAt = j.closed * 1000; renderAll(); }
-    }).catch(() => {});
-  }
   renderAll();
-  loadMapClosed();
   document.documentElement.classList.remove("booting"); // show the page now it's filled in (no jumping)
   loadStatus();
   // Refresh at midnight and when the app is reopened.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderAll(); loadStatus(); loadMapClosed(); } });
-  setInterval(() => { renderAll(); if (!document.hidden) loadMapClosed(); }, 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderAll(); loadStatus(); } });
+  setInterval(renderAll, 60e3);
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

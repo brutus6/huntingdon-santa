@@ -31,22 +31,6 @@ if (($_GET['action'] ?? '') === 'read') {
     out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
 }
 
-// ---- the live map closed early tonight (the NAS decides, from 8:30pm once the round's over) ----
-//   GET  action=map  (public, no positions) -> {date, closed: unix time or null}
-//   POST action=closemap / action=openmap  (NAS only, header X-Santa-Token)
-$mapFile = $dir . '/map-closed.json';
-if (($_GET['action'] ?? '') === 'map') {
-    $m = json_decode((string) @file_get_contents($mapFile), true) ?: [];
-    out(200, ['ok' => true, 'date' => date('Y-m-d'), 'closed' => ($m['date'] ?? '') === date('Y-m-d') ? ($m['closed'] ?? null) : null]);
-}
-if (in_array($_GET['action'] ?? '', ['closemap', 'openmap'], true)) {
-    if (empty($cfg['push_token']) || !hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''))) out(403, ['ok' => false]);
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') out(405, ['ok' => false]);
-    $close = $_GET['action'] === 'closemap';
-    santa_json_update($mapFile, function (array &$m) use ($close) { $m = $close ? ['date' => date('Y-m-d'), 'closed' => time()] : []; });
-    out(200, ['ok' => true]);
-}
-
 // ---- a position from the sleigh phone ----
 $raw = (string) file_get_contents('php://input');
 $json = json_decode($raw, true);
