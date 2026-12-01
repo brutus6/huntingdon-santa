@@ -25,7 +25,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202612012105">
+<link rel="stylesheet" href="style.css?v=202612012125">
 <!-- seo:jsonld -->
 <script type="application/ld+json">
 {
@@ -707,6 +707,28 @@
   </div>
 </div>
 
+<!-- "Santa's nearby" alerts pop-up: shown once a week at most to people without alerts (app.js, "alerts pop-up") -->
+<div id="alertpop" class="sheet" hidden>
+  <div class="sheet-card alertpop" role="dialog" aria-modal="true" aria-labelledby="alertpop-title">
+    <button class="sheet-close" type="button" aria-label="Close">✕</button>
+    <h3 id="alertpop-title">🔔 Want a heads-up when Santa's getting near you?</h3>
+    <p>We'll send you an alert when the sleigh is getting close, so you don't miss him.</p>
+    <form id="alertpop-form" class="find" autocomplete="on">
+      <div class="find-row">
+        <div class="find-box">
+          <input id="alertpop-input" type="text" enterkeyhint="search" placeholder="Enter your postcode or street" autocomplete="postal-code"
+            autocapitalize="characters" spellcheck="false" aria-label="Your postcode or street">
+        </div>
+        <button class="btn find-go" type="submit">Find</button>
+      </div>
+    </form>
+    <button id="alertpop-locate" class="btn ghost" type="button">📍 Use my location</button>
+    <div id="alertpop-result" class="find-result" hidden></div>
+    <button id="alertpop-go" class="btn green" type="button">🔔 Set a notification</button>
+    <p id="alertpop-note" class="tiny" aria-live="polite"></p>
+  </div>
+</div>
+
 <!-- How to install, for phones that can't install with one tap (iPhone) -->
 <div id="install-sheet" class="sheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="install-title">
@@ -726,8 +748,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the web app">📲<span>Install Web App</span></button>
 </nav>
 
-<script src="data.js?v=202612012105"></script>
-<script src="areas.js?v=202612012105"></script>
-<script src="app.js?v=202612012105"></script>
+<script src="data.js?v=202612012125"></script>
+<script src="areas.js?v=202612012125"></script>
+<script src="app.js?v=202612012125"></script>
 </body>
 </html>

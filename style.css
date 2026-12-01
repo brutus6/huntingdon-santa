@@ -262,6 +262,12 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes sheetUp { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet-card { animation: none; } }
+/* "Santa's nearby" alerts pop-up */
+.sheet-card.alertpop h3 { padding: 0 28px; }
+.sheet-card.alertpop > p { margin: 0 0 14px; }
+.sheet-card.alertpop .find { margin: 0 0 10px; text-align: left; }
+.sheet-card.alertpop .find-result { margin: 12px 0 0; text-align: left; }
+#alertpop-go { margin-top: 12px; }
 
 /* ===== Sleigh update banner (ground team) ===== */
 .alert {

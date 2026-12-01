@@ -13,6 +13,7 @@ const SANTA_EVENTS = [
     'install', 'share', 'kind_more', 'tips_open', 'whatsapp', 'facebook', 'game_link', 'view_gallery_link',
     'donate_bank', 'donate_paypal', 'donate_gofundme',
     'game_start', 'game_end', 'gallery_upload', 'alerts_on', 'alerts_off', 'roads_view',
+    'alertpop_show', 'alertpop_close', 'alertpop_on',
 ];
 $e = (string) ($_POST['e'] ?? $_GET['e'] ?? '');
 $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');

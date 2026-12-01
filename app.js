@@ -424,13 +424,15 @@
     const q = input.value.trim();
     if (!q) { input.focus(); return; }
     if (active >= 0 && sugg[active]) { choose(sugg[active]); return; }
-    runLookup(async () => {
-      if (POSTCODE.test(q)) return geocodePostcode(q);
-      const s = (await suggest(q)).find((x) => x.pt);
-      if (!s) throw new Error(PC_START.test(q) ? "Enter your full postcode, or pick one from the list." : "We couldn't find that street. Try your postcode, or start typing and pick from the list.");
-      return { pt: s.pt, label: s.label, street: s.street };
-    });
+    runLookup(() => lookupText(q));
   });
+  // Typed postcode or street -> place (the finder and the alerts pop-up)
+  async function lookupText(q) {
+    if (POSTCODE.test(q)) return geocodePostcode(q);
+    const s = (await suggest(q)).find((x) => x.pt);
+    if (!s) throw new Error(PC_START.test(q) ? "Enter your full postcode, or pick one from the list." : "We couldn't find that street. Try your postcode, or start typing and pick from the list.");
+    return { pt: s.pt, label: s.label, street: s.street };
+  }
   $("locate-btn").onclick = () => {
     const btn = $("locate-btn");
     if (!navigator.geolocation) { showFind("Your browser can't share its location. Enter your postcode instead.", true); return; }
@@ -536,13 +538,12 @@
     } catch (_) { /* not important */ }
   }
   const b64 = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
-  async function setAlerts() {
-    const a = pick.value, note = $("alerts-note");
+  async function setAlerts(note = $("alerts-note"), btn = $("alerts-btn")) {
+    const a = pick.value;
     if (isIOSDevice && !isStandalone()) { // iPhones only allow alerts from apps on the Home Screen
       note.innerHTML = "On iPhone, reminders work once Santa Tracker is on your Home Screen: tap <b>📲 Install Web App</b> at the bottom, open it from your Home Screen, then turn reminders on there.";
       return;
     }
-    const btn = $("alerts-btn");
     btn.disabled = true; note.textContent = alertArea() === a ? "Turning reminders off…" : "Turning reminders on…";
     try {
       const reg = await swReady();
@@ -573,7 +574,88 @@
       note.textContent = "Sorry, reminders couldn't be turned on" + (err && err.message && err.message !== "failed" ? ` (${err.message})` : "") + ". Please try again later.";
     } finally { btn.disabled = false; }
   }
-  $("alerts-btn").onclick = setAlerts;
+  $("alerts-btn").onclick = () => setAlerts();
+
+  // ---- alerts pop-up (Tom, 2026-12-01): most people use the finder and never see the bell button ----
+  // Shows once, about 6 s after the page opens, to anyone who could get alerts but hasn't turned them on (iPhones not on
+  // the Home Screen too: the button then explains how). Not again for 7 days after closing it. Waits while the live map,
+  // another pop-up or the keyboard is in use (gives up after 2 minutes). Never after the last round.
+  // Preview it any time with ?alertpopup
+  const pop = $("alertpop"), popNote = $("alertpop-note"), popGo = $("alertpop-go"), popResult = $("alertpop-result");
+  const POP_KEY = "santa-alertpop", POP_REST = 7 * 864e5;
+  let popPlace = null; // what the pop-up last looked up: { q, area }
+  function popWanted() {
+    if (params.has("alertpopup")) return true;
+    if (alertArea() || !(canPush || (isIOSDevice && !isStandalone()))) return false;
+    if (canPush && Notification.permission === "denied") return false;
+    if (!rounds.some((r) => !r.special && !isDone(r))) return false;
+    try { if (Date.now() - Number(localStorage.getItem(POP_KEY) || 0) < POP_REST) return false; } catch (_) { return false; }
+    return true;
+  }
+  const popBusy = () => document.hidden || [...document.querySelectorAll(".sheet")].some((s) => !s.hidden)
+    || $("tracker-panel").classList.contains("open") || ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName);
+  function popShow() {
+    popNote.textContent = ""; popResult.hidden = true; popGo.hidden = false; popPlace = null;
+    pop.hidden = false; track("alertpop_show");
+  }
+  function popClose(signedUp) {
+    pop.hidden = true;
+    try { localStorage.setItem(POP_KEY, String(Date.now())); } catch (_) { /* ignore */ }
+    if (!signedUp) track("alertpop_close");
+  }
+  // The round for the place just found, in the pop-up (the page's finder shows the full answer too)
+  function popShowRound() {
+    const a = pick.value, rs = roundsFor(a).filter((r) => !isDone(r));
+    popResult.className = "find-result"; popResult.hidden = false;
+    popResult.innerHTML = rs.length ? `🎅 Your nearest round is <strong>${esc(a)}</strong>: ${datesHtml(rs)}.`
+      : `🎅 Santa's already been to <strong>${esc(a)}</strong> this year. Thank you for coming out!`;
+    popGo.hidden = !rs.length;
+    return rs.length > 0;
+  }
+  function popError(msg) { popResult.className = "find-result err"; popResult.innerHTML = esc(msg); popResult.hidden = false; }
+  async function popLookup(getPlace, btn, text) {
+    busy(btn, true, text);
+    try { const g = await getPlace(); showMatch(g.pt, g.label, g.street); return popShowRound(); }
+    catch (err) { popError(err instanceof TypeError ? "Couldn't look that up right now. Check your connection and try again." : err.message); return false; }
+    finally { busy(btn, false); }
+  }
+  const popInput = $("alertpop-input");
+  async function popFind() {
+    const q = popInput.value.trim();
+    if (!q) { popError("Enter your postcode or street first, or use your location."); popInput.focus(); return false; }
+    if (popPlace && popPlace.q === q && popPlace.area === pick.value) return true;
+    popInput.blur(); popNote.textContent = "";
+    const ok = await popLookup(() => lookupText(q), $("alertpop-form").querySelector(".find-go"), "");
+    popPlace = ok ? { q, area: pick.value } : null;
+    return ok;
+  }
+  $("alertpop-form").addEventListener("submit", (e) => { e.preventDefault(); popFind(); });
+  $("alertpop-locate").onclick = () => {
+    const btn = $("alertpop-locate");
+    if (!navigator.geolocation) { popError("Your browser can't share its location. Enter your postcode instead."); return; }
+    busy(btn, true, "Finding you…");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { busy(btn, false); popInput.value = ""; showMatch([pos.coords.latitude, pos.coords.longitude], "your location"); popPlace = { q: "", area: pick.value }; popShowRound(); },
+      (err) => { busy(btn, false); popError(err.code === 1 ? "Location access is turned off for this site. Enter your postcode instead." : "Couldn't get your location. Enter your postcode instead."); },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+  };
+  popGo.onclick = async () => {
+    const typed = popInput.value.trim();
+    if (!popPlace || (typed && typed !== popPlace.q)) { // nothing found yet: look it up first
+      if (!(await popFind())) return;
+      // iPhones only ask about notifications straight after a tap, and the look-up took a moment: one more tap
+      if (isIOSDevice && isStandalone()) { popNote.textContent = "Found you! Now tap 🔔 Set a notification."; return; }
+    }
+    if (alertArea() === pick.value) { pageToast(`🔔 You're already set for ${pick.value}`); popClose(true); return; }
+    await setAlerts(popNote, popGo);
+    if (alertArea() === pick.value) { track("alertpop_on"); popClose(true); }
+  };
+  pop.addEventListener("click", (e) => { if (e.target === pop || e.target.closest(".sheet-close")) popClose(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !pop.hidden) popClose(false); });
+  (function popWhenFree(tries) {
+    if (!popWanted() || tries > 24) return;
+    setTimeout(() => { if (!popWanted()) return; if (popBusy()) popWhenFree(tries + 1); else popShow(); }, tries ? 5000 : 6000);
+  })(0);
 
   // ---- calendar (.ics, all-day event) ----
   function addToCalendar(iso) {
