@@ -541,7 +541,7 @@
   async function setAlerts(note = $("alerts-note"), btn = $("alerts-btn")) {
     const a = pick.value;
     if (isIOSDevice && !isStandalone()) { // iPhones only allow alerts from apps on the Home Screen
-      note.innerHTML = "On iPhone, reminders work once Santa Tracker is on your Home Screen: tap <b>📲 Install Web App</b> at the bottom, open it from your Home Screen, then turn reminders on there.";
+      note.innerHTML = "On iPhone, reminders work once Track Huntingdon Santa is on your Home Screen: tap <b>📲 Install Web App</b> at the bottom, open it from your Home Screen, then turn reminders on there.";
       return;
     }
     btn.disabled = true; note.textContent = alertArea() === a ? "Turning reminders off…" : "Turning reminders on…";
@@ -941,7 +941,7 @@
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
   window.addEventListener("appinstalled", () => {
     installEvt = null; sheet.hidden = true; setTab("share"); track("install");
-    pageToast("Installed! Look for Santa Tracker on your home screen 🎅");
+    pageToast("Installed! Look for Track Huntingdon Santa on your home screen 🎅");
   });
   sheet.addEventListener("click", (e) => { if (e.target === sheet || e.target.closest(".sheet-close")) sheet.hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
