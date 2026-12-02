@@ -39,8 +39,15 @@ curl -s -c /tmp/c6 -b /tmp/c6 --data-urlencode "email=sarah@example.com" -d "pas
 grep -q '"hash": "\$2y\$' update/data/admins.json && ! grep -q "SantaSleigh2026" update/data/admins.json && ok "passwords stored scrambled only" || bad "password storage"
 curl -s -c $C1 -b $C1 $U/admin/routes.php > /tmp/r1.html; grep -q "Route planner" /tmp/r1.html && grep -q "Hartford" /tmp/r1.html && ok "route planner lists the rounds" || bad "route planner page"
 curl -s -c $C1 -b $C1 --data-urlencode "csrf=$(csrf /tmp/r1.html)" -d "round=Hartford" --data-urlencode $'roads=1. Barn Close\n- Main Street\n\n• Sapley Road\nBarn Close' -d "note=Starts at the church" $U/admin/routes.php | grep -q "Saved 3 roads for Hartford" && ok "roads saved (bullets/numbers removed, duplicates dropped)" || bad "roads not saved"
-curl -s -c $C1 -b $C1 $U/admin/ > /tmp/todo.html; grep -q "Still to do" /tmp/todo.html && grep -q "Roads for <b>Sawtry</b>" /tmp/todo.html && ! grep -q "Roads for <b>Hartford</b>" /tmp/todo.html && ok "Still to do lists unsaved rounds (not saved Hartford)" || bad "Still to do list wrong"
-grep -q 'routes.php?round=Sawtry#round-sawtry' /tmp/todo.html && ok "Still to do links to the round" || bad "Still to do link wrong"
+# "Still to do" only lists rounds still to come, so test with the last round of the season (Sawtry was used until it had been)
+LAST=$(php -r 'require "update/lib.php"; $r = array_filter(santa_routes_rounds(), fn($d) => $d >= date("Y-m-d")); echo $r ? array_key_last($r) : "";')
+curl -s -c $C1 -b $C1 $U/admin/ > /tmp/todo.html
+if [ -z "$LAST" ] || [ "$LAST" = "Hartford" ]; then ok "Still to do: no later round to test with (season over)"
+else
+  grep -q "Still to do" /tmp/todo.html && grep -q "Roads for <b>$LAST</b>" /tmp/todo.html && ! grep -q "Roads for <b>Hartford</b>" /tmp/todo.html && ok "Still to do lists unsaved rounds ($LAST, not saved Hartford)" || bad "Still to do list wrong"
+  ANCHOR=$(php -r 'require "update/lib.php"; echo santa_round_anchor($argv[1]);' "$LAST")
+  grep -q "routes.php?round=$(php -r 'echo rawurlencode($argv[1]);' "$LAST")#$ANCHOR" /tmp/todo.html && ok "Still to do links to the round" || bad "Still to do link wrong"
+fi
 php -r '$r=json_decode(file_get_contents("update/data/routes.json"),true)["rounds"]["Hartford"]; exit($r["roads"]===["Barn Close","Main Street","Sapley Road"] && $r["note"]==="Starts at the church" ? 0 : 1);' && ok "routes.json has the plan in order" || bad "routes.json wrong"
 grep -q "Require all denied" update/data/.htaccess && [ ! -e routes.json ] && ok "saved plans kept in the private folder" || bad "saved plans not private"
 curl -s $U/api/routes.php | grep -q '"rounds"' && ok "website plans API works" || bad "plans API broken"
