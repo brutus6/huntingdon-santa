@@ -2,7 +2,7 @@
 // (WordPress pages, wp-admin, the REST API) is left alone and never cached.
 // App files come from the network when online (so edits show straight away) and
 // from the cache when offline. Bump VERSION after big changes.
-const VERSION = "santa-202612041030";
+const VERSION = "santa-202612041033";
 const FILES = ["./", "index.html", "privacy/", "style.css", "app.js", "data.js", "areas.js", "manifest.webmanifest",
   "icons/favicon-32.png", "icons/logo-420.webp", "icons/logo-420.jpg", "icons/santa-192.png", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png"];
 const APP_PATHS = new Set(FILES.map((f) => new URL(f, self.registration.scope).pathname));
