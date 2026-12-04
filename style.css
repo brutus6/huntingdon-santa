@@ -59,7 +59,10 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 .rounds .d b { display: block; font-size: 1.25rem; color: var(--red); line-height: 1.1; }
 .rounds .d span { font-size: .7rem; text-transform: uppercase; color: var(--muted); }
 .rounds .a { flex: 1; font-weight: 600; }
-.rounds li.past { opacity: .45; }
+/* Rounds that have been: grey, not faded (fading failed the contrast check; this grey passes 4.5:1) */
+.rounds li.past .a, .rounds li.past .when, .rounds li.past .d b, .rounds li.past .d span { color: #6b5c55; }
+.rounds li.past .a { font-weight: 500; }
+.rounds li.past .d { background: #f3ede7; }
 .rounds li.today { background: #fff3d6; border-radius: 12px; border-bottom-color: transparent; }
 .rounds li.today .a::after { content: "TONIGHT"; margin-left: 8px; font-size: .7rem; color: #fff; background: var(--red); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
 .rounds li.mine .a { color: var(--green); }
