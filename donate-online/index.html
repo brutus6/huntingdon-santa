@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<script>
+  if (location.hostname === "app.huntingdonsanta.co.uk") location.replace("https://huntingdonsanta.co.uk/donate-online/" + location.hash);
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Donate | Huntingdon Santa</title>
+<meta name="description" content="Donate to Huntingdon Santa online by bank transfer, PayPal or GoFundMe. Everything raised goes to good local causes.">
+<meta name="theme-color" content="#b3121f">
+<meta name="apple-mobile-web-app-title" content="Track Huntingdon Santa">
+<link rel="canonical" href="https://huntingdonsanta.co.uk/donate-online/">
+<link rel="icon" href="../icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../style.css?v=202612041030">
+<style>
+  .page h2 { margin-top: 0; }
+  .page p, .page li { color: var(--ink); }
+  .page ul { padding-left: 1.2em; }
+  .page li { margin: 6px 0; }
+  .page a:not(.btn) { color: var(--red-dark); }
+  .page .btn { margin-top: 10px; }
+  .back { display: inline-block; margin: 4px 0 0; color: #fff; text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="../"><img src="../icons/logo-420.jpg" srcset="../icons/logo-420.jpg 420w, ../icons/logo-840.jpg 840w" sizes="(max-width: 477px) 88vw, 420px" width="420" height="120" alt="Huntingdon Santa" fetchpriority="high"></a>
+  <div><a class="back" href="../">← Back to Santa</a></div>
+</header>
+
+<main class="page">
+  <section class="card hero" style="text-align:left">
+    <p class="eyebrow">Huntingdon Santa</p>
+    <h1>🎁 Donate to Huntingdon Santa</h1>
+    <p>Everything raised goes to good local causes. If you didn't have any cash on you when Santa came by, or you'd like to give a little extra, you can donate online in a minute. Thank you!</p>
+  </section>
+
+  <section class="card">
+    <h2>Ways to donate</h2>
+    <div class="donate">
+      <a href="https://paymentrequest.natwestpayit.com/reusable-links/59f1a630-c70f-4f4e-ac85-f595466836fd" target="_blank" rel="noopener" data-ev="donate_bank"><span class="i">🏦</span>
+        <span><b>Donate via your bank</b><small>NatWest Payit: no fees, straight from your banking app</small></span></a>
+      <a href="https://www.paypal.com/ncp/payment/Z3H8BT2YP44QY" target="_blank" rel="noopener" data-ev="donate_paypal"><span class="i">💳</span>
+        <span><b>PayPal</b><small>Pay with PayPal or a card</small></span></a>
+      <a href="https://www.gofundme.com/f/huntingdonsanta" target="_blank" rel="noopener" data-ev="donate_gofundme"><span class="i">💚</span>
+        <span><b>GoFundMe</b><small>Give through our GoFundMe page</small></span></a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🎅 On the night</h2>
+    <p>You can also give to Santa's helpers when the sleigh comes down your street. Find out when Santa's visiting you, and follow him live on the night.</p>
+    <a class="btn" href="../#mine" data-ev="donate_find">🔎 When is Santa in my street?</a>
+    <a class="btn ghost" href="../santa/" data-ev="donate_about">🎄 About Huntingdon Santa</a>
+  </section>
+  <footer class="foot">
+    <p>Run by volunteers from Huntingdon Santa CIC<br>Company no. 16830709<br>Orchard House, The Lane, Easton, Huntingdon PE28 0TY</p>
+    <p><a href="../">← Back to Santa</a></p>
+  </footer>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="../#home">🎅<span>Track Santa</span></a>
+  <a href="../#rounds">🗓️<span>Rounds</span></a>
+  <a href="../#donate">🎁<span>Donate</span></a>
+  <a href="../#help">🙋<span>Help</span></a>
+  <a href="../#install" class="tab-install-link">📲<span>Install Web App</span></a>
+</nav>
+
+<script>
+  // Visit and button counts, no cookies (same counter as the rest of the site)
+  const santaCount = (e) => { try { navigator.sendBeacon("/api/count.php", new URLSearchParams({ e })); } catch (_) {} };
+  santaCount("view_donate");
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-ev]"); if (a) santaCount(a.dataset.ev); });
+</script>
+</body>
+</html>

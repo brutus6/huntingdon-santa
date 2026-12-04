@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<script>
+  if (location.hostname === "app.huntingdonsanta.co.uk") location.replace("https://huntingdonsanta.co.uk/santa/" + location.hash);
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About us | Huntingdon Santa</title>
+<meta name="description" content="Meet Huntingdon Santa: local volunteers who help Santa tour Huntingdon and the villages on his sleigh every December, collecting for good local causes.">
+<meta name="theme-color" content="#b3121f">
+<meta name="apple-mobile-web-app-title" content="Track Huntingdon Santa">
+<link rel="canonical" href="https://huntingdonsanta.co.uk/santa/">
+<link rel="icon" href="../icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../style.css?v=202612041030">
+<style>
+  .page h2 { margin-top: 0; }
+  .page p, .page li { color: var(--ink); }
+  .page ul { padding-left: 1.2em; }
+  .page li { margin: 6px 0; }
+  .page a:not(.btn) { color: var(--red-dark); }
+  .page .btn { margin-top: 10px; }
+  .back { display: inline-block; margin: 4px 0 0; color: #fff; text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="../"><img src="../icons/logo-420.jpg" srcset="../icons/logo-420.jpg 420w, ../icons/logo-840.jpg 840w" sizes="(max-width: 477px) 88vw, 420px" width="420" height="120" alt="Huntingdon Santa" fetchpriority="high"></a>
+  <div><a class="back" href="../">← Back to Santa</a></div>
+</header>
+
+<main class="page">
+  <section class="card hero" style="text-align:left">
+    <p class="eyebrow">Huntingdon Santa</p>
+    <h1>🎅 Who are we?</h1>
+    <p>Every December, Santa takes a break from the North Pole to visit Huntingdon! We're <b>Huntingdon Santa</b>, a team of local volunteers who help him tour the streets of Huntingdon and the villages around it on his sleigh, spreading Christmas cheer and collecting for good local causes.</p>
+    <a class="btn" href="../#mine" data-ev="about_find">🔎 When is Santa in my street?</a>
+  </section>
+
+  <section class="card">
+    <h2>✨ What happens on a round night?</h2>
+    <ul>
+      <li>From 1 to 21 December the sleigh visits a different area most nights, from Sawtry and Alconbury Weald to Godmanchester, the Hemingfords and Hinchingbrooke.</li>
+      <li>Santa sets off at 6:30pm on weekdays and 4:30pm at weekends, and goes round the streets of that night's area.</li>
+      <li>Listen out for the sleigh, come outside and give him a big wave! Our helpers will come and say hello and collect donations.</li>
+      <li>You can follow the sleigh live on our map, see the roads we're planning to visit, and get a heads-up on your phone when Santa's getting near you.</li>
+    </ul>
+    <a class="btn green" href="../#rounds" data-ev="about_rounds">🗓️ See all the rounds</a>
+  </section>
+
+  <section class="card">
+    <h2>🎄 And on Christmas Eve?</h2>
+    <p>That's Santa's busiest night of all. He's off flying all around the world, so there's no sleigh round in Huntingdon, but we're sure he'll be passing overhead!</p>
+  </section>
+
+  <section class="card">
+    <h2>💚 Run by volunteers, for our community</h2>
+    <p>Huntingdon Santa CIC is completely non-profit and run by volunteers in their spare time. They give up their cold winter nights to make this happen, so please be kind to them, on the street and online.</p>
+    <p>Everything raised goes to good local causes.</p>
+    <a class="btn" href="../donate-online/" data-ev="about_donate">🎁 Donate online</a>
+  </section>
+
+  <section class="card">
+    <h2>🙋 Want to help Santa?</h2>
+    <p>Santa can't do it without his helpers. Join our volunteers' WhatsApp group to sign up for rounds, and follow us on Facebook for news on the night.</p>
+    <a class="btn green" href="https://chat.whatsapp.com/H4U7P81veX4KeOAUbUECOD" target="_blank" rel="noopener" data-ev="whatsapp">💬 Join the volunteers' WhatsApp</a>
+    <a class="btn ghost" href="https://www.facebook.com/huntingdonsanta/" target="_blank" rel="noopener" data-ev="facebook">👍 Follow us on Facebook</a>
+  </section>
+  <footer class="foot">
+    <p>Run by volunteers from Huntingdon Santa CIC<br>Company no. 16830709<br>Orchard House, The Lane, Easton, Huntingdon PE28 0TY</p>
+    <p><a href="../">← Back to Santa</a></p>
+  </footer>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <a href="../#home">🎅<span>Track Santa</span></a>
+  <a href="../#rounds">🗓️<span>Rounds</span></a>
+  <a href="../#donate">🎁<span>Donate</span></a>
+  <a href="../#help">🙋<span>Help</span></a>
+  <a href="../#install" class="tab-install-link">📲<span>Install Web App</span></a>
+</nav>
+
+<script>
+  // Visit and button counts, no cookies (same counter as the rest of the site)
+  const santaCount = (e) => { try { navigator.sendBeacon("/api/count.php", new URLSearchParams({ e })); } catch (_) {} };
+  santaCount("view_about");
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-ev]"); if (a) santaCount(a.dataset.ev); });
+</script>
+</body>
+</html>

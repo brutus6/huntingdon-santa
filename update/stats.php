@@ -18,7 +18,7 @@ $labels = [
     'calendar_add' => 'Added to calendar', 'install' => 'App installed', 'share' => 'Shares', 'kind_more' => 'Read the families reminder',
     'whatsapp' => 'Volunteer WhatsApp taps', 'facebook' => 'Facebook taps', 'game_link' => 'Game card taps', 'view_gallery_link' => 'Gallery card taps',
     'donate_bank' => 'Donate: bank', 'donate_paypal' => 'Donate: PayPal', 'donate_gofundme' => 'Donate: GoFundMe',
-    'game_start' => 'Games started', 'game_end' => 'Games finished', 'gallery_upload' => 'Gallery uploads', 'alerts_on' => 'Alerts turned on', 'alerts_off' => 'Alerts turned off', 'alertpop_show' => 'Alerts pop-up shown', 'alertpop_close' => 'Alerts pop-up closed', 'alertpop_on' => 'Alerts turned on from the pop-up', 'roads_view' => 'Planned roads viewed',
+    'game_start' => 'Games started', 'game_end' => 'Games finished', 'gallery_upload' => 'Gallery uploads', 'alerts_on' => 'Alerts turned on', 'alerts_off' => 'Alerts turned off', 'view_about' => 'About page views', 'view_donate' => 'Donate page views', 'about_find' => 'About: street finder taps', 'about_rounds' => 'About: rounds taps', 'about_donate' => 'About: donate taps', 'donate_find' => 'Donate page: street finder taps', 'donate_about' => 'Donate page: about taps', 'alertpop_show' => 'Alerts pop-up shown', 'alertpop_close' => 'Alerts pop-up closed', 'alertpop_on' => 'Alerts turned on from the pop-up', 'roads_view' => 'Planned roads viewed',
 ];
 $days = [];
 if ($ok) {
