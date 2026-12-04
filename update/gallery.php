@@ -141,7 +141,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
       <div class="meta"><b><?= $h($it['round']) ?></b> · <?= $h($it['type'] === 'image' ? 'Photo' : 'Video') ?>
         <?= $it['message'] !== '' ? ' · “' . $h($it['message']) . '”' : '' ?><?= $it['name'] !== '' ? ' · from ' . $h($it['name']) : '' ?><br>
         <b>Reported <?= count($rep['reports']) ?> time<?= count($rep['reports']) === 1 ? '' : 's' ?>:</b>
-        <ul class="small"><?php foreach ($rep['reports'] as $r): ?><li><?= $h(date('D j M, H:i', strtotime($r['time']) ?: time())) ?>: <?= $r['why'] !== '' ? '“' . $h($r['why']) . '”' : 'no reason given' ?></li><?php endforeach; ?></ul></div>
+        <ul class="small"><?php foreach ($rep['reports'] as $r): ?><li><?= $h(date('D j M, H:i', strtotime($r['time']) ?: time())) ?>: <?= $r['why'] !== '' ? '“' . $h($r['why']) . '”' : 'no reason given' ?><?= !empty($r['email']) ? ' · from <a href="mailto:' . $h($r['email']) . '">' . $h($r['email']) . '</a>' : '' ?></li><?php endforeach; ?></ul></div>
       <form method="post" class="row">
         <input type="hidden" name="id" value="<?= $h($it['id']) ?>"><input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
         <button class="yes" name="action" value="keep">✅ Keep it (show again)</button>

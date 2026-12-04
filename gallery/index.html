@@ -23,7 +23,7 @@
 <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=202612041546">
+<link rel="stylesheet" href="/style.css?v=202612041857">
 <style>
   .intro { text-align: center; border-top: 6px solid var(--gold); }
   .intro h1 { margin: 2px 0 6px; }
@@ -61,7 +61,16 @@
   .viewer .info { color: #fff; text-align: center; margin: 10px 0; max-width: 520px; }
   .viewer .info b { color: var(--gold); }
   .viewer .row { display: flex; gap: 10px; }
+  .viewer .row[hidden] { display: none; }
   .viewer .row .btn { width: auto; margin: 0; padding: 10px 16px; }
+  .viewer .report { background: var(--cream); border-radius: 14px; padding: 14px; width: 100%; max-width: 440px; margin-top: 8px; max-height: 60vh; overflow: auto; }
+  .viewer .report h3 { margin: 0 0 6px; }
+  .viewer .report label { display: block; font-weight: 700; margin: 10px 0 4px; }
+  .viewer .report textarea, .viewer .report input { width: 100%; font: inherit; padding: 10px; border-radius: 10px; border: 2px solid #e6d9cc; background: #fff; box-sizing: border-box; }
+  .viewer .report textarea { min-height: 70px; resize: vertical; }
+  .viewer .report .err { color: #a3172b; font-weight: 700; margin: 8px 0 0; }
+  .viewer .report .row { margin-top: 12px; }
+  .viewer.reporting img, .viewer.reporting video { max-height: 22vh; }
   .viewer .x { position: absolute; top: 12px; right: 14px; background: none; border: 0; color: #fff; font-size: 1.8rem; cursor: pointer; }
 </style>
 </head>
@@ -140,10 +149,23 @@
   <button class="x" type="button" id="close" aria-label="Close">✕</button>
   <div id="view-media"></div>
   <div class="info" id="view-info"></div>
-  <div class="row">
+  <div class="row" id="view-buttons">
     <button class="btn ghost" type="button" id="report">🚩 Report</button>
     <button class="btn" type="button" id="close2">Close</button>
   </div>
+  <form class="report" id="report-form" hidden novalidate>
+    <h3>🚩 Report this</h3>
+    <p class="hint" style="margin:0">We'll hide it straight away while our volunteers take a look.</p>
+    <label for="report-why">What's wrong with it? <span class="hint">(required)</span></label>
+    <textarea id="report-why" maxlength="300" required placeholder="e.g. My child is in this photo and I didn't agree to it being shared"></textarea>
+    <label for="report-email">Your email <span class="hint">(required, never shown, only used to contact you about your report)</span></label>
+    <input type="email" id="report-email" maxlength="254" required autocomplete="email" placeholder="you@example.com">
+    <p class="err" id="report-err" role="alert" hidden></p>
+    <div class="row">
+      <button class="btn" type="submit" id="report-send">🚩 Send report</button>
+      <button class="btn ghost" type="button" id="report-cancel">Cancel</button>
+    </div>
+  </form>
 </div>
 
 <nav class="tabs" aria-label="Sections">
@@ -155,7 +177,7 @@
 </nav>
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
 
-<script src="/data.js?v=202612041546"></script>
+<script src="/data.js?v=202612041857"></script>
 <script>
 (function () {
   "use strict";
@@ -193,20 +215,37 @@
     $("view-media").innerHTML = current.type === "image" ? `<img src="${media(current)}" alt="Photo from ${esc(current.round)}">`
       : `<video src="${media(current)}" controls autoplay playsinline></video>`;
     $("view-info").innerHTML = `<b>${esc(current.round)}</b>${current.message ? "<br>" + esc(current.message) : ""}${current.name ? `<br><small>Shared by ${esc(current.name)}</small>` : ""}`;
+    showReport(false);
     $("viewer").hidden = false;
   });
-  const closeView = () => { $("viewer").hidden = true; $("view-media").innerHTML = ""; };
+  const closeView = () => { $("viewer").hidden = true; $("view-media").innerHTML = ""; showReport(false); };
   $("close").onclick = $("close2").onclick = closeView;
   $("viewer").addEventListener("click", (e) => { if (e.target === $("viewer")) closeView(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeView(); });
-  $("report").onclick = () => {
+  // Report: a reason and a contact email are both required (report.php checks them too)
+  function showReport(on) {
+    $("report-form").hidden = !on; $("view-buttons").hidden = on; $("viewer").classList.toggle("reporting", on);
+    $("report-err").hidden = true; $("report-send").disabled = false;
+    if (on) $("report-why").focus();
+  }
+  const reportErr = (m, el) => { $("report-err").textContent = m; $("report-err").hidden = false; if (el) el.focus(); };
+  $("report").onclick = () => { if (current) showReport(true); };
+  $("report-cancel").onclick = () => showReport(false);
+  $("report-form").onsubmit = (e) => {
+    e.preventDefault();
     if (!current) return;
-    const why = prompt("What's wrong with it? (optional)") ;
-    if (why === null) return;
-    fetch("/gallery/report.php", { method: "POST", body: new URLSearchParams({ id: current.id, why }) })
-      .then((r) => { if (r.ok) { items = items.filter((x) => x !== current); draw(); } toast(r.ok ? "Thank you. We've hidden it while our volunteers take a look." : "Sorry, that didn't send. Please email us instead."); })
-      .catch(() => toast("Sorry, that didn't send. Please email us instead."));
-    closeView();
+    const why = $("report-why").value.trim().replace(/\s+/g, " "), email = $("report-email").value.trim();
+    if (why.length < 10) return reportErr("Please tell us what's wrong with it (a sentence is fine).", $("report-why"));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reportErr("Please give an email address so we can contact you about your report.", $("report-email"));
+    $("report-send").disabled = true;
+    const item = current;
+    fetch("/gallery/report.php", { method: "POST", body: new URLSearchParams({ id: item.id, why, email }) })
+      .then((r) => r.json().catch(() => ({})).then((j) => ({ ok: r.ok && j.ok, error: j.error })))
+      .then(({ ok, error }) => {
+        if (ok) { items = items.filter((x) => x !== item); draw(); $("report-why").value = ""; closeView(); toast("Thank you. We've hidden it while our volunteers take a look."); }
+        else { $("report-send").disabled = false; reportErr(error || "Sorry, that didn't send. Please email us instead."); }
+      })
+      .catch(() => { $("report-send").disabled = false; reportErr("Sorry, that didn't send. Please email us instead."); });
   };
 
   // ---- sharing form ----
