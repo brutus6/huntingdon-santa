@@ -1034,5 +1034,84 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderAll(); loadStatus(); } });
   setInterval(renderAll, 60e3);
 
+  // ---------- "Ask Santa's helpers" chat ----------
+  // The button only shows while /api/chat.php says the chat is open (live 8am-10pm, or practice for signed-in admins).
+  // Questions go to /api/chat.php; the NAS answers them (usually within half a minute). The conversation is kept on
+  // this phone for a day (localStorage "santaChat") so volunteers' later answers still arrive.
+  (function chat() {
+    const fab = $("chat-fab"), sheet = $("chat-sheet"), log = $("chat-log"), form = $("chat-form"), input = $("chat-input");
+    const typing = $("chat-typing"), note = $("chat-note");
+    if (!fab || !sheet) return;
+    const API = "/api/chat.php";
+    let conv = null, seen = 0, waiting = false, pollT = null, waitSince = 0;
+    try { const c = JSON.parse(localStorage.getItem("santaChat") || "null"); if (c && Date.now() - c.at < 864e5 && /^[a-f0-9]{24}$/.test(c.id)) conv = c; } catch (_) { /* none */ }
+    const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const save = () => { try { localStorage.setItem("santaChat", JSON.stringify(conv)); } catch (_) { /* private mode */ } };
+    // Only our own website and the volunteers' WhatsApp become links
+    const linkify = (el, text) => {
+      text.split(/((?:https?:\/\/)?(?:www\.)?(?:huntingdonsanta\.co\.uk|chat\.whatsapp\.com)[^\s]*)/).forEach((part, i) => {
+        if (i % 2 === 0) { el.appendChild(document.createTextNode(part)); return; }
+        const m = part.match(/^(.*?)([.,!?;:)]*)$/), a = document.createElement("a");
+        a.href = /^https?:/.test(m[1]) ? m[1] : "https://" + m[1]; a.textContent = m[1]; a.target = "_blank"; a.rel = "noopener";
+        el.appendChild(a); if (m[2]) el.appendChild(document.createTextNode(m[2]));
+      });
+    };
+    const add = (who, text) => {
+      const d = document.createElement("div"); d.className = "chat-msg " + who; linkify(d, text);
+      log.appendChild(d); log.scrollTop = log.scrollHeight;
+    };
+    const show = (msgs) => { (msgs || []).forEach((m) => { if (m.n > seen) { add(m.who, m.text); seen = m.n; } }); };
+    const setWaiting = (w) => {
+      waiting = w; typing.hidden = !w;
+      if (w && !waitSince) waitSince = Date.now(); if (!w) waitSince = 0;
+      note.textContent = w && Date.now() - waitSince > 60e3 ? "Still working on it… it can take a minute when it's busy." : "";
+    };
+    async function poll() {
+      clearTimeout(pollT);
+      if (!conv) return;
+      try {
+        const r = await (await fetch(`${API}?action=poll&conv=${conv.id}&after=${seen}`, { cache: "no-store" })).json();
+        if (r.ok) {
+          const fresh = (r.msgs || []).filter((m) => m.n > seen && m.who !== "you");
+          show(r.msgs); setWaiting(!!r.waiting);
+          if (fresh.length) { conv.at = Date.now(); save(); if (sheet.hidden) fab.classList.add("chat-new"); }
+        }
+      } catch (_) { /* try again shortly */ }
+      if (waiting && Date.now() - waitSince > 4 * 60e3) { setWaiting(false); note.textContent = "Sorry, our helper is taking a long time. Please try again, or ask us on Facebook."; }
+      pollT = setTimeout(poll, waiting ? 2500 : (sheet.hidden ? 120e3 : 20e3));
+    }
+    async function status() {
+      try {
+        const r = await (await fetch(`${API}?action=status`, { cache: "no-store", credentials: "same-origin" })).json();
+        fab.hidden = !r.open; $("chat-test").hidden = !r.test;
+        if (r.open && conv) poll();
+      } catch (_) { fab.hidden = true; }
+    }
+    fab.onclick = () => {
+      track("chat_open"); sheet.hidden = false; fab.classList.remove("chat-new");
+      if (conv && !seen) poll(); else if (conv) { clearTimeout(pollT); pollT = setTimeout(poll, waiting ? 2500 : 20e3); }
+      setTimeout(() => input.focus(), 350);
+    };
+    sheet.addEventListener("click", (e) => { if (e.target === sheet || e.target.closest(".sheet-close")) sheet.hidden = true; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") sheet.hidden = true; });
+    input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      if (!conv) { conv = { id: newId(), at: Date.now() }; save(); }
+      input.value = ""; input.style.height = "auto"; note.textContent = "";
+      try {
+        const r = await (await fetch(API, { method: "POST", credentials: "same-origin", body: new URLSearchParams({ action: "send", conv: conv.id, text }) })).json();
+        if (!r.ok) { add("you", text); add("error", r.error || "Sorry, that didn't send. Please try again."); return; }
+        if (!seen) track("chat_first_question");
+        show(r.msgs); conv.at = Date.now(); save(); setWaiting(true); clearTimeout(pollT); pollT = setTimeout(poll, 2500);
+      } catch (_) { input.value = text; note.textContent = "Couldn't send: are you online? Please try again."; }
+    });
+    setTimeout(status, 1500);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) status(); });
+  })();
+
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

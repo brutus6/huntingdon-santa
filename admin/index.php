@@ -92,6 +92,8 @@ if ($ok) {
     $today = date('Y-m-d');
     $stats = json_decode((string) @file_get_contents(__DIR__ . '/../api/data/stats-' . date('Y-m') . '.json'), true) ?: [];
     $views = $stats[$today]['view_home'] ?? 0;
+    $chatMode = (json_decode((string) @file_get_contents($dataDir . '/chat-settings.json'), true) ?: [])['mode'] ?? 'off';
+    $chatNeeds = count(array_filter((json_decode((string) @file_get_contents($dataDir . '/chat.json'), true) ?: [])['convs'] ?? [], fn($c) => !empty($c['human'])));
     $status = json_decode((string) @file_get_contents(__DIR__ . '/../sleigh-status.json'), true);
     if (is_array($status) && substr((string) ($status['updated'] ?? ''), 0, 10) !== $today) $status = null; // resets at midnight
     $level = $status['level'] ?? 'green';
@@ -189,6 +191,7 @@ if ($ok) {
     <a class="tile" href="/update/stats.php"><span class="i">📊</span><b>Visitor counts</b><small><?= $views ?> main page views today</small></a>
     <a class="tile" href="routes.php"><span class="i">🗺️</span><b>Route planner</b><small>Rough list of roads for each round</small></a>
     <a class="tile" href="sleigh.php"><span class="i">📡</span><b>Sleigh tracker</b><small>Position feed and "Santa's nearby" alerts</small></a>
+    <a class="tile" href="chat.php"><span class="i">💬</span><b>Chat<?= $chatNeeds ? ' <span class="badge">' . $chatNeeds . '</span>' : '' ?></b><small>Ask Santa's helpers: <?= htmlspecialchars($chatMode) ?><?= $chatNeeds ? ', ' . $chatNeeds . ' need a volunteer' : '' ?></small></a>
     <?php if ($me && ($me['role'] ?? '') === 'owner'): ?>
     <a class="tile" href="users.php"><span class="i">👥</span><b>Manage admin users</b><small>Add people, reset passwords</small></a>
     <?php endif; ?>

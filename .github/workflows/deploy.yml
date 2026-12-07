@@ -29,6 +29,7 @@ jobs:
           php update/selftest.php
           bash update/test/run-gallery-test.sh
           bash update/test/run-admin-test.sh
+          bash update/test/run-chat-test.sh
 
       # update/config.php holds the leaders' PIN (scrambled) and the Home Assistant webhook. It is made here
       # from the repository secrets UPDATE_PIN, HA_WEBHOOK_URL, TURNSTILE_SECRET and SITE_TOKEN and is never stored in the repository.

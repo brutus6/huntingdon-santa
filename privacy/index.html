@@ -24,7 +24,7 @@
 <link rel="icon" href="../icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="stylesheet" href="../style.css?v=202612041857">
+<link rel="stylesheet" href="../style.css?v=202612072035">
 <style>
   .policy h2 { margin-top: 0; }
   .policy h3 { font-size: 1.05rem; color: var(--red-dark); margin: 18px 0 6px; }
@@ -75,6 +75,7 @@
     <table>
       <tr><th>What</th><th>Why</th><th>How long</th></tr>
       <tr><td>Your chosen area (<code>santa-area</code>)</td><td>So the app remembers which round to show you</td><td>Until you clear it or pick another area</td></tr>
+      <tr><td>Your chat with our helper (<code>santaChat</code>), if you use it</td><td>So answers still reach you if you close the page</td><td>One day</td></tr>
       <tr><td>A saved copy of the app</td><td>So the app opens quickly and works with a weak signal</td><td>Until you clear your browser data or uninstall the app</td></tr>
     </table>
     <p>To remove them, clear this site's data in your browser settings, or uninstall the app.</p>
@@ -108,6 +109,13 @@
     <p>When you turn on reminders after finding your street, we also store a location for it with your push code. If you typed a street or postcode, that's the location of that street or postcode (to about 10 metres; it's a public place, never your house number) plus the street's name. If you used "Use my location", it's rounded to about 100 metres and has no street name. On round nights we compare it with where the sleigh is, so we can send heads-ups as he gets close and heading your way, and "he's on your road".</p>
     <p>We keep that location and street name for <b>one month</b> and then delete them automatically (your reminders carry on without it). It isn't linked to your name, and we don't share it. Turning reminders off deletes it straight away.</p>
     <p>To work this out, the sleigh's own phone sends us its position during a round. We keep only that night's trail, and it's replaced the next round day.</p>
+  </section>
+
+  <section class="card" id="chat">
+    <h2>"Ask Santa's helpers" chat</h2>
+    <p>The chat is answered by an <b>automatic helper</b>, not a person. Your messages are stored on our own server so the helper, and if needed one of our volunteers, can answer them. To write its answers, the helper sends your question, with the chat so far, to <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Anthropic</a>'s Claude AI service. We don't ask for your name and don't keep your internet address (to stop misuse we keep a scrambled version of it for one day only).</p>
+    <p>If the helper can't answer, it may ask whether you'd like to leave an email address so a volunteer can reply. That's up to you; we only use it to answer your question. <b>Please don't share other personal details</b> such as your address or children's names.</p>
+    <p>Conversations, and any email address in them, are deleted automatically <b>30 days</b> after the last message. Your phone remembers the conversation for one day (<code>santaChat</code>, see above).</p>
   </section>
 
   <section class="card">

@@ -29,7 +29,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202612041857">
+<link rel="stylesheet" href="style.css?v=202612072035">
 <!-- seo:jsonld -->
 <script type="application/ld+json">
 {
@@ -952,6 +952,27 @@
   </div>
 </div>
 
+<!-- "Ask Santa's helpers" chat (app.js "chat"; answers from the NAS via /api/chat.php). Hidden unless the chat is open. -->
+<button id="chat-fab" class="chat-fab" type="button" hidden aria-haspopup="dialog">💬 <span>Ask us</span></button>
+<div id="chat-sheet" class="sheet" hidden>
+  <div class="sheet-card chat-card" role="dialog" aria-modal="true" aria-labelledby="chat-title">
+    <button class="sheet-close" type="button" aria-label="Close">✕</button>
+    <h3 id="chat-title">💬 Ask Santa's helpers</h3>
+    <p class="chat-about">An <b>automatic helper</b> answers (a computer, not a person, and not Santa!). Anything it can't answer goes to our volunteers.
+      Please don't share personal details. <a href="/privacy/#chat">Privacy</a></p>
+    <p id="chat-test" class="chat-test" hidden>🧪 Practice mode: only admins can see this chat.</p>
+    <div id="chat-log" class="chat-log" aria-live="polite">
+      <div class="chat-msg helper">Hi! 🎅 Ask me about the rounds, start times, planned roads, where Santa is right now, the alerts, or donating.</div>
+    </div>
+    <p id="chat-typing" class="chat-typing" hidden>Santa's helper is typing<span>.</span><span>.</span><span>.</span></p>
+    <form id="chat-form" class="chat-form" autocomplete="off">
+      <textarea id="chat-input" rows="1" maxlength="500" placeholder="Type your question…" aria-label="Your question" enterkeyhint="send"></textarea>
+      <button class="btn chat-send" type="submit" aria-label="Send">➤</button>
+    </form>
+    <p id="chat-note" class="tiny" aria-live="polite"></p>
+  </div>
+</div>
+
 <nav class="tabs" aria-label="Sections">
   <a href="#home">🎅<span>Track Santa</span></a>
   <a href="#rounds">🗓️<span>Rounds</span></a>
@@ -960,8 +981,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the web app">📲<span>Install Web App</span></button>
 </nav>
 
-<script src="data.js?v=202612041857"></script>
-<script src="areas.js?v=202612041857"></script>
-<script src="app.js?v=202612041857"></script>
+<script src="data.js?v=202612072035"></script>
+<script src="areas.js?v=202612072035"></script>
+<script src="app.js?v=202612072035"></script>
 </body>
 </html>
