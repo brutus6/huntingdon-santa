@@ -1104,7 +1104,7 @@
         }
       } catch (_) { /* try again shortly */ }
       if (waiting && Date.now() - waitSince > 4 * 60e3) { setWaiting(false); note.textContent = "Sorry, our helper is taking a long time. Please try again, or ask us on Facebook."; }
-      pollT = setTimeout(poll, waiting ? 2500 : (sheet.hidden ? 120e3 : 20e3));
+      pollT = setTimeout(poll, waiting ? 1500 : (sheet.hidden ? 120e3 : 20e3));
     }
     async function status() {
       try {
@@ -1115,7 +1115,7 @@
     }
     fab.onclick = () => {
       track("chat_open"); sheet.hidden = false; fab.classList.remove("chat-new");
-      if (conv && !seen) poll(); else if (conv) { clearTimeout(pollT); pollT = setTimeout(poll, waiting ? 2500 : 20e3); }
+      if (conv && !seen) poll(); else if (conv) { clearTimeout(pollT); pollT = setTimeout(poll, waiting ? 1500 : 20e3); }
       setTimeout(() => input.focus(), 350);
     };
     sheet.addEventListener("click", (e) => { if (e.target === sheet || e.target.closest(".sheet-close")) sheet.hidden = true; });
@@ -1132,7 +1132,7 @@
         const r = await (await fetch(API, { method: "POST", credentials: "same-origin", body: new URLSearchParams({ action: "send", conv: conv.id, text }) })).json();
         if (!r.ok) { add("you", text); add("error", r.error || "Sorry, that didn't send. Please try again."); return; }
         if (!seen) track("chat_first_question");
-        show(r.msgs); conv.at = Date.now(); save(); setWaiting(true); clearTimeout(pollT); pollT = setTimeout(poll, 2500);
+        show(r.msgs); conv.at = Date.now(); save(); setWaiting(true); clearTimeout(pollT); pollT = setTimeout(poll, 1500);
       } catch (_) { input.value = text; note.textContent = "Couldn't send: are you online? Please try again."; }
     });
     setTimeout(status, 1500);
