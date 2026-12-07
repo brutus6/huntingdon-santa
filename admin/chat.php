@@ -96,7 +96,7 @@ $when = fn(int $t) => date('Y-m-d') === date('Y-m-d', $t) ? date('H:i', $t) : da
     <p class="small"><?= !empty($c['human']) ? '<span class="badge">Needs a volunteer</span> ' : '' ?><?= !empty($c['test']) ? '<span class="badge grey">admin test</span> ' : '' ?>
       Started <?= $h($when((int) ($c['started'] ?? 0))) ?><?= !empty($c['email']) ? ' · email: <a href="mailto:' . $h($c['email']) . '?subject=' . rawurlencode('Your question to Huntingdon Santa') . '">' . $h($c['email']) . '</a>' : '' ?><?= !empty($c['pending']) ? ' · <i>waiting for the helper…</i>' : '' ?></p>
     <?php foreach ($c['msgs'] ?? [] as $m): ?>
-      <div class="msg <?= $h($m['who']) ?>"><small><?= $m['who'] === 'you' ? 'Visitor' : ($m['who'] === 'team' ? 'Volunteer (' . $h($m['by'] ?? '') . ')' : 'Automatic helper') ?> · <?= $h($when((int) $m['t'])) ?></small><?= $h($m['text']) ?></div>
+      <div class="msg <?= $h($m['who']) ?>"><small><?= $m['who'] === 'you' ? 'Visitor' : ($m['who'] === 'team' ? 'Volunteer (' . $h($m['by'] ?? '') . ')' : 'Automatic helper') ?> · <?= $h($when((int) $m['t'])) ?></small><?= $h($m['text']) ?><?= !empty($m['buttons']) ? '<small>Buttons: ' . $h(implode(', ', $m['buttons'])) . '</small>' : '' ?></div>
     <?php endforeach; ?>
     <details<?= !empty($c['human']) ? ' open' : '' ?>><summary class="small">Answer as a volunteer</summary>
       <form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="conv" value="<?= $h($id) ?>">

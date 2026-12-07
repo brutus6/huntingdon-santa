@@ -1056,11 +1056,37 @@
         el.appendChild(a); if (m[2]) el.appendChild(document.createTextNode(m[2]));
       });
     };
-    const add = (who, text) => {
-      const d = document.createElement("div"); d.className = "chat-msg " + who; linkify(d, text);
-      log.appendChild(d); log.scrollTop = log.scrollHeight;
+    // Buttons the helper can put under an answer: each opens that part of the website (and closes the chat)
+    const go = (id, then) => { sheet.hidden = true; const el = $(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); if (then) setTimeout(then, 450); };
+    const roundNames = new Set(rounds.map((r) => r.area));
+    const BUTTONS = {
+      track: ["📍 Track Santa live", () => go("home", () => { if (!$("tracker-panel").classList.contains("open")) setTracker(true); })],
+      alerts: ["🔔 Get a heads-up when he's near", () => { sheet.hidden = true; popShow(true); }],
+      finder: ["🔎 When is Santa near my street?", () => go("mine", () => $("find-input").focus())],
+      donate: ["🎁 Donate", () => go("donate")],
+      tips: ["💡 Top tips for seeing Santa", () => { sheet.hidden = true; $("tips-more").click(); }],
+      rounds: ["🗓️ All the rounds", () => go("rounds")],
+      volunteer: ["💬 Volunteers' WhatsApp", () => window.open(S.whatsapp, "_blank", "noopener")],
+      gallery: ["📸 Photo gallery", () => { location.href = "/gallery/"; }],
+      game: ["🎮 Spot the Sleigh game", () => { location.href = "/game/"; }],
+      install: ["📲 Install the app", () => { sheet.hidden = true; $("tab-install").click(); }],
     };
-    const show = (msgs) => { (msgs || []).forEach((m) => { if (m.n > seen) { add(m.who, m.text); seen = m.n; } }); };
+    const button = (code) => {
+      const [kind, area] = code.split(/:(.+)/);
+      const def = kind === "roads" ? (roundNames.has(area) ? [`🗺️ ${area}: planned roads`, () => { sheet.hidden = true; showRoads(area); }] : null) : BUTTONS[kind];
+      if (!def) return null;
+      const b = document.createElement("button"); b.type = "button"; b.className = "chat-btn"; b.textContent = def[0];
+      b.onclick = () => { track("chat_btn_" + kind); def[1](); };
+      return b;
+    };
+    const add = (who, text, buttons) => {
+      const d = document.createElement("div"); d.className = "chat-msg " + who; linkify(d, text);
+      log.appendChild(d);
+      const btns = (buttons || []).map(button).filter(Boolean);
+      if (btns.length) { const row = document.createElement("div"); row.className = "chat-btns"; btns.forEach((b) => row.appendChild(b)); log.appendChild(row); }
+      log.scrollTop = log.scrollHeight;
+    };
+    const show = (msgs) => { (msgs || []).forEach((m) => { if (m.n > seen) { add(m.who, m.text, m.buttons); seen = m.n; } }); };
     const setWaiting = (w) => {
       waiting = w; typing.hidden = !w;
       if (w && !waitSince) waitSince = Date.now(); if (!w) waitSince = 0;

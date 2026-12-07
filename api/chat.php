@@ -48,7 +48,7 @@ $open = $mode !== 'off' && ($admin || ($mode === 'live' && $inHours));
 function chat_public(array $c, int $after = 0): array
 {
     $out = [];
-    foreach ($c['msgs'] ?? [] as $i => $m) if ($i + 1 > $after) $out[] = ['n' => $i + 1, 'who' => $m['who'], 'text' => $m['text'], 't' => $m['t']];
+    foreach ($c['msgs'] ?? [] as $i => $m) if ($i + 1 > $after) $out[] = ['n' => $i + 1, 'who' => $m['who'], 'text' => $m['text'], 't' => $m['t'], 'buttons' => $m['buttons'] ?? []];
     return $out;
 }
 function chat_conv_id(): string
@@ -138,10 +138,17 @@ if ($action === 'answer') {
     if (!preg_match('~^[a-f0-9]{24}$~', $id) || $text === '') reply(400, ['ok' => false]);
     $flag = (string) ($in['flag'] ?? '');
     $email = (string) ($in['email'] ?? '');
-    $ok = santa_json_update($file, function (array &$d) use ($id, $text, $flag, $email) {
+    // Buttons under the answer (the website knows what each one does): track, alerts, finder, donate, tips, rounds,
+    // volunteer, gallery, game, install, or roads:<round name>. At most 3.
+    $buttons = [];
+    foreach ((array) ($in['buttons'] ?? []) as $b) {
+        if (is_string($b) && preg_match("~^(track|alerts|finder|donate|tips|rounds|volunteer|gallery|game|install|roads:[A-Za-z0-9 &'().-]{1,40})$~", $b)) $buttons[] = $b;
+    }
+    $buttons = array_slice(array_values(array_unique($buttons)), 0, 3);
+    $ok = santa_json_update($file, function (array &$d) use ($id, $text, $flag, $email, $buttons) {
         if (!isset($d['convs'][$id])) return false;
         $c = &$d['convs'][$id];
-        $c['msgs'][] = ['who' => 'helper', 'text' => santa_cut($text, 1000), 't' => time()];
+        $c['msgs'][] = ['who' => 'helper', 'text' => santa_cut($text, 1000), 't' => time()] + ($buttons ? ['buttons' => $buttons] : []);
         $c['pending'] = false; $c['last'] = time();
         if ($flag === 'human') $c['human'] = true;                    // passed to a volunteer
         if ($flag === 'email' && filter_var($email, FILTER_VALIDATE_EMAIL)) { $c['email'] = $email; $c['human'] = true; }

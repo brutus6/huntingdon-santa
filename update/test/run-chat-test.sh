@@ -30,11 +30,15 @@ if [ "$H" -ge 8 ] && [ "$H" -lt 22 ]; then
   [ $((T1 - T0)) -lt 5 ] && ok "woke straight away" || bad "didn't wake straight away"
   curl -s -H "X-Santa-Token: wrong" -H "Content-Type: application/json" --data-binary '{"conv":"'$C'","text":"Hi"}' "$U?action=answer" | grep -q '"ok":false' && ok "answers need the token" || bad "answer without token"
   curl -s -H "X-Santa-Token: testtoken" -H "Content-Type: application/json" --data-binary '{"conv":"'$C'","text":"Yes! Thursday 17 December 🎅","flag":"human"}' "$U?action=answer" | grep -q '"ok":true' && ok "NAS answer saved" || bad "answer not saved"
+  curl -s -d action=send -d conv=$C -d "text=what about buttons" $U > /dev/null
+  curl -s -H "X-Santa-Token: testtoken" -H "Content-Type: application/json" --data-binary '{"conv":"'$C'","text":"Tap below","buttons":["track","roads:Brampton","<script>","alerts","donate"]}' "$U?action=answer" > /dev/null
+  curl -s "$U?action=poll&conv=$C&after=4" > /tmp/b.json
+  grep -q '"buttons":\["track","roads:Brampton","alerts"\]' /tmp/b.json && ok "buttons checked and limited to 3" || { cat /tmp/b.json; bad "buttons wrong"; }
   curl -s "$U?action=poll&conv=$C&after=2" > /tmp/p.json
   grep -q '"who":"helper"' /tmp/p.json && grep -q '"waiting":false' /tmp/p.json && ! grep -q 'Hartford' /tmp/p.json && ok "visitor gets only the new answer" || { cat /tmp/p.json; bad "poll wrong"; }
   curl -s -H "X-Santa-Token: testtoken" "$U?action=queue" | grep -q "\"id\":\"$C\"" && bad "answered question still queued" || ok "answered question leaves the queue"
   grep -q '"human": true' update/data/chat.json && ok "flagged for a volunteer" || bad "not flagged"
-  for i in 1 2 3 4 5 6 7; do curl -s -d action=send -d conv=$C -d "text=question $i" $U > /tmp/r.json; done
+  for i in 1 2 3 4 5 6; do curl -s -d action=send -d conv=$C -d "text=question $i" $U > /tmp/r.json; done
   grep -q 'a lot of questions' /tmp/r.json && ok "rate limit (8 in 10 minutes)" || { cat /tmp/r.json; bad "no rate limit"; }
   grep -q '"ip"\|127.0.0.1' update/data/chat.json && bad "IP address stored" || ok "no IP address in the chat file"
 else
