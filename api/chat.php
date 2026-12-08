@@ -7,7 +7,9 @@
 //   POST action=send   conv=<24 hex> text=…    -> {ok, msgs}                 (a visitor's message)
 //   GET  action=poll   conv=<24 hex> after=<n>  -> {ok, msgs, waiting, open}
 //   GET  action=queue  (NAS, X-Santa-Token)     -> {mode, convs: [...]}      waits up to 20 s for a new question
-//   POST action=answer (NAS, X-Santa-Token)     JSON {conv, text, flag?}      flag: human | email | busy
+//   POST action=answer (NAS, X-Santa-Token)     JSON {conv, text, flag?, buttons?}  flag: human | email | busy
+// A volunteer can take a conversation over in Admin → Chat: SantAI then leaves it alone (queue lists it under "held" so the
+// NAS can tell Tom about new messages) until they hand it back, or 30 minutes after their last message.
 //
 // Modes (Admin → Chat, update/data/chat-settings.json): off; practice (only signed-in admins see the chat);
 // live (everyone, 8am-10pm UK). Admins can test any time.
@@ -121,13 +123,19 @@ if ($action === 'queue') {
         usleep(500000);
     }
     $d = json_decode((string) @file_get_contents($file), true) ?: [];
-    $convs = [];
+    $convs = $held = [];
     foreach ($d['convs'] ?? [] as $id => $c) {
         if (empty($c['pending'])) continue;
+        if (santa_chat_taken($c)) {                           // a volunteer has taken over: SantAI stays out, the NAS just tells Tom
+            $lastYou = '';
+            foreach ($c['msgs'] as $m) if ($m['who'] === 'you') $lastYou = $m['text'];
+            $held[] = ['id' => $id, 'n' => count($c['msgs']), 'text' => $lastYou, 'by' => $c['takeover']['by'] ?? '', 'test' => !empty($c['test'])];
+            continue;
+        }
         $convs[] = ['id' => $id, 'msgs' => array_slice($c['msgs'], -12), 'test' => !empty($c['test']), 'human' => !empty($c['human']),
                     'email' => $c['email'] ?? '', 'started' => $c['started'] ?? 0];
     }
-    reply(200, ['ok' => true, 'mode' => $mode, 'ping' => (string) @file_get_contents($ping), 'today' => (int) ($d['today'] ?? 0), 'convs' => $convs]);
+    reply(200, ['ok' => true, 'mode' => $mode, 'ping' => (string) @file_get_contents($ping), 'today' => (int) ($d['today'] ?? 0), 'convs' => $convs, 'held' => $held]);
 }
 
 if ($action === 'answer') {
@@ -146,7 +154,7 @@ if ($action === 'answer') {
     }
     $buttons = array_slice(array_values(array_unique($buttons)), 0, 3);
     $ok = santa_json_update($file, function (array &$d) use ($id, $text, $flag, $email, $buttons) {
-        if (!isset($d['convs'][$id])) return false;
+        if (!isset($d['convs'][$id]) || santa_chat_taken($d['convs'][$id])) return false;   // (taken over meanwhile: the volunteer answers)
         $c = &$d['convs'][$id];
         $c['msgs'][] = ['who' => 'helper', 'text' => santa_cut($text, 1000), 't' => time()] + ($buttons ? ['buttons' => $buttons] : []);
         $c['pending'] = false; $c['last'] = time();

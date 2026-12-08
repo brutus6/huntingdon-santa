@@ -350,6 +350,32 @@
     const pt = [j.result.latitude, j.result.longitude];
     return { pt, label: j.result.postcode, street: await streetAt(pt) };
   }
+  // Photon is a free service and sometimes goes down (8 Dec 2026: every search hung). So it gets a few seconds,
+  // then we use our own street list (streets.json, built from the OpenStreetMap road tiles on the NAS) for 5 minutes.
+  let photonDownUntil = 0, streetsP = null;
+  async function photon(url, ms) {
+    if (Date.now() < photonDownUntil) throw new Error("photon down");
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    try { const res = await fetch(url, { signal: ac.signal }); if (!res.ok) throw new Error("photon " + res.status); return await res.json(); }
+    catch (e) { photonDownUntil = Date.now() + 5 * 60e3; throw e; }
+    finally { clearTimeout(t); }
+  }
+  const loadStreets = () => (streetsP ||= fetch("/streets.json").then((r) => r.json()).catch((e) => { streetsP = null; throw e; }));
+  const words = (s) => s.toLowerCase().replace(/['’.]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+  async function localSuggest(q) {
+    const qw = words(stripNumber(q));
+    if (!qw.length) return [];
+    const all = await loadStreets(), hits = [];
+    for (const [name, town, pc, pts] of all) {
+      const nw = words(name), tw = words(town);
+      // every typed word must start a word of the street name (or the town, for "Owl Way Huntingdon")
+      if (!qw.every((w) => nw.some((x) => x.startsWith(w)) || tw.some((x) => x.startsWith(w)))) continue;
+      const mid = pts[pts.length >> 1];
+      const score = (name.toLowerCase().startsWith(qw[0]) ? 0 : 1) + kmBetween([52.33, -0.18], mid) / 100;
+      hits.push({ score, s: { label: name, sub: [town, pc.split(" ")[0]].filter(Boolean).join(" · "), pt: mid, street: name } });
+    }
+    return hits.sort((a, b) => a.score - b.score).slice(0, 6).map((h) => h.s);
+  }
   async function suggest(q) {
     if (PC_START.test(q)) {
       const j = await (await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(q)}/autocomplete?limit=6`)).json();
@@ -357,7 +383,8 @@
     }
     const u = new URL("https://photon.komoot.io/api/");
     u.search = new URLSearchParams({ q: stripNumber(q), limit: "10", lang: "en", bbox: "-0.50,52.20,0.02,52.48", lat: "52.33", lon: "-0.18" });
-    const j = await (await fetch(u)).json();
+    let j;
+    try { j = await photon(u, 3500); } catch (_) { return localSuggest(q); }
     const seen = new Set(), out = [];
     const rank = (f) => ({ highway: 0, place: 1 })[f.properties.osm_key] ?? 2;
     for (const f of (j.features || []).sort((a, b) => rank(a) - rank(b))) {
@@ -499,10 +526,17 @@
   // Street name for a postcode or "Use my location" (Photon reverse lookup); "" if unknown
   async function streetAt(pt) {
     try {
-      const j = await (await fetch(`https://photon.komoot.io/reverse?lat=${pt[0]}&lon=${pt[1]}&limit=1&lang=en&layer=street`)).json();
+      const j = await photon(`https://photon.komoot.io/reverse?lat=${pt[0]}&lon=${pt[1]}&limit=1&lang=en&layer=street`, 3500);
       const p = (j.features && j.features[0] && j.features[0].properties) || {};
       return p.street || (p.osm_key === "highway" ? p.name : "") || "";
-    } catch (_) { return ""; }
+    } catch (_) {
+      // Photon down: nearest road in our own street list (within 200 m of the postcode's centre)
+      try {
+        let best = "", bd = 0.2;
+        for (const [name, , , pts] of await loadStreets()) for (const p of pts) { const d = kmBetween(pt, p); if (d < bd) { bd = d; best = name; } }
+        return best;
+      } catch (_) { return ""; }
+    }
   }
 
   // ---- "Remind me on the night" alerts (sent by the NAS; see /api/push.php) ----

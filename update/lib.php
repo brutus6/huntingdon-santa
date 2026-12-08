@@ -445,3 +445,11 @@ function santa_sleigh_settings_update(callable $fn): mixed
     santa_private_dir(__DIR__ . '/data');
     return santa_json_update(__DIR__ . '/data/sleigh-settings.json', $fn);
 }
+
+// ---------------- SantAI chat (api/chat.php, admin/chat.php) ----------------
+const SANTA_CHAT_TAKEOVER_SECS = 1800;   // a volunteer's takeover ends by itself 30 minutes after their last message
+/** True while a volunteer has taken the conversation over (SantAI doesn't answer it). */
+function santa_chat_taken(array $c): bool
+{
+    return !empty($c['takeover']) && time() - (int) ($c['takeover']['t'] ?? 0) < SANTA_CHAT_TAKEOVER_SECS;
+}
