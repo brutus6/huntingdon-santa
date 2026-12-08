@@ -370,7 +370,7 @@ svg.fa { width: 20px; height: 20px; display: block; }
 .chat-form textarea { flex: 1; font: inherit; font-size: 16px; padding: 10px 12px; border: 2px solid #e6d9cc; border-radius: 16px; resize: none; max-height: 120px; }
 .chat-form .chat-send { width: auto; margin: 0; padding: 10px 16px; border-radius: 999px; }
 .chat-card .tiny { margin: 4px 0 0; min-height: 1em; }
-@media (prefers-reduced-motion: reduce) { .chat-fab.chat-new::after { content: ""; position: absolute; top: 2px; right: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); border: 2px solid #fff; }
+.chat-fab.chat-new::after { content: ""; position: absolute; top: 2px; right: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); border: 2px solid #fff; }
 .chat-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; max-width: 92%; }
 .chat-btn { font: inherit; font-size: .88rem; font-weight: 700; color: var(--green); background: #fff; border: 2px solid var(--green); border-radius: 999px; padding: 7px 12px; cursor: pointer; text-align: left; }
 .chat-btn:active { background: var(--green); color: #fff; }
