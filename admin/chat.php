@@ -1,5 +1,5 @@
 <?php
-// Chat (admins): the "Ask Santa's helpers" chat on the website. Off / Practice (only signed-in admins see it) / Live
+// Chat (admins): the SantAI chat on the website. Off / Practice (only signed-in admins see it) / Live
 // (everyone, 8am-10pm). Shows the last 30 days of conversations, flags the ones passed to a volunteer, and lets an admin
 // answer in the chat as "a volunteer" (the visitor sees it if they still have the website open, or when they come back).
 declare(strict_types=1);
@@ -74,7 +74,7 @@ $when = fn(int $t) => date('Y-m-d') === date('Y-m-d', $t) ? date('H:i', $t) : da
 <?php if ($notice): ?><p class="card notice"><?= $h($notice) ?></p><?php endif; ?>
 
 <div class="card">
-  <h2>Ask Santa's helpers</h2>
+  <h2>💬 SantAI</h2>
   <p><?= $mode === 'live' ? '<span class="badge ok">LIVE</span> Everyone sees the 💬 chat button on the website from 8am to 10pm.'
        : ($mode === 'practice' ? '<span class="badge grey">PRACTICE</span> Only signed-in admins see the chat button (any time). Try it on the website in this browser.'
        : '<span class="badge grey">OFF</span> Nobody sees the chat.') ?></p>
@@ -96,7 +96,7 @@ $when = fn(int $t) => date('Y-m-d') === date('Y-m-d', $t) ? date('H:i', $t) : da
     <p class="small"><?= !empty($c['human']) ? '<span class="badge">Needs a volunteer</span> ' : '' ?><?= !empty($c['test']) ? '<span class="badge grey">admin test</span> ' : '' ?>
       Started <?= $h($when((int) ($c['started'] ?? 0))) ?><?= !empty($c['email']) ? ' · email: <a href="mailto:' . $h($c['email']) . '?subject=' . rawurlencode('Your question to Huntingdon Santa') . '">' . $h($c['email']) . '</a>' : '' ?><?= !empty($c['pending']) ? ' · <i>waiting for the helper…</i>' : '' ?></p>
     <?php foreach ($c['msgs'] ?? [] as $m): ?>
-      <div class="msg <?= $h($m['who']) ?>"><small><?= $m['who'] === 'you' ? 'Visitor' : ($m['who'] === 'team' ? 'Volunteer (' . $h($m['by'] ?? '') . ')' : 'Automatic helper') ?> · <?= $h($when((int) $m['t'])) ?></small><?= $h($m['text']) ?><?= !empty($m['buttons']) ? '<small>Buttons: ' . $h(implode(', ', $m['buttons'])) . '</small>' : '' ?></div>
+      <div class="msg <?= $h($m['who']) ?>"><small><?= $m['who'] === 'you' ? 'Visitor' : ($m['who'] === 'team' ? 'Volunteer (' . $h($m['by'] ?? '') . ')' : 'SantAI') ?> · <?= $h($when((int) $m['t'])) ?></small><?= $h($m['text']) ?><?= !empty($m['buttons']) ? '<small>Buttons: ' . $h(implode(', ', $m['buttons'])) . '</small>' : '' ?></div>
     <?php endforeach; ?>
     <details<?= !empty($c['human']) ? ' open' : '' ?>><summary class="small">Answer as a volunteer</summary>
       <form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="conv" value="<?= $h($id) ?>">

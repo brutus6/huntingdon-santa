@@ -1034,7 +1034,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderAll(); loadStatus(); } });
   setInterval(renderAll, 60e3);
 
-  // ---------- "Ask Santa's helpers" chat ----------
+  // ---------- SantAI chat ----------
   // The button only shows while /api/chat.php says the chat is open (live 8am-10pm, or practice for signed-in admins).
   // Questions go to /api/chat.php; the NAS answers them (usually within half a minute). The conversation is kept on
   // this phone for a day (localStorage "santaChat") so volunteers' later answers still arrive.

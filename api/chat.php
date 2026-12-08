@@ -1,5 +1,5 @@
 <?php
-// "Ask Santa's helpers" chat on the website. Visitors' questions wait here; the NAS (Huntingdon Santa/chat/chat.py)
+// SantAI, the chat on the website. Visitors' questions wait here; the NAS (Huntingdon Santa/chat/chat.py)
 // collects them, answers (automatic helper, with Claude for anything that isn't simple) and sends the answers back.
 // Volunteers can also answer from Admin → Chat.
 //
