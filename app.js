@@ -1040,7 +1040,7 @@
   // this phone for a day (localStorage "santaChat") so volunteers' later answers still arrive.
   (function chat() {
     const fab = $("chat-fab"), sheet = $("chat-sheet"), log = $("chat-log"), form = $("chat-form"), input = $("chat-input");
-    const typing = $("chat-typing"), note = $("chat-note");
+    const note = $("chat-note");
     if (!fab || !sheet) return;
     const API = "/api/chat.php";
     let conv = null, seen = 0, waiting = false, pollT = null, waitSince = 0;
@@ -1079,16 +1079,29 @@
       b.onclick = () => { track("chat_btn_" + kind); def[1](); };
       return b;
     };
+    // WhatsApp-style "typing" bubble while an answer is coming: the dots bounce for a few seconds, rest, then start again,
+    // like someone thinking. It's only shown while we're really waiting, and the answer appears the moment it arrives.
+    const dots = document.createElement("div");
+    dots.className = "chat-msg helper chat-dots"; dots.setAttribute("aria-label", "Typing");
+    dots.innerHTML = "<span></span><span></span><span></span>";
+    let dotsT = null;
+    const dotsCycle = () => {
+      dots.classList.remove("resting");
+      dotsT = setTimeout(() => { dots.classList.add("resting"); dotsT = setTimeout(dotsCycle, 600 + Math.random() * 1400); }, 1600 + Math.random() * 3200);
+    };
     const add = (who, text, buttons) => {
       const d = document.createElement("div"); d.className = "chat-msg " + who; linkify(d, text);
       log.appendChild(d);
+      if (dots.isConnected) log.appendChild(dots); // the typing bubble stays at the bottom
       const btns = (buttons || []).map(button).filter(Boolean);
       if (btns.length) { const row = document.createElement("div"); row.className = "chat-btns"; btns.forEach((b) => row.appendChild(b)); log.appendChild(row); }
       log.scrollTop = log.scrollHeight;
     };
     const show = (msgs) => { (msgs || []).forEach((m) => { if (m.n > seen) { add(m.who, m.text, m.buttons); seen = m.n; } }); };
     const setWaiting = (w) => {
-      waiting = w; typing.hidden = !w;
+      if (w && !waiting) { log.appendChild(dots); dotsCycle(); log.scrollTop = log.scrollHeight; }
+      if (!w && waiting) { clearTimeout(dotsT); dots.remove(); }
+      waiting = w;
       if (w && !waitSince) waitSince = Date.now(); if (!w) waitSince = 0;
       note.textContent = w && Date.now() - waitSince > 60e3 ? "Still working on it… it can take a minute when it's busy." : "";
     };
