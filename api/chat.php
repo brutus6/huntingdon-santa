@@ -147,10 +147,10 @@ if ($action === 'answer') {
     $flag = (string) ($in['flag'] ?? '');
     $email = (string) ($in['email'] ?? '');
     // Buttons under the answer (the website knows what each one does): track, alerts, finder, donate, tips, rounds,
-    // volunteer, gallery, game, install, or roads:<round name>. At most 3.
+    // volunteer, gallery, game, install, roads:<round name>, or alerts:<postcode or street> (opens the alerts pop-up already filled in). At most 3.
     $buttons = [];
     foreach ((array) ($in['buttons'] ?? []) as $b) {
-        if (is_string($b) && preg_match("~^(track|alerts|finder|donate|tips|rounds|volunteer|gallery|game|install|roads:[A-Za-z0-9 &'().-]{1,40})$~", $b)) $buttons[] = $b;
+        if (is_string($b) && preg_match("~^(track|alerts|finder|donate|tips|rounds|volunteer|gallery|game|install|roads:[A-Za-z0-9 &'().-]{1,40}|alerts:[A-Za-z0-9 ,'&.-]{2,60})$~", $b)) $buttons[] = $b;
     }
     $buttons = array_slice(array_values(array_unique($buttons)), 0, 3);
     $ok = santa_json_update($file, function (array &$d) use ($id, $text, $flag, $email, $buttons) {

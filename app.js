@@ -1107,7 +1107,10 @@
     };
     const button = (code) => {
       const [kind, area] = code.split(/:(.+)/);
-      const def = kind === "roads" ? (roundNames.has(area) ? [`🗺️ ${area}: planned roads`, () => { sheet.hidden = true; showRoads(area); }] : null) : BUTTONS[kind];
+      const def = kind === "roads" ? (roundNames.has(area) ? [`🗺️ ${area}: planned roads`, () => { sheet.hidden = true; showRoads(area); }] : null)
+        // alerts:<postcode or street>: the alerts pop-up opens with their place already filled in and looked up, so it's one more tap
+        : kind === "alerts" && area ? [`🔔 Notify me when he's near ${area}`, () => { sheet.hidden = true; popShow(true); popInput.value = area; popFind(); }]
+        : BUTTONS[kind];
       if (!def) return null;
       const b = document.createElement("button"); b.type = "button"; b.className = "chat-btn"; b.textContent = def[0];
       b.onclick = () => { track("chat_btn_" + kind); def[1](); };
