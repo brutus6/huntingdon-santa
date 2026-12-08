@@ -38,6 +38,13 @@ if [ "$H" -ge 8 ] && [ "$H" -lt 22 ]; then
   grep -q '"who":"helper"' /tmp/p.json && grep -q '"waiting":false' /tmp/p.json && ! grep -q 'Hartford' /tmp/p.json && ok "visitor gets only the new answer" || { cat /tmp/p.json; bad "poll wrong"; }
   curl -s -H "X-Santa-Token: testtoken" "$U?action=queue" | grep -q "\"id\":\"$C\"" && bad "answered question still queued" || ok "answered question leaves the queue"
   grep -q '"human": true' update/data/chat.json && ok "flagged for a volunteer" || bad "not flagged"
+  # A volunteer takes over (Admin → Chat): SantAI must leave the conversation alone
+  php -r '$f="update/data/chat.json"; $d=json_decode(file_get_contents($f),true); $d["convs"]["'$C'"]["takeover"]=["by"=>"Tom","t"=>time()]; file_put_contents($f,json_encode($d));'
+  curl -s -d action=send -d conv=$C -d "text=are you a real person" $U > /dev/null
+  curl -s -H "X-Santa-Token: testtoken" "$U?action=queue" > /tmp/h.json
+  grep -q '"held":\[{"id":"'$C'"' /tmp/h.json && ! grep -q '"convs":\[{"id":"'$C'"' /tmp/h.json && ok "taken-over chat is held, not given to SantAI" || { cat /tmp/h.json; bad "takeover ignored"; }
+  curl -s -H "X-Santa-Token: testtoken" -H "Content-Type: application/json" --data-binary '{"conv":"'$C'","text":"SantAI here"}' "$U?action=answer" | grep -q '"ok":false' && ok "SantAI can't answer a taken-over chat" || bad "SantAI answered over a volunteer"
+  curl -s "$U?action=poll&conv=$C&after=0" | grep -q '"taken":true' && ok "visitor's page knows a volunteer is there" || bad "taken not shown"
   for i in 1 2 3 4 5 6; do curl -s -d action=send -d conv=$C -d "text=question $i" $U > /tmp/r.json; done
   grep -q 'a lot of questions' /tmp/r.json && ok "rate limit (8 in 10 minutes)" || { cat /tmp/r.json; bad "no rate limit"; }
   grep -q '"ip"\|127.0.0.1' update/data/chat.json && bad "IP address stored" || ok "no IP address in the chat file"

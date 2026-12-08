@@ -1077,7 +1077,7 @@
     const note = $("chat-note");
     if (!fab || !sheet) return;
     const API = "/api/chat.php";
-    let conv = null, seen = 0, waiting = false, pollT = null, waitSince = 0;
+    let conv = null, seen = 0, waiting = false, pollT = null, waitSince = 0, taken = false; // taken: a volunteer has joined the chat
     try { const c = JSON.parse(localStorage.getItem("santaChat") || "null"); if (c && Date.now() - c.at < 864e5 && /^[a-f0-9]{24}$/.test(c.id)) conv = c; } catch (_) { /* none */ }
     const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
     const save = () => { try { localStorage.setItem("santaChat", JSON.stringify(conv)); } catch (_) { /* private mode */ } };
@@ -1137,7 +1137,7 @@
       if (!w && waiting) { clearTimeout(dotsT); dots.remove(); }
       waiting = w;
       if (w && !waitSince) waitSince = Date.now(); if (!w) waitSince = 0;
-      note.textContent = w && Date.now() - waitSince > 60e3 ? "Still working on it… it can take a minute when it's busy." : "";
+      note.textContent = w && !taken && Date.now() - waitSince > 60e3 ? "Still working on it… it can take a minute when it's busy." : "";
     };
     async function poll() {
       clearTimeout(pollT);
@@ -1146,11 +1146,11 @@
         const r = await (await fetch(`${API}?action=poll&conv=${conv.id}&after=${seen}`, { cache: "no-store" })).json();
         if (r.ok) {
           const fresh = (r.msgs || []).filter((m) => m.n > seen && m.who !== "you");
-          show(r.msgs); setWaiting(!!r.waiting);
+          taken = !!r.taken; show(r.msgs); setWaiting(!!r.waiting);
           if (fresh.length) { conv.at = Date.now(); save(); if (sheet.hidden) fab.classList.add("chat-new"); }
         }
       } catch (_) { /* try again shortly */ }
-      if (waiting && Date.now() - waitSince > 4 * 60e3) { setWaiting(false); note.textContent = "Sorry, our helper is taking a long time. Please try again, or ask us on Facebook."; }
+      if (waiting && !taken && Date.now() - waitSince > 4 * 60e3) { setWaiting(false); note.textContent = "Sorry, our helper is taking a long time. Please try again, or ask us on Facebook."; }
       pollT = setTimeout(poll, waiting ? 1500 : (sheet.hidden ? 120e3 : 20e3));
     }
     async function status() {

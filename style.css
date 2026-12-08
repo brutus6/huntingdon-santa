@@ -380,3 +380,4 @@ svg.fa { width: 20px; height: 20px; display: block; }
 .chat-dots.resting span { animation: none; opacity: .35; transform: none; }
 @keyframes chatDot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .chat-dots span { animation: none; } }
+.chat-msg.note { background: none; box-shadow: none; max-width: none; width: auto; margin: 8px auto; text-align: center; font-size: .82rem; font-style: italic; color: var(--muted); padding: 2px; }

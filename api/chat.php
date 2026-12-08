@@ -77,7 +77,7 @@ if ($action === 'poll') {
     $after = max(0, (int) ($_GET['after'] ?? 0));
     $d = json_decode((string) @file_get_contents($file), true) ?: [];
     $c = $d['convs'][$id] ?? null;
-    reply(200, ['ok' => true, 'msgs' => $c ? chat_public($c, $after) : [], 'waiting' => !empty($c['pending']), 'open' => $open]);
+    reply(200, ['ok' => true, 'msgs' => $c ? chat_public($c, $after) : [], 'waiting' => !empty($c['pending']), 'open' => $open, 'taken' => $c && santa_chat_taken($c)]);
 }
 
 if ($action === 'send') {
