@@ -335,6 +335,11 @@ svg.fa { width: 20px; height: 20px; display: block; }
 .roads-list { columns: 2; column-gap: 18px; padding-left: 1.4em; margin: 0 0 8px; font-size: .95rem; }
 @media (max-width: 380px) { .roads-list { columns: 1; } }
 .roads-list li { margin: 0 0 4px; break-inside: avoid; }
+.roads-done { font-size: .9rem; color: #1e7a3c; margin: 0 0 10px; }
+.roads-list li.road-done { color: #9a8f86; }
+.roads-list li.road-done .road-tag { color: #1e9e4a; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.roads-list li.road-now { font-weight: 700; }
+.roads-list li.road-now .road-tag { color: #b3141f; font-size: .8rem; white-space: nowrap; }
 .roads-link { background: none; border: 0; padding: 2px 0 0; font: inherit; font-size: .78rem; font-weight: 600; color: var(--green); text-decoration: underline; cursor: pointer; display: block; }
 
 /* ===== "Planned roads" + "Top tips" side by side under Track Santa; 10 top tips pop-up ===== */

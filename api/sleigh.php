@@ -11,6 +11,8 @@
 // integration, via Nabu Casa) and the NAS copies each position here with its token (header X-Santa-Token).
 //
 //   GET action=read  (NAS only, header X-Santa-Token) -> {points, live}  (live = nearby alerts switched on)
+//   POST action=done (NAS only) JSON {date, round, done: {road: "HH:MM"}, now: road} -> tonight's planned roads already done,
+//        shown ticked in the "Rough plan" pop-up via /api/routes.php (facebook/roads_done.py on the NAS works it out)
 declare(strict_types=1);
 require __DIR__ . '/../update/lib.php';
 date_default_timezone_set('Europe/London');
@@ -29,6 +31,20 @@ if (($_GET['action'] ?? '') === 'read') {
     $d = json_decode((string) @file_get_contents($file), true) ?: [];
     $s = santa_sleigh_settings();
     out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
+}
+
+// ---- the NAS sends which of tonight's planned roads are done ----
+if (($_GET['action'] ?? '') === 'done') {
+    if (empty($cfg['push_token']) || !hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''))) out(403, ['ok' => false]);
+    $j = json_decode((string) file_get_contents('php://input'), true);
+    if (!is_array($j) || ($j['date'] ?? '') !== date('Y-m-d') || !is_array($j['done'] ?? null)) out(400, ['ok' => false]);
+    $done = [];
+    foreach (array_slice($j['done'], 0, 200, true) as $road => $t) {
+        if (preg_match('~^\d{2}:\d{2}$~', (string) $t)) $done[santa_cut((string) $road, 80)] = (string) $t;
+    }
+    $rec = ['date' => date('Y-m-d'), 'round' => santa_cut((string) ($j['round'] ?? ''), 80), 'done' => $done, 'now' => santa_cut((string) ($j['now'] ?? ''), 80)];
+    santa_write_atomic($dir . '/roads-done.json', json_encode($rec, JSON_UNESCAPED_UNICODE) ?: '{}');
+    out(200, ['ok' => true]);
 }
 
 // ---- a position from the sleigh phone ----

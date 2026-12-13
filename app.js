@@ -33,7 +33,7 @@
 
   const rounds = S.rounds.slice().sort((a, b) => a.date.localeCompare(b.date));
   // Planned roads per round (rough plan, saved in Admin → Route planner). Loaded below; empty until then.
-  let ROUTES = {};
+  let ROUTES = {}, DONE = {}; // DONE: tonight's roads already done {area: {roads: {road: "HH:MM"}, now}}
   const roadsFor = (area) => (ROUTES[area] && ROUTES[area].roads) || [];
   // "Barn Cl" / "barn close" / "Barn Close," all match
   const ROAD_WORDS = { rd: "road", st: "street", cl: "close", ave: "avenue", av: "avenue", dr: "drive", ln: "lane", cres: "crescent", cr: "crescent",
@@ -498,7 +498,15 @@
     const note = has ? plan.note || "" : wait;
     $("roads-note").hidden = !note; $("roads-note").textContent = note;
     $("roads-list").hidden = !has;
-    $("roads-list").innerHTML = has ? plan.roads.map((x) => `<li>${esc(x)}</li>`).join("") : "";
+    const dn = r.date === todayIso() && DONE[area] ? DONE[area] : null, dr = (dn && dn.roads) || {};
+    $("roads-list").innerHTML = has ? plan.roads.map((x) =>
+      dn && dn.now === x ? `<li class="road-now">${esc(x)} <span class="road-tag">🎅 Santa's here now</span></li>`
+      : dr[x] ? `<li class="road-done">${esc(x)} <span class="road-tag">✓ done ${clock(dr[x])}</span></li>`
+      : `<li>${esc(x)}</li>`).join("") : "";
+    const nDone = Object.keys(dr).length;
+    $("roads-done").hidden = !dn || !has;
+    $("roads-done").textContent = nDone ? `✓ Roads Santa has already been along tonight are ticked (updated every few minutes). He won't be coming back to those, so follow the live tracker to find him.` : "Roads are ticked off here as Santa goes along them tonight.";
+    roadsSheet.dataset.area = area;
     roadsSheet.hidden = false;
     roadsSheet.querySelector(".sheet-card").scrollTop = 0;
   }
@@ -507,9 +515,16 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") roadsSheet.hidden = true; });
   const loadRoutes = (u) => { try { return fetch(`${u}?_=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null); } catch (_) { return Promise.resolve(null); } };
   // Saved plans only (routes-seed.json drafts are for the planners)
-  const getRoutes = () => loadRoutes("/api/routes.php").then((j) => { if (j && j.rounds) { ROUTES = j.rounds; renderAll(); } });
+  const getRoutes = () => loadRoutes("/api/routes.php").then((j) => {
+    if (!j || !j.rounds) return;
+    ROUTES = j.rounds; DONE = j.done || {}; renderAll();
+    const open = roadsSheet.dataset.area;  // tick roads off while the pop-up is open
+    if (!roadsSheet.hidden && open) { const st = roadsSheet.querySelector(".sheet-card").scrollTop; showRoads(open); roadsSheet.querySelector(".sheet-card").scrollTop = st; }
+  });
   getRoutes();
-  setInterval(() => { if (!document.hidden) getRoutes(); }, 5 * 60e3); // picks up changes without a reload
+  // picks up changes without a reload; every minute on a round night so the ticks keep up
+  setInterval(() => { if (!document.hidden) getRoutes(); }, 5 * 60e3);
+  setInterval(() => { if (!document.hidden && rounds.some((r) => r.date === todayIso() && !r.special)) getRoutes(); }, 60e3);
 
   // Is this street on a round's rough plan? Only rounds near the spot count (several towns have a High Street).
   function planFor(street, pt) {
