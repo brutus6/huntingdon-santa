@@ -206,7 +206,8 @@ document.getElementById("mapswitch").addEventListener("change", function () {
     const p = popPt, mph = p[3] == null ? null : p[3] * 2.23694;
     const speed = mph == null ? "not known" : mph < 0.7 ? "stopped" : `${Math.round(mph)} mph`;
     const when = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/London" });
-    pop.setHTML(`<b>🎅 Santa's location</b><div>📍 ${escH(popStreet || "Finding the street…")}</div><div>🕒 ${when}</div><div>🛷 Speed: ${speed}</div>`
+    const ago = agoText(Date.now() / 1000 + skew - p[2]);
+    pop.setHTML(`<b>🎅 Santa's location</b><div>📍 ${escH(popStreet || "Finding the street…")}</div><div>🕒 ${when} (${ago})</div><div>🛷 Speed: ${speed}</div>`
       + (p[4] != null ? `<div style="color:#777;font-size:12px">GPS accurate to ${p[4]} m</div>` : ""));
     const key = p[0] + "," + p[1];
     if (popAt !== key) {
@@ -219,6 +220,10 @@ document.getElementById("mapswitch").addEventListener("change", function () {
     }
   }
   pop.on("open", fillPop);
+  const agoText = (s) => { s = Math.max(0, Math.round(s)); const n = (v, u) => `${v} ${u}${v === 1 ? "" : "s"} ago`;
+    return s < 5 ? "just now" : s < 60 ? n(s, "sec") : s < 3600 ? n(Math.floor(s / 60), "min") : s < 86400 ? n(Math.floor(s / 3600), "hr") : n(Math.floor(s / 86400), "day"); };
+  let skew = 0; // server clock minus this device's
+  setInterval(() => { if (pop.isOpen()) fillPop(); }, 1000); // keeps "x secs ago" ticking
   let today = "", timer = 0, lastCount = -1, onMap = false;
   const ready = new Promise((r) => map.on("load", r));
   const line = (pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((p) => [p[1], p[0]]) } });
@@ -238,6 +243,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
     try {
       const j = await (await fetch("/api/sleigh.php?action=trail&date=" + date, { cache: "no-store" })).json();
       const pts = j.points || [];
+      if (j.now) skew = j.now - Date.now() / 1000;
       const draw = () => {
         if (!map.getSource("trail")) {
           map.addSource("trail", { type: "geojson", data: line([]) });

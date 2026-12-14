@@ -928,11 +928,14 @@
     // the compass needle shows which way is north
     lmap.on("rotate", () => { const n = document.querySelector("#live-tracker-container .lt-north svg"); if (n) n.style.transform = `rotate(${-lmap.getBearing()}deg)`; });
   }
+  // "just now", "7 secs ago", "3 mins ago", "5 hrs ago"
+  const agoText = (s) => { s = Math.max(0, Math.round(s)); const n = (v, u) => `${v} ${u}${v === 1 ? "" : "s"} ago`;
+    return s < 5 ? "just now" : s < 60 ? n(s, "sec") : s < 3600 ? n(Math.floor(s / 60), "min") : s < 86400 ? n(Math.floor(s / 3600), "hr") : n(Math.floor(s / 86400), "day"); };
+  setInterval(() => { if (santaPopup && santaPopup.isOpen()) fillSantaPopup(false); }, 1000); // keeps "x secs ago" ticking
   function fillSantaPopup(lookup) {
     if (!santaPopup || !santaPopup.isOpen() || !allPts.length) return;
     const p = allPts[allPts.length - 1];
-    const secs = Math.max(0, Math.round(Date.now() / 1000 + clockSkew - p[2]));
-    const ago = secs < 60 ? "just now" : `${Math.floor(secs / 60)} min ago`;
+    const ago = agoText(Date.now() / 1000 + clockSkew - p[2]);
     const mph = p[3] == null ? null : p[3] * 2.23694;
     const speed = mph == null ? "not known" : mph < 0.7 ? "stopped" : `${Math.round(mph)} mph`;
     const time = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
