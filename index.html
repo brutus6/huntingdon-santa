@@ -29,7 +29,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202612142331">
+<link rel="stylesheet" href="style.css?v=202612142337">
 <!-- seo:jsonld -->
 <script type="application/ld+json">
 {
@@ -811,6 +811,8 @@
           <!-- Our own live map (Leaflet, loaded when the panel is first opened) -->
           <div id="lt-map" class="lt-map" aria-label="Map showing where Santa's sleigh is"></div>
           <div class="lt-note" id="lt-note" role="status" aria-live="polite" hidden></div>
+          <!-- Leaders' amber/red sleigh update, shown on the map itself (so people watching a still Santa see why) -->
+          <div class="lt-status" id="lt-status" role="alert" hidden><span id="lt-status-icon"></span> <span id="lt-status-text"></span></div>
           <!-- src is set when the panel is first opened, so the map only loads if someone wants it -->
           <iframe id="live-tracker-iframe" scrolling="no" title="Huntingdon Santa live map"></iframe>
         </div>
@@ -988,8 +990,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the web app">📲<span>Install Web App</span></button>
 </nav>
 
-<script src="data.js?v=202612142331"></script>
-<script src="areas.js?v=202612142331"></script>
-<script src="app.js?v=202612142331"></script>
+<script src="data.js?v=202612142337"></script>
+<script src="areas.js?v=202612142337"></script>
+<script src="app.js?v=202612142337"></script>
 </body>
 </html>

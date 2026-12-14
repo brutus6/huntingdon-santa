@@ -790,6 +790,15 @@
       txt.textContent = quiet ? "Sleigh status: No reported issues"
         : green ? `Sleigh status: ${msg}`
         : st.level === "red" ? "Sleigh status: Major issue reported" : "Sleigh status: Minor issue reported";
+      // On the map too, if it's an amber or red update from today
+      const mapBanner = $("lt-status"), todays = !st.updated || isoOf(new Date(st.updated)) === todayIso();
+      mapBanner.hidden = green || !todays;
+      $("live-tracker-container").classList.toggle("has-status", !mapBanner.hidden); // (mapBox isn't set up yet on the first call)
+      if (!mapBanner.hidden) {
+        mapBanner.className = "lt-status " + (st.level === "red" ? "red" : "amber");
+        $("lt-status-icon").textContent = st.level === "red" ? "⛔" : "⚠️";
+        $("lt-status-text").textContent = st.message;
+      }
       if (!quiet) {
         alert.className = "alert " + st.level;
         $("alert-icon").textContent = st.level === "red" ? "⛔" : green ? "✅" : "⚠️";
@@ -803,7 +812,12 @@
       txt.innerHTML = `Couldn't get the sleigh status. Check <a href="${S.facebook}" target="_blank" rel="noopener">Facebook</a> for updates.`;
     }
   }
-  setInterval(() => { if (!document.hidden) loadStatus(); }, 60e3);
+  let statusTick = 0;
+  setInterval(() => { // every minute, or every 30 s while the live map is open
+    if (document.hidden) return;
+    statusTick++;
+    if (statusTick % 2 === 0 || $("tracker-panel").classList.contains("open")) loadStatus();
+  }, 30e3);
 
   // ---- live tracker: expanding panel with the GreenAlp map ----
   const panel = $("tracker-panel"), trackBtn = $("track-btn"), iframe = $("live-tracker-iframe"), loading = $("lt-loading");

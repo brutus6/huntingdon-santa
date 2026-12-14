@@ -102,7 +102,10 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   <?php if ($last): ?>
     <div class="now <?= $age < 120 ? 'green' : ($age < 600 ? 'amber' : 'red') ?>"><span class="dot"></span>
       <div><b>Last position <?= $h($ago($age)) ?></b> (<?= $h(date('H:i:s', (int) $last['t'])) ?>)<br>
-      <span class="small"><?= count($pts) ?> positions tonight<?= $last['spd'] !== null ? ' · ' . $h(round($last['spd'] * 2.237, 1)) . ' mph' : '' ?><?= $last['acc'] !== null ? ' · accurate to ' . $h($last['acc']) . ' m' : '' ?> ·
+      <span class="small"><?= count($pts) ?> positions tonight<?= $last['spd'] !== null ? ' · ' . $h(round($last['spd'] * 2.237, 1)) . ' mph' : '' ?><?= $last['acc'] !== null ? ' · accurate to ' . $h($last['acc']) . ' m' : '' ?><?php
+        // sleigh phone battery: the newest position that has it
+        $bat = null; foreach (array_reverse($pts) as $q) if (isset($q['bat'])) { $bat = $q; break; }
+        if ($bat): ?> · <b style="color:<?= !empty($bat['chg']) ? '#1d6b3a' : ($bat['bat'] < 20 ? '#d7263d' : ($bat['bat'] < 40 ? '#b36b00' : 'inherit')) ?>">🔋 <?= $h($bat['bat']) ?>%<?= !empty($bat['chg']) ? ' charging' : '' ?></b><?php endif; ?> ·
       <a href="https://www.openstreetmap.org/?mlat=<?= $h($last['lat']) ?>&amp;mlon=<?= $h($last['lon']) ?>#map=17/<?= $h($last['lat']) ?>/<?= $h($last['lon']) ?>" target="_blank" rel="noopener">see it on a map</a></span></div></div>
   <?php else: ?>
     <p class="small">No positions from the sleigh phone today. Start the tracking app (see below) and this page will show them.</p>
@@ -210,7 +213,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
     const when = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/London" });
     const ago = agoText(Date.now() / 1000 + skew - p[2]);
     pop.setHTML(`<b>🎅 Santa's location</b><div>📍 ${escH(popStreet || "Finding the street…")}</div><div>🕒 ${when} (${ago})</div><div>🛷 Speed: ${speed}</div>`
-      + (p[4] != null ? `<div style="color:#777;font-size:12px">GPS accurate to ${p[4]} m</div>` : ""));
+      + (p[4] != null || p[5] != null ? `<div style="color:#777;font-size:12px">${p[4] != null ? `GPS accurate to ${p[4]} m` : ""}${p[4] != null && p[5] != null ? " · " : ""}${p[5] != null ? `🔋 ${p[5]}%` : ""}</div>` : ""));
     const key = p[0] + "," + p[1];
     if (popAt !== key) {
       popAt = key;

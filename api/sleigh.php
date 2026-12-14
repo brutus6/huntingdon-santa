@@ -42,7 +42,7 @@ if (($_GET['action'] ?? '') === 'read') {
 }
 
 // ---- admins: one night's trail (tonight's or an earlier round's) and the list of nights we have ----
-//   GET action=trails -> {dates: [...newest first], rounds: {date: area}};  GET action=trail&date=YYYY-MM-DD -> {points: [[lat, lon, t, speed, acc], ...]}
+//   GET action=trails -> {dates: [...newest first], rounds: {date: area}};  GET action=trail&date=YYYY-MM-DD -> {points: [[lat, lon, t, speed, acc, battery %], ...]}
 if (in_array($_GET['action'] ?? '', ['trail', 'trails'], true)) {
     if (!santa_is_admin($cfg)) out(403, ['ok' => false]);
     $cur = json_decode((string) @file_get_contents($file), true) ?: [];
@@ -55,7 +55,7 @@ if (in_array($_GET['action'] ?? '', ['trail', 'trails'], true)) {
     $d = ($cur['date'] ?? '') === $date ? $cur : (json_decode((string) @file_get_contents($dir . '/trails/' . $date . '.json'), true) ?: []);
     $pts = [];
     foreach ($d['points'] ?? [] as $p) $pts[] = [round((float) $p['lat'], 5), round((float) $p['lon'], 5), (int) $p['t'],
-        isset($p['spd']) ? round((float) $p['spd'], 1) : null, isset($p['acc']) ? (int) $p['acc'] : null];
+        isset($p['spd']) ? round((float) $p['spd'], 1) : null, isset($p['acc']) ? (int) $p['acc'] : null, $p['bat'] ?? null];
     out(200, ['ok' => true, 'date' => $date, 'points' => $pts, 'now' => time()]);
 }
 
@@ -155,6 +155,9 @@ $point = ['t' => $t, 'lat' => round($lat, 6), 'lon' => round($lon, 6),
           'spd' => is_numeric($p['spd']) ? round((float) $p['spd'], 2) : null,
           'brg' => is_numeric($p['brg']) ? round((float) $p['brg']) : null,
           'acc' => is_numeric($p['acc']) ? round((float) $p['acc']) : null];
+// Sleigh phone battery % and charging (Traccar via HA; the NAS sends batt/charge) for Admin → Sleigh tracker
+if (isset($in['batt']) && is_numeric($in['batt']) && $in['batt'] >= 0 && $in['batt'] <= 100) $point['bat'] = (int) round((float) $in['batt']);
+if (isset($in['charge']) && $in['charge'] !== '') $point['chg'] = in_array(strtolower((string) $in['charge']), ['1', 'true', 'yes'], true);
 santa_json_update($file, function (array &$d) use ($point, $dir) {
     if (($d['date'] ?? '') !== date('Y-m-d')) {                           // a new night: yesterday's trail moves to trails/ (admins compare rounds)
         if (!empty($d['date']) && !empty($d['points']) && preg_match('~^\d{4}-\d{2}-\d{2}$~', (string) $d['date'])) {
