@@ -225,8 +225,8 @@ document.getElementById("mapswitch").addEventListener("change", function () {
         if (pts.length) {
           const last = pts[pts.length - 1];
           santa.setLngLat([last[1], last[0]]).addTo(map); flag.setLngLat([pts[0][1], pts[0][0]]).addTo(map);
-          // Like the public map: Santa (his last position that night) at zoom 15, the same as GreenAlp
-          fitAll = (instant) => map.easeTo({ center: [last[1], last[0]], zoom: 15, duration: instant ? 0 : 600 });
+          // Like the public map: Santa (his last position that night) at zoom 14 (Tom's choice)
+          fitAll = (instant) => map.easeTo({ center: [last[1], last[0]], zoom: 14, duration: instant ? 0 : 600 });
           if (fit) fitAll(true);
         } else { santa.remove(); flag.remove(); }
         lastCount = pts.length;
