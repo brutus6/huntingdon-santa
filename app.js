@@ -1012,7 +1012,7 @@
   // Before the set-off time the map shows tonight's village or town, not the sleigh (it may still be on its way
   // there, and people would say Santa's in the wrong place). Bounds: the round's drawn route, else its outline,
   // else its areaPoints.
-  let areaFitted = false;
+  let areaFitted = false, trailNight = 0; // trailNight: the set-off time of the round on the map
   function areaBounds(area) {
     const base = baseArea(area), pts = [];
     const grab = (x) => { if (Array.isArray(x) && x.length === 2 && typeof x[0] === "number") pts.push(x); else if (Array.isArray(x)) x.forEach(grab); };
@@ -1036,6 +1036,13 @@
     if (!d || !d.open) { showNote("The live map isn't open right now."); return; }
     if (d.now) clockSkew = d.now - Date.now() / 1000;
     if (d.area) tonightArea = baseArea(d.area);
+    // A new round night (e.g. the app was left open since yesterday): start with a clean map
+    if (d.start && trailNight && d.start !== trailNight) {
+      allPts = []; lastPos = null; firstFix = true; areaFitted = false; placeName = ""; placeAt = null;
+      lmap.getSource("trail").setData(lineData([]));
+      santaMarker.remove(); startFlag.remove(); flagShown = false; if (santaPopup) santaPopup.remove();
+    }
+    if (d.start) trailNight = d.start;
     const lastT = allPts.length ? allPts[allPts.length - 1][2] : 0;
     allPts.push(...(d.points || []).filter((p) => p[2] > lastT));
     const pts = allPts;
