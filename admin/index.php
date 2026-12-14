@@ -190,18 +190,11 @@ if ($ok) {
       <small><?= $openReports ? '<span class="badge">🚩 ' . $openReports . ' reported</span> ' : '' ?><?= $pending ? '<span class="badge">' . $pending . ' waiting</span>' : '<span class="badge ok">none waiting</span>' ?> · <?= $live ?> live</small></a>
     <a class="tile" href="/update/stats.php"><span class="i">📊</span><b>Visitor counts</b><small><?= $views ?> main page views today</small></a>
     <a class="tile" href="routes.php"><span class="i">🗺️</span><b>Route planner</b><small>Rough list of roads for each round</small></a>
-    <a class="tile" href="sleigh.php"><span class="i">📡</span><b>Sleigh tracker</b><small>Position feed and "Santa's nearby" alerts</small></a>
+    <a class="tile" href="sleigh.php"><span class="i">📡</span><b>Sleigh tracker</b><small>Live maps, past rounds, the position feed and "Santa's nearby" alerts</small></a>
     <a class="tile" href="chat.php"><span class="i">💬</span><b>Chat<?= $chatNeeds ? ' <span class="badge">' . $chatNeeds . '</span>' : '' ?></b><small>SantAI: <?= htmlspecialchars($chatMode) ?><?= $chatNeeds ? ', ' . $chatNeeds . ' need a volunteer' : '' ?></small></a>
     <?php if ($me && ($me['role'] ?? '') === 'owner'): ?>
     <a class="tile" href="users.php"><span class="i">👥</span><b>Manage admin users</b><small>Add people, reset passwords</small></a>
     <?php endif; ?>
-    <?php $ownMap = (santa_sleigh_settings()['map'] ?? 'own') !== 'greenalp'; ?>
-    <form method="post" action="sleigh.php" class="tile" style="margin:0"><input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf'] ?? '') ?>">
-      <span class="i">📍</span><b>Live map: <?= $ownMap ? 'our own map' : 'GreenAlp (back-up)' ?></b>
-      <small><?= $ownMap ? '<span class="badge ok">OUR MAP</span>' : '<span class="badge">GREENALP</span>' ?> · <a href="/#track" target="_blank" rel="noopener">open it</a></small>
-      <?php if ($ownMap): ?><button class="go" name="action" value="map_greenalp" style="margin-top:8px" onclick="return confirm('Switch the website to the GreenAlp map?')">Switch to GreenAlp</button>
-      <?php else: ?><button class="go green" name="action" value="map_own" style="margin-top:8px" onclick="return confirm('Switch the website to our own map?')">Switch to our map</button><?php endif; ?>
-    </form>
     <a class="tile" href="/wp-admin/" target="_blank" rel="noopener"><span class="i">🧩</span><b>WordPress</b><small>Donate page, cookie policy, users</small></a>
     <a class="tile" href="/gallery/" target="_blank" rel="noopener"><span class="i">🖼️</span><b>Public gallery</b><small>See it as visitors do</small></a>
     <a class="tile" href="https://search.google.com/search-console" target="_blank" rel="noopener"><span class="i">🔎</span><b>Search Console</b><small>Google indexing and sitemap</small></a>

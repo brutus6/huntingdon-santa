@@ -1,5 +1,6 @@
 <?php
-// Sleigh tracker (admins): our own position feed from the sleigh phone, used for the "Santa's nearby" alerts.
+// Sleigh tracker (admins): our own position feed from the sleigh phone (live map, "Santa's nearby" alerts, Facebook updates),
+// the switch between our map and GreenAlp, and both maps side by side (ours can show any earlier round's trail).
 // Also the switch for the public live map: our own (from these positions) or GreenAlp as a back-up. Shows when the last position arrived, the address for the tracking app
 // (owners), and the Practice / Live switch for the nearby alerts (Practice = the NAS only logs what it would send).
 declare(strict_types=1);
@@ -47,7 +48,6 @@ $ago = fn(int $sec) => $sec < 90 ? "$sec seconds ago" : ($sec < 5400 ? round($se
 <meta name="robots" content="noindex, nofollow"><title>Sleigh tracker | Huntingdon Santa</title>
 <link rel="icon" href="/icons/favicon-32.png" type="image/png">
 <link rel="stylesheet" href="admin.css">
-<?php if ($last && $age < 600): ?><meta http-equiv="refresh" content="30"><?php endif; ?>
 </head><body><main>
 <nav class="who"><a href="./">← Admin home</a><a href="/">Website</a></nav>
 <h1>📡 Sleigh tracker</h1>
@@ -56,15 +56,40 @@ $ago = fn(int $sec) => $sec < 90 ? "$sec seconds ago" : ($sec < 5400 ? round($se
 <?php $ownMap = ($s['map'] ?? 'own') !== 'greenalp'; ?>
 <div class="card">
   <h2>Live map on the website</h2>
-  <p><?= $ownMap ? '<span class="badge ok">OUR MAP</span> The website shows our own map: Santa\'s head and a red trail from the sleigh phone\'s positions below.'
-                 : '<span class="badge">GREENALP</span> The website shows the GreenAlp map (back-up). Use this if our position feed stops working on the night.' ?></p>
-  <form method="post" class="row"><input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf'] ?? '') ?>">
-    <?php if ($ownMap): ?><button class="go" name="action" value="map_greenalp" onclick="return confirm('Switch the website to the GreenAlp map?')">Switch to GreenAlp (back-up)</button>
-    <?php else: ?><button class="go green" name="action" value="map_own" onclick="return confirm('Switch the website to our own map?')">Switch to our own map</button><?php endif; ?>
+  <form method="post" id="mapform"><input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf'] ?? '') ?>">
+    <input type="hidden" name="action" id="mapaction" value="">
+    <label class="switch-row">
+      <span class="<?= $ownMap ? 'on' : '' ?>">Our map</span>
+      <input type="checkbox" class="switch" id="mapswitch" <?= $ownMap ? '' : 'checked' ?> aria-label="Use the GreenAlp map instead of ours">
+      <span class="<?= $ownMap ? '' : 'on' ?>">GreenAlp</span>
+    </label>
   </form>
-  <p class="small">Changes show for people the next time they open the map (within a minute for anyone who has it open). Test either one any time:
-    <a href="/?map=own#track" target="_blank" rel="noopener">our map</a> · <a href="/?map=greenalp#track" target="_blank" rel="noopener">GreenAlp</a>
-    (outside round times our map only works for signed-in admins).</p>
+  <p class="small"><?= $ownMap ? 'The website shows <b>our own map</b> (Santa\'s head and a red trail from the sleigh phone). Switch to GreenAlp only if our position feed stops working.'
+                               : 'The website shows the <b>GreenAlp</b> map (back-up). Switch back to ours once the position feed is working again.' ?>
+     People get the change when they next open the map (within a minute if it's open).</p>
+</div>
+<script>
+document.getElementById("mapswitch").addEventListener("change", function () {
+  const toGreenAlp = this.checked;
+  if (!confirm(toGreenAlp ? "Switch the website to the GreenAlp map?" : "Switch the website to our own map?")) { this.checked = !toGreenAlp; return; }
+  document.getElementById("mapaction").value = toGreenAlp ? "map_greenalp" : "map_own";
+  document.getElementById("mapform").submit();
+});
+</script>
+
+<div class="card">
+  <h2>Maps</h2>
+  <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
+    <label class="small" for="night">Our map:</label>
+    <select id="night" style="font:inherit;padding:6px 8px;border-radius:8px"></select>
+    <span class="small" id="trailinfo"></span>
+  </div>
+  <div class="maps">
+    <figure><figcaption>Our map</figcaption><div id="adminmap" class="mapbox"></div></figure>
+    <figure><figcaption>GreenAlp (live only)</figcaption>
+      <div class="mapbox"><iframe id="gamap" title="GreenAlp map" loading="lazy" data-src="https://live.greenalp.com/HuntingdonSanta?frame=1&amp;zoom=15"></iframe></div></figure>
+  </div>
+  <p class="small">Pick a night to see that round's whole trail (kept from 14 Dec 2026). Tonight's updates itself every few seconds. GreenAlp only shows where the sleigh is now.</p>
 </div>
 
 <div class="card">
@@ -77,7 +102,7 @@ $ago = fn(int $sec) => $sec < 90 ? "$sec seconds ago" : ($sec < 5400 ? round($se
   <?php else: ?>
     <p class="small">No positions from the sleigh phone today. Start the tracking app (see below) and this page will show them.</p>
   <?php endif; ?>
-  <p class="small">The public map on the website is still GreenAlp. This feed is private and only used for the "Santa's nearby" alerts. Only today's trail is kept.</p>
+  <p class="small">This feed drives our live map, the "Santa's nearby" alerts and the Facebook updates. The NAS copies each position from Home Assistant within about 2 seconds. Each night's trail is kept for the Maps above.</p>
 </div>
 
 <div class="card">
@@ -99,7 +124,7 @@ $ago = fn(int $sec) => $sec < 90 ? "$sec seconds ago" : ($sec < 5400 ? round($se
        Home Assistant, and the NAS copies each position here.</p>
     <p><span class="small">Server URL</span> <button class="mini" type="button" onclick="navigator.clipboard.writeText(document.getElementById('appurl').textContent).then(()=>this.textContent='Copied ✓')">Copy</button><br>
        <code id="appurl" style="word-break:break-all"><?= $h($s['app_url']) ?></code></p>
-    <p><span class="small">Device identifier:</span> <code>sleigh</code> · <span class="small">Location accuracy: Highest · Distance: 0 · Interval: 10 seconds.
+    <p><span class="small">Device identifier:</span> <code>sleigh</code> · <span class="small">Location accuracy: Highest · Distance: 0 · Interval (frequency): 5 seconds.
        Allow location "all the time" and turn battery saving off for the app.</span></p>
   <?php else: ?>
     <p class="small">The Home Assistant address for the tracking app isn't set yet (the NAS puts it here).</p>
@@ -117,4 +142,86 @@ $ago = fn(int $sec) => $sec < 90 ? "$sec seconds ago" : ($sec < 5400 ? round($se
 </div>
 <?php endif; ?>
 <nav class="who" style="margin-top:16px"><a href="./">← Admin home</a><a href="/">Website</a></nav>
-</main></body></html>
+</main>
+<style>
+.switch-row { display: flex; align-items: center; gap: 12px; font-weight: 700; margin: 6px 0 4px; cursor: pointer; }
+.switch-row span { color: #9a8a82; } .switch-row span.on { color: inherit; }
+.switch { appearance: none; -webkit-appearance: none; width: 56px; height: 30px; border-radius: 999px; background: #2bb35a; position: relative; cursor: pointer; margin: 0; flex: none; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.switch:checked { background: #d7263d; } .switch:checked::after { transform: translateX(26px); }
+.maps { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 10px; }
+@media (min-width: 800px) { .maps { grid-template-columns: 1fr 1fr; } }
+.maps figure { margin: 0; } .maps figcaption { font-weight: 700; margin-bottom: 4px; }
+.mapbox { position: relative; height: 380px; border-radius: 12px; overflow: hidden; border: 2px solid #f2c14e; background: #e9eef2; }
+.mapbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.amk { width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #e0242f; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
+.amk img { width: 100%; height: 100%; padding: 2px; box-sizing: border-box; display: block; }
+.aflag { background: #fff; border: 2px solid #e0242f; border-radius: 6px; padding: 2px 6px; font: 700 12px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.js" integrity="sha384-wKwaXzAgxjs73Rmz8mQmiFKDr6rj3hwvB/ipG9tAVnjJy1Z5F2iNiH1J1czmn0qr" crossorigin="anonymous"></script>
+<script>
+(function () {
+  const ga = document.getElementById("gamap"); ga.src = ga.dataset.src;
+  const sel = document.getElementById("night"), info = document.getElementById("trailinfo");
+  const map = new maplibregl.Map({ container: "adminmap", center: [-0.1826, 52.3306], zoom: 12, maxZoom: 19, attributionControl: false, pitchWithRotate: false, touchPitch: false,
+    style: { version: 8, sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19 } }, layers: [{ id: "osm", type: "raster", source: "osm" }] } });
+  map.addControl(new maplibregl.NavigationControl(), "top-right");
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "© OpenStreetMap contributors" }));
+  const santaEl = document.createElement("div"); santaEl.className = "amk"; santaEl.innerHTML = '<img src="/icons/santa-192.png" alt="">';
+  const flagEl = document.createElement("div"); flagEl.className = "aflag"; flagEl.textContent = "🚩 Start";
+  const santa = new maplibregl.Marker({ element: santaEl }), flag = new maplibregl.Marker({ element: flagEl, anchor: "bottom" });
+  let today = "", timer = 0, lastCount = -1;
+  const ready = new Promise((r) => map.on("load", r));
+  const line = (pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((p) => [p[1], p[0]]) } });
+  const hm = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+  function metres(a, b) { const R = 6371000, r = Math.PI / 180, dLat = (b[0] - a[0]) * r, dLon = (b[1] - a[1]) * r;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLon / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
+  function summary(pts) {
+    if (!pts.length) return "No positions for this night.";
+    let dist = 0, moving = 0;
+    for (let i = 1; i < pts.length; i++) { const d = metres(pts[i - 1], pts[i]), dt = pts[i][2] - pts[i - 1][2];
+      if (dt > 0 && dt < 300 && d / dt < 8) { dist += d; if (d / dt > 0.3) moving += dt; } } // ignore jumps and the van (>18 mph)
+    const mph = moving ? (dist / moving) * 2.237 : 0;
+    return `${hm(pts[0][2])}–${hm(pts[pts.length - 1][2])} · ${pts.length} positions · ${(dist / 1609).toFixed(1)} miles · moving ${Math.round(moving / 60)} min · average ${mph.toFixed(1)} mph while moving`;
+  }
+  async function show(date, fit) {
+    clearTimeout(timer);
+    try {
+      const j = await (await fetch("/api/sleigh.php?action=trail&date=" + date, { cache: "no-store" })).json();
+      const pts = j.points || [];
+      const draw = () => {
+        if (!map.getSource("trail")) {
+          map.addSource("trail", { type: "geojson", data: line([]) });
+          map.addLayer({ id: "edge", type: "line", source: "trail", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#5c0a12", "line-width": 7 } });
+          map.addLayer({ id: "trail", type: "line", source: "trail", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#e0242f", "line-width": 4 } });
+        }
+        map.getSource("trail").setData(line(pts));
+        if (pts.length) {
+          const last = pts[pts.length - 1];
+          santa.setLngLat([last[1], last[0]]).addTo(map); flag.setLngLat([pts[0][1], pts[0][0]]).addTo(map);
+          if (fit || pts.length !== lastCount && date !== today) {
+            const b = new maplibregl.LngLatBounds(); pts.forEach((p) => b.extend([p[1], p[0]]));
+            map.fitBounds(b, { padding: 40, maxZoom: 17, duration: fit ? 0 : 600 });
+          }
+        } else { santa.remove(); flag.remove(); }
+        lastCount = pts.length;
+        info.textContent = summary(pts) + (date === today && pts.length ? ` · last ${Math.round((j.now - pts[pts.length - 1][2]) / 60)} min ago` : "");
+      };
+      await ready; draw();
+    } catch (_) { info.textContent = "Couldn't load that night's trail."; }
+    if (date === today) timer = setTimeout(() => show(date, false), 5000);
+  }
+  fetch("/api/sleigh.php?action=trails", { cache: "no-store" }).then((r) => r.json()).then((j) => {
+    today = j.today;
+    const dates = j.dates.includes(today) ? j.dates : [today, ...j.dates];
+    sel.innerHTML = dates.map((d) => {
+      const nice = new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+      return `<option value="${d}">${d === today ? "Tonight · " : ""}${nice}${j.rounds[d] ? " · " + j.rounds[d] : ""}</option>`;
+    }).join("");
+    show(sel.value, true);
+  });
+  sel.onchange = () => show(sel.value, true);
+})();
+</script>
+</body></html>

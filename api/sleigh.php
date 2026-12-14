@@ -6,7 +6,8 @@
 //   Traccar Client (Android/iPhone):  server address https://huntingdonsanta.co.uk/api/sleigh.php, device id = the key
 //   GPSLogger (Android), custom URL:  .../api/sleigh.php?key=KEY&lat=%LAT&lon=%LON&time=%TIMESTAMP&spd=%SPD&dir=%DIR&acc=%ACC
 //   OwnTracks (iPhone/Android), HTTP: .../api/sleigh.php?key=KEY  (JSON location messages)
-// Only tonight's trail is kept (update/data/sleigh-live.json, private) and it's replaced on the next round day.
+// Tonight's trail is in update/data/sleigh-live.json (private); on the next day it moves to update/data/trails/DATE.json
+// (private, admins only) so rounds can be compared in Admin → Sleigh tracker.
 // Cloudflare's robot check blocks tracking apps, so in practice the phone sends to Home Assistant (Traccar Client
 // integration, via Nabu Casa) and the NAS copies each position here with its token (header X-Santa-Token).
 //
@@ -38,6 +39,24 @@ if (($_GET['action'] ?? '') === 'read') {
     $d = json_decode((string) @file_get_contents($file), true) ?: [];
     $s = santa_sleigh_settings();
     out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
+}
+
+// ---- admins: one night's trail (tonight's or an earlier round's) and the list of nights we have ----
+//   GET action=trails -> {dates: [...newest first], rounds: {date: area}};  GET action=trail&date=YYYY-MM-DD -> {points: [[lat, lon, t, speed, acc], ...]}
+if (in_array($_GET['action'] ?? '', ['trail', 'trails'], true)) {
+    if (!santa_is_admin($cfg)) out(403, ['ok' => false]);
+    $cur = json_decode((string) @file_get_contents($file), true) ?: [];
+    $dates = array_map(fn($f) => basename($f, '.json'), glob($dir . '/trails/*.json') ?: []);
+    if (!empty($cur['date']) && !empty($cur['points']) && !in_array($cur['date'], $dates, true)) $dates[] = $cur['date'];
+    rsort($dates);
+    if ($_GET['action'] === 'trails') out(200, ['ok' => true, 'dates' => $dates, 'rounds' => array_flip(santa_routes_rounds()), 'today' => date('Y-m-d')]);
+    $date = (string) ($_GET['date'] ?? date('Y-m-d'));
+    if (!preg_match('~^\d{4}-\d{2}-\d{2}$~', $date)) out(400, ['ok' => false]);
+    $d = ($cur['date'] ?? '') === $date ? $cur : (json_decode((string) @file_get_contents($dir . '/trails/' . $date . '.json'), true) ?: []);
+    $pts = [];
+    foreach ($d['points'] ?? [] as $p) $pts[] = [round((float) $p['lat'], 5), round((float) $p['lon'], 5), (int) $p['t'],
+        isset($p['spd']) ? round((float) $p['spd'], 1) : null, isset($p['acc']) ? (int) $p['acc'] : null];
+    out(200, ['ok' => true, 'date' => $date, 'points' => $pts, 'now' => time()]);
 }
 
 // ---- which public map to show: ours or GreenAlp (switch in Admin → Sleigh tracker) ----
@@ -136,8 +155,14 @@ $point = ['t' => $t, 'lat' => round($lat, 6), 'lon' => round($lon, 6),
           'spd' => is_numeric($p['spd']) ? round((float) $p['spd'], 2) : null,
           'brg' => is_numeric($p['brg']) ? round((float) $p['brg']) : null,
           'acc' => is_numeric($p['acc']) ? round((float) $p['acc']) : null];
-santa_json_update($file, function (array &$d) use ($point) {
-    if (($d['date'] ?? '') !== date('Y-m-d')) $d = ['date' => date('Y-m-d'), 'points' => []]; // a new night: yesterday's trail goes
+santa_json_update($file, function (array &$d) use ($point, $dir) {
+    if (($d['date'] ?? '') !== date('Y-m-d')) {                           // a new night: yesterday's trail moves to trails/ (admins compare rounds)
+        if (!empty($d['date']) && !empty($d['points']) && preg_match('~^\d{4}-\d{2}-\d{2}$~', (string) $d['date'])) {
+            santa_private_dir($dir . '/trails');
+            @file_put_contents($dir . '/trails/' . $d['date'] . '.json', json_encode(['date' => $d['date'], 'points' => $d['points']]));
+        }
+        $d = ['date' => date('Y-m-d'), 'points' => []];
+    }
     $last = end($d['points']) ?: null;
     if ($last && $point['t'] <= $last['t']) return;                       // old or repeated
     $d['points'][] = $point;
