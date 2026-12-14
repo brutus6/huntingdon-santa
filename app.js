@@ -957,7 +957,8 @@
     box.className = "lt-alert";
     box.innerHTML = `<b>🔔 Santa's nearby alerts</b><div class="lt-alert-msg">Get a notification as Santa gets close to this spot tonight.</div>`
       + `<button type="button" class="btn green">Notify me here</button>`;
-    const pop = new maplibregl.Popup({ maxWidth: "260px", className: "lt-popup", focusAfterOpen: false }).setLngLat(ll).setDOMContent(box).addTo(lmap);
+    // closeOnClick off: lifting the finger after a long press can count as a tap, which would close it straight away
+    const pop = new maplibregl.Popup({ maxWidth: "260px", className: "lt-popup", focusAfterOpen: false, closeOnClick: false }).setLngLat(ll).setDOMContent(box).addTo(lmap);
     const msg = box.querySelector(".lt-alert-msg"), go = box.querySelector("button");
     if (navigator.vibrate) navigator.vibrate(30);
     go.onclick = async () => {
