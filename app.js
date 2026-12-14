@@ -1024,7 +1024,7 @@
       showNote("Couldn't load the map. Check your connection and tap Track Santa again.");
     });
   }
-  function stopOwnMap() { clearTimeout(pollTimer); pollTimer = null; setWhere(""); stopMe(); $("lt-me").hidden = true; }
+  function stopOwnMap() { clearTimeout(pollTimer); pollTimer = null; setWhere(""); stopMe(); $("lt-me").hidden = true; if (typeof stopWorld === "function") stopWorld(); }
   // ---- "How far is Santa from me?" (location stays on this phone; nothing is sent to us) ----
   let meWatch = null, mePos = null, meMarker = null, meFitted = false;
   const crow = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(((a[0] + b[0]) / 2) * r), y = (b[0] - a[0]) * r; return 6371000 * Math.hypot(x, y); };
@@ -1169,9 +1169,77 @@
   window.centreMap = () => {
     if (!OWN) { window.reloadIframe(); return; }
     follow = true;
+    if (worldMode) { worldTick(true); return; }
     if (lmap && !lastPos) { fitArea(false); return; } // before he sets off: back to the village
     if (lmap && lastPos) lmap.easeTo({ center: [lastPos[1], lastPos[0]], zoom: Math.max(lmap.getZoom(), 14), duration: 800 });
   };
+
+  // ---- Christmas Eve: Santa "flies around the world", following midnight westwards (just for fun, not tracking) ----
+  // From noon UK time on 24 Dec (when it's midnight at the date line) until noon on Christmas Day. His longitude is
+  // wherever it's midnight right now; the latitude and place names come from a made-up list of stops.
+  const WORLD = [[178, -18, "Fiji"], [174.8, -41, "New Zealand"], [151, -33.9, "Australia"], [139.7, 35.7, "Japan"], [127, 37.5, "Korea"],
+    [116.4, 39.9, "China"], [103.8, 1.35, "Singapore"], [77.2, 28.6, "India"], [55.3, 25.2, "the Middle East"], [37.6, 55.7, "Russia"],
+    [31.2, 30, "Egypt"], [18, 59.3, "Scandinavia"], [13.4, 52.5, "Germany"], [2.35, 48.85, "France"], [-0.18, 52.33, "Huntingdon"],
+    [-6.3, 53.35, "Ireland"], [-22, 64, "Iceland"], [-43.2, -22.9, "Brazil"], [-58.4, -34.6, "Argentina"], [-74, 40.7, "New York"],
+    [-79.4, 43.7, "Canada"], [-87.6, 41.9, "Chicago"], [-99.1, 19.4, "Mexico"], [-104.9, 39.7, "the Rocky Mountains"],
+    [-118.2, 34, "California"], [-149.9, 61.2, "Alaska"], [-157.8, 21.3, "Hawaii"], [-171.7, -13.8, "Samoa"]];
+  const eveRound = () => rounds.find((r) => r.special);
+  const worldSetOff = () => { const r = eveRound(); return r ? Date.UTC(+r.date.slice(0, 4), +r.date.slice(5, 7) - 1, +r.date.slice(8, 10), 12) : 0; };
+  function worldNow() { // Christmas Eve (all day, UK) until noon on Christmas Day
+    const r = eveRound(); if (!r) return false;
+    const n = now().getTime(), t = todayIso();
+    return t === r.date || (n >= worldSetOff() && n < worldSetOff() + 24 * 3600e3);
+  }
+  function worldAt(lon) { // [lat, lon, place] on the made-up route where it's midnight at this longitude
+    if (lon >= WORLD[0][0]) return [WORLD[0][1], lon, WORLD[0][2]];
+    for (let i = 0; i < WORLD.length - 1; i++) {
+      const [a, b] = [WORLD[i], WORLD[i + 1]];
+      if (lon <= a[0] && lon >= b[0]) { const f = (a[0] - lon) / (a[0] - b[0]); return [a[1] + (b[1] - a[1]) * f, lon, f < 0.5 ? a[2] : b[2]]; }
+    }
+    const z = WORLD[WORLD.length - 1]; return [z[1], lon, z[2]];
+  }
+  let worldTimer = 0, worldMode = false;
+  function openWorld() {
+    worldMode = true; OWN = true; mapBox.classList.add("own");
+    if (iframe.getAttribute("src")) { iframe.removeAttribute("src"); loadedOnce = false; }
+    loading.classList.remove("done");
+    loadMapLib().then(() => {
+      if (!lmap) makeOwnMap();
+      setTimeout(() => lmap.resize(), 700);
+      return mapReady;
+    }).then(() => {
+      mapLoaded(); startFlag.remove(); flagShown = false; $("lt-me").hidden = true;
+      santaMarker.setPopup(null);
+      lmap.jumpTo({ zoom: 1.6, center: [0, 30] });
+      worldTick(true);
+      clearInterval(worldTimer); worldTimer = setInterval(() => worldTick(false), 3000);
+    }).catch(() => { loading.classList.add("done"); showNote("Couldn't load the map. Check your connection and try again."); });
+  }
+  function worldTick(first) {
+    const h = (now().getTime() - worldSetOff()) / 3600e3;
+    let pos, text, path = [];
+    if (h < 0) {
+      pos = [84, 0];
+      const left = Math.ceil(-h);
+      text = left > 1 ? `🎅 Santa's at the North Pole loading his sleigh. He sets off around the world at noon, in about ${left} hours!`
+        : "🎅 Santa's at the North Pole loading his sleigh. He sets off at noon!";
+    } else if (h >= 24) {
+      pos = [84, 0]; text = "🎅 Santa's home at the North Pole having a well-earned rest. Merry Christmas from Huntingdon Santa!";
+    } else {
+      const lon = 180 - 15 * h, here = worldAt(lon);
+      for (let l = 180; l > lon; l -= 1) { const w = worldAt(l); path.push([w[1], w[0]]); }
+      path.push([lon, here[0]]);
+      pos = [here[0], lon];
+      text = here[2] === "Huntingdon" ? "🎅 Santa's over Huntingdon right now! Time for bed, everyone: he won't come until you're asleep! 😴"
+        : `🎅 Santa's delivering presents over ${here[2]}, where it's just about midnight. Merry Christmas!`;
+    }
+    lmap.getSource("trail").setData(lineData(path.map((p) => [p[1], p[0]])));
+    santaMarker.setLngLat([pos[1], pos[0]]).addTo(lmap);
+    if (first) lmap.jumpTo({ center: [pos[1], Math.max(-40, Math.min(60, pos[0]))], zoom: 1.6 });
+    else if (follow) lmap.easeTo({ center: [pos[1], Math.max(-40, Math.min(60, pos[0]))], duration: 1000 });
+    showNote(text); setWhere(text);
+  }
+  function stopWorld() { clearInterval(worldTimer); worldTimer = 0; worldMode = false; }
 
   // The live map only opens on round nights from 10 minutes before the start until 8:35pm. Any other time,
   // Track Santa shows a message instead (admins can test the map from the admin area).
@@ -1187,7 +1255,7 @@
       if (n >= mapClosesMs(tonight)) return `🎅 Santa's finished tonight's round in <b>${tonight.area}</b>. ${nextText}`;
       return "";
     }
-    if (rounds.some((r) => r.date === t && r.special)) return "🌍 Santa's flying all around the world tonight, so our live map is switched off. Thank you for a wonderful year!";
+    if (worldNow()) return ""; // Christmas Eve: the "around the world" map instead
     if (t < first.date) return `🎅 Santa's still at the North Pole getting ready! His first round is <b>${first.area}</b> on ${longDate(first.date)}, from ${clock(startOf(first))}.`;
     if (!next) return `🎅 Santa's back at the North Pole for a well-earned rest. See you next December!`;
     if (next.special) return `😴 Santa's resting tonight, ready for his big night on Christmas Eve!`;
@@ -1206,7 +1274,7 @@
     mapBox.hidden = !!resting;
     if (resting && iframe.getAttribute("src")) { iframe.removeAttribute("src"); loadedOnce = false; mapBox.classList.remove("ready"); } // stop the map
     if (open && !quiet) track(resting ? "map_resting" : "map_open");
-    if (open && !resting) openLiveMap(); else stopOwnMap(); // our map or GreenAlp (each loads on first open only)
+    if (open && !resting) (worldNow() ? openWorld() : openLiveMap()); else stopOwnMap(); // world map, our map or GreenAlp
     panel.classList.toggle("open", open);
     panel.inert = !open; // closed map: hidden from screen readers and can't be tabbed into
     trackBtn.setAttribute("aria-expanded", String(open));
