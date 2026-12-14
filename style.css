@@ -172,6 +172,16 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
   background: rgba(0,0,0,.75); color: #fff; font-size: 13px; padding: 5px 12px; border-radius: 999px; text-align: center;
 }
 #live-tracker-container .lt-note[hidden] { display: none; }
+/* Start flag where tonight's trail begins */
+.lt-start { pointer-events: none; padding-bottom: 8px; position: relative; }
+.lt-start span {
+  display: block; background: #fff; color: #222; font: 700 12px/1 Roboto, system-ui, sans-serif; padding: 4px 7px;
+  border-radius: 6px; border: 2px solid #e0242f; box-shadow: 0 1px 4px rgba(0,0,0,.3); white-space: nowrap;
+}
+.lt-start::after {
+  content: ""; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  border: 6px solid transparent; border-top: 8px solid #e0242f; border-bottom: 0;
+}
 /* Santa marker: his head in a white circle with a red ring and a little point at the bottom */
 .lt-santa { width: 62px; height: 70px; pointer-events: none; }
 #live-tracker-container .lt-north svg { transition: transform .2s ease; }

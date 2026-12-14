@@ -841,7 +841,7 @@
   const OWN = (params.get("map") || S.liveMap) === "own"; // ?map=own / ?map=greenalp to try either
   if (OWN) mapBox.classList.add("own");
   let libReady = null, lmap = null, mapReady = null, santaMarker = null;
-  let follow = true, pollTimer = null, lastPos = null, anim = 0, firstFix = true;
+  let follow = true, pollTimer = null, lastPos = null, anim = 0, firstFix = true, allPts = [], startFlag = null, flagShown = false;
   function loadMapLib() {
     if (libReady) return libReady;
     const base = "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/";
@@ -876,6 +876,10 @@
     el.className = "lt-santa";
     el.innerHTML = '<span class="lt-santa-pin"><img src="/icons/santa-192.png" alt=""></span>';
     santaMarker = new maplibregl.Marker({ element: el, anchor: "bottom" });
+    const flag = document.createElement("div");
+    flag.className = "lt-start";
+    flag.innerHTML = "<span>🚩 Start</span>";
+    startFlag = new maplibregl.Marker({ element: flag, anchor: "bottom" });
     lmap.on("dragstart", () => { follow = false; }); // they're looking around: stop following until they press recentre
     // the compass needle shows which way is north
     lmap.on("rotate", () => { const n = document.querySelector("#live-tracker-container .lt-north svg"); if (n) n.style.transform = `rotate(${-lmap.getBearing()}deg)`; });
@@ -905,11 +909,22 @@
   }
   function showSleigh(d) {
     mapLoaded();
-    const pts = (d && d.points) || [];
     if (!d || !d.open) { showNote("The live map isn't open right now."); return; }
+    const lastT = allPts.length ? allPts[allPts.length - 1][2] : 0;
+    allPts.push(...(d.points || []).filter((p) => p[2] > lastT));
+    const pts = allPts;
     if (!pts.length) { showNote("Waiting for Santa's sleigh to set off…"); return; }
-    const ll = pts.map((p) => [p[0], p[1]]), last = ll[ll.length - 1];
-    lmap.getSource("trail").setData(lineData(ll));
+    const last = [pts[pts.length - 1][0], pts[pts.length - 1][1]];
+    // The trail and start flag begin at the set-off time (not the drive to the start point). The last point
+    // before it counts as the start too, in case the sleigh was parked there and only moved later.
+    let from = d.start ? pts.findIndex((p) => p[2] >= d.start) : 0;
+    if (from > 0) from -= 1;
+    if (from >= 0 && (!d.start || d.now >= d.start)) {
+      const ll = pts.slice(from).map((p) => [p[0], p[1]]);
+      lmap.getSource("trail").setData(lineData(ll));
+      startFlag.setLngLat([ll[0][1], ll[0][0]]);
+      if (!flagShown) { startFlag.addTo(lmap); flagShown = true; }
+    }
     if (firstFix) {
       firstFix = false;
       santaMarker.setLngLat([last[1], last[0]]).addTo(lmap);
@@ -927,7 +942,8 @@
     if (!panel.classList.contains("open") || mapBox.hidden) { pollTimer = null; return; }
     if (!document.hidden) {
       try {
-        const r = await fetch("/api/sleigh.php?action=live", { cache: "no-store" });
+        const since = allPts.length ? allPts[allPts.length - 1][2] : 0;
+        const r = await fetch("/api/sleigh.php?action=live" + (since ? "&since=" + since : ""), { cache: "no-store" });
         showSleigh(await r.json());
       } catch (_) { mapLoaded(); } // keep showing the last position
     }
