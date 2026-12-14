@@ -909,7 +909,7 @@
     flag.title = "Start";
     startFlag = new maplibregl.Marker({ element: flag, anchor: "bottom-left", offset: [-5, 0] });
     // Tap Santa: where he is, when that was and how fast he's going
-    santaPopup = new maplibregl.Popup({ offset: [0, -68], maxWidth: "250px", className: "lt-popup", focusAfterOpen: false });
+    santaPopup = new maplibregl.Popup({ offset: [0, -84], maxWidth: "250px", className: "lt-popup", focusAfterOpen: false });
     santaMarker.setPopup(santaPopup);
     santaPopup.on("open", () => fillSantaPopup(true));
     // Right-click (computer) or press and hold (phone): "tell me when Santa's near here"
@@ -1059,7 +1059,7 @@
     if (firstFix) {
       firstFix = false;
       santaMarker.setLngLat([last[1], last[0]]).addTo(lmap);
-      lmap.jumpTo({ center: [last[1], last[0]], zoom: 17 }); // street level (Tom: a bit closer than 16)
+      lmap.jumpTo({ center: [last[1], last[0]], zoom: 15 }); // same as the GreenAlp map we had (Tom)
     } else if (!lastPos || lastPos[0] !== last[0] || lastPos[1] !== last[1]) {
       moveSanta(last);
       if (follow) lmap.easeTo({ center: [last[1], last[0]], duration: 900 });
@@ -1092,7 +1092,7 @@
     if (!OWN) { window.reloadIframe(); return; }
     follow = true;
     if (lmap && !lastPos) { fitArea(false); return; } // before he sets off: back to the village
-    if (lmap && lastPos) lmap.easeTo({ center: [lastPos[1], lastPos[0]], zoom: Math.max(lmap.getZoom(), 16), duration: 800 });
+    if (lmap && lastPos) lmap.easeTo({ center: [lastPos[1], lastPos[0]], zoom: Math.max(lmap.getZoom(), 15), duration: 800 });
   };
 
   // The live map only opens on round nights from 10 minutes before the start until 8:35pm. Any other time,

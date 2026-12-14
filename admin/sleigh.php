@@ -169,9 +169,10 @@ document.getElementById("mapswitch").addEventListener("change", function () {
 .mapbox .lt-credit-btn { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.75); color: #555; font: italic 700 12px/20px Georgia, serif; cursor: pointer; }
 .maplibregl-marker.aflag { z-index: 1; } .maplibregl-marker.amk { z-index: 3; }
 .aflag { line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
-.amk { width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #e0242f; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
-.amk img { width: 100%; height: 100%; padding: 2px; box-sizing: border-box; display: block; }
-.aflag { background: #fff; border: 2px solid #e0242f; border-radius: 6px; padding: 2px 6px; font: 700 12px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.amk { width: 74px; height: 86px; }
+.amk span { position: relative; display: block; width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; background: #fff; border: 5px solid #e0242f; box-shadow: 0 2px 8px rgba(0,0,0,.4); box-sizing: border-box; }
+.amk span::after { content: ""; position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); border: 9px solid transparent; border-top: 11px solid #e0242f; border-bottom: 0; }
+.amk img { width: 100%; height: 100%; padding: 3px; box-sizing: border-box; display: block; border-radius: 50%; }
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.js" integrity="sha384-wKwaXzAgxjs73Rmz8mQmiFKDr6rj3hwvB/ipG9tAVnjJy1Z5F2iNiH1J1czmn0qr" crossorigin="anonymous"></script>
@@ -192,9 +193,9 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   const credit = document.getElementById("acredit");
   credit.querySelector("button").onclick = () => credit.classList.toggle("open");
   credit.classList.add("open"); setTimeout(() => credit.classList.remove("open"), 6000);
-  const santaEl = document.createElement("div"); santaEl.className = "amk"; santaEl.innerHTML = '<img src="/icons/santa-192.png" alt="">';
+  const santaEl = document.createElement("div"); santaEl.className = "amk"; santaEl.innerHTML = '<span><img src="/icons/santa-192.png" alt=""></span>';
   const flagEl = document.createElement("div"); flagEl.className = "aflag"; flagEl.title = "Start"; flagEl.innerHTML = '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><line x1="5" y1="3" x2="5" y2="36" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M6.5 4 H27 L21.5 11 L27 18 H6.5 Z" fill="#1fa34f" stroke="#0f5e2b" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-  const santa = new maplibregl.Marker({ element: santaEl }), flag = new maplibregl.Marker({ element: flagEl, anchor: "bottom-left", offset: [-5, 0] });
+  const santa = new maplibregl.Marker({ element: santaEl, anchor: "bottom" }), flag = new maplibregl.Marker({ element: flagEl, anchor: "bottom-left", offset: [-5, 0] });
   let today = "", timer = 0, lastCount = -1;
   const ready = new Promise((r) => map.on("load", r));
   const line = (pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((p) => [p[1], p[0]]) } });
