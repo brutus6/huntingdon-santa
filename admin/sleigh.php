@@ -85,7 +85,12 @@ document.getElementById("mapswitch").addEventListener("change", function () {
     <span class="small" id="trailinfo"></span>
   </div>
   <div class="maps">
-    <figure><figcaption>Our map</figcaption><div id="adminmap" class="mapbox"></div></figure>
+    <figure><figcaption>Our map</figcaption><div class="mapbox" id="adminbox"><div id="adminmap" style="position:absolute;inset:0"></div><div class="lt-controls">
+      <div class="lt-btn" role="button" tabindex="0" aria-label="Zoom in" title="Zoom in" data-do="in"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+      <div class="lt-btn" role="button" tabindex="0" aria-label="Zoom out" title="Zoom out" data-do="out"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+      <div class="lt-btn lt-north" role="button" tabindex="0" aria-label="North up" title="North up" data-do="north"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12,5 15,12 9,12" fill="#007bff"/><polygon points="12,19 15,12 9,12"/></svg></div>
+      <div class="lt-btn" role="button" tabindex="0" aria-label="Show the whole trail" title="Show the whole trail" data-do="fit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></div>
+    </div><div class="lt-credit" id="acredit"><span class="lt-credit-text">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span><button type="button" class="lt-credit-btn" aria-label="Map credits">i</button></div></div></figure>
     <figure><figcaption>GreenAlp (live only)</figcaption>
       <div class="mapbox"><iframe id="gamap" title="GreenAlp map" loading="lazy" data-src="https://live.greenalp.com/HuntingdonSanta?frame=1&amp;zoom=15"></iframe></div></figure>
   </div>
@@ -154,6 +159,15 @@ document.getElementById("mapswitch").addEventListener("change", function () {
 .maps figure { margin: 0; } .maps figcaption { font-weight: 700; margin-bottom: 4px; }
 .mapbox { position: relative; height: 380px; border-radius: 12px; overflow: hidden; border: 2px solid #f2c14e; background: #e9eef2; }
 .mapbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mapbox .lt-controls { position: absolute; bottom: 15px; right: 15px; z-index: 5; display: flex; flex-direction: column; gap: 8px; }
+.mapbox .lt-btn { width: 42px; height: 42px; background: rgba(255,255,255,.75); border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.mapbox .lt-btn:hover { background: rgba(255,255,255,.95); }
+.mapbox .lt-north svg { transition: transform .2s ease; }
+.mapbox .lt-credit { position: absolute; bottom: 15px; right: 64px; z-index: 5; display: flex; align-items: center; gap: 4px; font-size: 10px; color: #444; }
+.mapbox .lt-credit-text { display: none; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
+.mapbox .lt-credit.open .lt-credit-text { display: block; } .mapbox .lt-credit a { color: inherit; }
+.mapbox .lt-credit-btn { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.75); color: #555; font: italic 700 12px/20px Georgia, serif; cursor: pointer; }
+.aflag { line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 .amk { width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #e0242f; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
 .amk img { width: 100%; height: 100%; padding: 2px; box-sizing: border-box; display: block; }
 .aflag { background: #fff; border: 2px solid #e0242f; border-radius: 6px; padding: 2px 6px; font: 700 12px system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
@@ -166,11 +180,20 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   const sel = document.getElementById("night"), info = document.getElementById("trailinfo");
   const map = new maplibregl.Map({ container: "adminmap", center: [-0.1826, 52.3306], zoom: 12, maxZoom: 19, attributionControl: false, pitchWithRotate: false, touchPitch: false,
     style: { version: 8, sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19 } }, layers: [{ id: "osm", type: "raster", source: "osm" }] } });
-  map.addControl(new maplibregl.NavigationControl(), "top-right");
-  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "© OpenStreetMap contributors" }));
+  // Same buttons as the public map: zoom, compass (north up; the needle turns with the map), show the whole trail
+  let fitAll = () => {};
+  document.querySelectorAll("#adminbox .lt-btn").forEach((b) => {
+    const go = () => ({ in: () => map.zoomIn(), out: () => map.zoomOut(), north: () => map.easeTo({ bearing: 0, pitch: 0, duration: 500 }), fit: () => fitAll() })[b.dataset.do]();
+    b.addEventListener("click", go);
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+  map.on("rotate", () => { document.querySelector("#adminbox .lt-north svg").style.transform = `rotate(${-map.getBearing()}deg)`; });
+  const credit = document.getElementById("acredit");
+  credit.querySelector("button").onclick = () => credit.classList.toggle("open");
+  credit.classList.add("open"); setTimeout(() => credit.classList.remove("open"), 6000);
   const santaEl = document.createElement("div"); santaEl.className = "amk"; santaEl.innerHTML = '<img src="/icons/santa-192.png" alt="">';
-  const flagEl = document.createElement("div"); flagEl.className = "aflag"; flagEl.textContent = "🚩 Start";
-  const santa = new maplibregl.Marker({ element: santaEl }), flag = new maplibregl.Marker({ element: flagEl, anchor: "bottom" });
+  const flagEl = document.createElement("div"); flagEl.className = "aflag"; flagEl.title = "Start"; flagEl.innerHTML = '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><line x1="5" y1="3" x2="5" y2="36" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M6.5 4 H27 L21.5 11 L27 18 H6.5 Z" fill="#1fa34f" stroke="#0f5e2b" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  const santa = new maplibregl.Marker({ element: santaEl }), flag = new maplibregl.Marker({ element: flagEl, anchor: "bottom-left", offset: [-5, 0] });
   let today = "", timer = 0, lastCount = -1;
   const ready = new Promise((r) => map.on("load", r));
   const line = (pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((p) => [p[1], p[0]]) } });
@@ -200,10 +223,9 @@ document.getElementById("mapswitch").addEventListener("change", function () {
         if (pts.length) {
           const last = pts[pts.length - 1];
           santa.setLngLat([last[1], last[0]]).addTo(map); flag.setLngLat([pts[0][1], pts[0][0]]).addTo(map);
-          if (fit || pts.length !== lastCount && date !== today) {
-            const b = new maplibregl.LngLatBounds(); pts.forEach((p) => b.extend([p[1], p[0]]));
-            map.fitBounds(b, { padding: 40, maxZoom: 17, duration: fit ? 0 : 600 });
-          }
+          fitAll = (instant) => { const b = new maplibregl.LngLatBounds(); pts.forEach((p) => b.extend([p[1], p[0]]));
+            map.fitBounds(b, { padding: 50, maxZoom: 17, bearing: map.getBearing(), duration: instant ? 0 : 600 }); };
+          if (fit) fitAll(true);
         } else { santa.remove(); flag.remove(); }
         lastCount = pts.length;
         info.textContent = summary(pts) + (date === today && pts.length ? ` · last ${Math.round((j.now - pts[pts.length - 1][2]) / 60)} min ago` : "");

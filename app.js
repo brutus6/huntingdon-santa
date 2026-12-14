@@ -905,8 +905,9 @@
     santaMarker = new maplibregl.Marker({ element: el, anchor: "bottom" });
     const flag = document.createElement("div");
     flag.className = "lt-start";
-    flag.innerHTML = "<span>🚩 Start</span>";
-    startFlag = new maplibregl.Marker({ element: flag, anchor: "bottom" });
+    flag.innerHTML = '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><line x1="5" y1="3" x2="5" y2="36" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M6.5 4 H27 L21.5 11 L27 18 H6.5 Z" fill="#1fa34f" stroke="#0f5e2b" stroke-width="1.5" stroke-linejoin="round"/></svg>'; // green start flag; its pole stands on the start point
+    flag.title = "Start";
+    startFlag = new maplibregl.Marker({ element: flag, anchor: "bottom-left", offset: [-5, 0] });
     // Tap Santa: where he is, when that was and how fast he's going
     santaPopup = new maplibregl.Popup({ offset: [0, -68], maxWidth: "250px", className: "lt-popup", focusAfterOpen: false });
     santaMarker.setPopup(santaPopup);
