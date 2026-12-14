@@ -29,7 +29,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202612141851">
+<link rel="stylesheet" href="style.css?v=202612141857">
 <!-- seo:jsonld -->
 <script type="application/ld+json">
 {
@@ -771,7 +771,7 @@
           <div class="lt-block t"></div><div class="lt-block b"></div><div class="lt-block l"></div><div class="lt-block r"></div>
           <div class="lt-credit">Map ©&nbsp;<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>&nbsp;contributors</div>
 
-          <div class="lt-title" role="button" tabindex="0" title="Reload the map" onclick="reloadIframe()">Huntingdon Santa Live Tracker</div>
+          <div class="lt-title" role="button" tabindex="0" title="Show Santa" onclick="centreMap()">Huntingdon Santa Live Tracker</div>
 
           <!-- Map controls, bottom right: zoom in, zoom out, north up, recentre -->
           <div class="lt-controls">
@@ -781,10 +781,10 @@
             <div class="lt-btn" role="button" tabindex="0" aria-label="Zoom out" title="Zoom out" onclick="zoomMap(-1)">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </div>
-            <div class="lt-btn" role="button" tabindex="0" aria-label="North up" title="North up" onclick="reloadIframe()">
+            <div class="lt-btn lt-north" role="button" tabindex="0" aria-label="North up" title="North up" onclick="reloadIframe()">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12,5 15,12 9,12" fill="#007bff"/><polygon points="12,19 15,12 9,12"/></svg>
             </div>
-            <div class="lt-btn" role="button" tabindex="0" aria-label="Centre on Santa" title="Centre on Santa" onclick="reloadIframe()">
+            <div class="lt-btn" role="button" tabindex="0" aria-label="Centre on Santa" title="Centre on Santa" onclick="centreMap()">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
             </div>
           </div>
@@ -808,6 +808,9 @@
           </div>
 
           <div class="lt-toast" id="lt-toast" role="status" aria-live="polite"></div>
+          <!-- Our own live map (Leaflet, loaded when the panel is first opened) -->
+          <div id="lt-map" class="lt-map" aria-label="Map showing where Santa's sleigh is"></div>
+          <div class="lt-note" id="lt-note" role="status" aria-live="polite" hidden></div>
           <!-- src is set when the panel is first opened, so the map only loads if someone wants it -->
           <iframe id="live-tracker-iframe" scrolling="no" title="Huntingdon Santa live map"></iframe>
         </div>
@@ -985,8 +988,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the web app">📲<span>Install Web App</span></button>
 </nav>
 
-<script src="data.js?v=202612141851"></script>
-<script src="areas.js?v=202612141851"></script>
-<script src="app.js?v=202612141851"></script>
+<script src="data.js?v=202612141857"></script>
+<script src="areas.js?v=202612141857"></script>
+<script src="app.js?v=202612141857"></script>
 </body>
 </html>

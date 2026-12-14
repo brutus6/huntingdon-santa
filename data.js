@@ -5,7 +5,10 @@ window.SANTA = {
   year: 2026,
   website: "https://huntingdonsanta.co.uk/",
   trackerUrl: "https://huntingdonsanta.co.uk/#track", // calendar entries link here (opens the live map)
-  // Live map (GreenAlp). zoom: 10 = furthest out, 19 = street level.
+  // Live map: "own" = our own map (OpenStreetMap, Santa's head and a red trail, from the sleigh phone's
+  // Traccar positions via /api/sleigh.php), "greenalp" = the old GreenAlp embed below.
+  liveMap: "greenalp",
+  // GreenAlp map (only used if liveMap is "greenalp"). zoom: 10 = furthest out, 19 = street level.
   trackerMap: "https://live.greenalp.com/HuntingdonSanta?frame=1&zoom=15",
   // What the tracker's share menu sends
   shareUrl: "https://huntingdonsanta.co.uk/",

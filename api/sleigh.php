@@ -1,5 +1,5 @@
 <?php
-// Our own sleigh position feed, for the "Santa's nearby" alerts (the public map is still GreenAlp).
+// Our own sleigh position feed, for the "Santa's nearby" alerts and our own live map on the home page.
 //
 // The tracking app on the sleigh phone sends its position here every few seconds. The secret key is in the
 // address (Admin → Sleigh tracker shows it). Three free apps work as they are:
@@ -11,6 +11,10 @@
 // integration, via Nabu Casa) and the NAS copies each position here with its token (header X-Santa-Token).
 //
 //   GET action=read  (NAS only, header X-Santa-Token) -> {points, live}  (live = nearby alerts switched on)
+//   GET action=live  (public, for the live map) -> {open, area, points: [[lat, lon, t], ...]}: tonight's trail, but only
+//        while the map is open (round nights, trackerOpensMinutesBefore the start until trackerClosesAt, from data.js),
+//        and only points from that window, so nobody sees the sleigh before the round or on its way back to base.
+//        Signed-in admins get today's trail at any time (to test the map).
 //   POST action=done (NAS only) JSON {date, round, done: {road: "HH:MM"}, now: road} -> tonight's planned roads already done,
 //        shown ticked in the "Rough plan" pop-up via /api/routes.php (facebook/roads_done.py on the NAS works it out)
 declare(strict_types=1);
@@ -31,6 +35,40 @@ if (($_GET['action'] ?? '') === 'read') {
     $d = json_decode((string) @file_get_contents($file), true) ?: [];
     $s = santa_sleigh_settings();
     out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
+}
+
+// ---- the public live map ----
+if (($_GET['action'] ?? '') === 'live') {
+    $js = (string) @file_get_contents(__DIR__ . '/../data.js');
+    $today = date('Y-m-d');
+    $round = null;
+    if (preg_match_all('~\{ date: "(\d{4}-\d{2}-\d{2})"[^}]*\}~', $js, $m)) {
+        foreach ($m[0] as $i => $line) if ($m[1][$i] === $today && !preg_match('~special:\s*true~', $line)) {
+            preg_match('~area: "([^"]+)"~', $line, $a); preg_match('~start: "(\d{1,2}:\d{2})"~', $line, $st);
+            $round = ['area' => $a[1] ?? '', 'start' => $st[1] ?? null];
+        }
+    }
+    $win = null;
+    if ($round) {
+        $weekend = in_array((int) date('N'), [6, 7], true);
+        preg_match('~' . ($weekend ? 'weekend' : 'weekday') . ':\s*\{\s*time:\s*"(\d{1,2}:\d{2})"~', $js, $st);
+        preg_match('~trackerOpensMinutesBefore:\s*(\d+)~', $js, $ob);
+        preg_match('~trackerClosesAt:\s*"(\d{1,2}:\d{2})"~', $js, $ca);
+        $start = strtotime($today . ' ' . ($round['start'] ?? ($st[1] ?? '18:30')));
+        $win = [$start - 60 * (int) ($ob[1] ?? 10), strtotime($today . ' ' . ($ca[1] ?? '20:35'))];
+    }
+    $open = $win && time() >= $win[0] && time() < $win[1];
+    // Only look at the admin session if the browser already has one (no sessions for ordinary visitors)
+    $admin = !$open && isset($_COOKIE[session_name()]) && santa_is_admin($cfg);
+    if (!$open && !$admin) out(200, ['ok' => true, 'open' => false]);
+    $d = json_decode((string) @file_get_contents($file), true) ?: [];
+    $pts = [];
+    if (($d['date'] ?? '') === $today) foreach ($d['points'] ?? [] as $p) {
+        if (!$admin && ($p['t'] < $win[0] || $p['t'] >= $win[1])) continue;
+        if (isset($p['acc']) && $p['acc'] > 60) continue; // skip wild GPS fixes
+        $pts[] = [round((float) $p['lat'], 5), round((float) $p['lon'], 5), (int) $p['t']];
+    }
+    out(200, ['ok' => true, 'open' => true, 'area' => $round['area'] ?? '', 'points' => $pts, 'now' => time()] + ($admin && !$open ? ['test' => true] : []));
 }
 
 // ---- the NAS sends which of tonight's planned roads are done ----

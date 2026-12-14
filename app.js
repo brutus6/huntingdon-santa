@@ -825,6 +825,7 @@
   window.reloadIframe = () => setMapSrc(iframe.src);
   // The map is on another site, so zoom by changing "zoom" in its address and reloading it.
   window.zoomMap = (step) => {
+    if (OWN) { if (lmap) step > 0 ? lmap.zoomIn() : lmap.zoomOut(); return; }
     if (!iframe.getAttribute("src")) return; // no map showing
     const url = new URL(iframe.src);
     const cur = parseInt(url.searchParams.get("zoom"), 10) || 15;
@@ -833,6 +834,98 @@
     url.searchParams.set("zoom", next);
     setMapSrc(url.toString());
   };
+  // ---- our own live map (data.js liveMap: "own"): OpenStreetMap + Santa's head + a red trail ----
+  // Positions come from the sleigh phone (Traccar → HA → NAS → /api/sleigh.php). The server only hands them
+  // out while the map is open, and only points from that window.
+  const OWN = (params.get("map") || S.liveMap) === "own"; // ?map=own / ?map=greenalp to try either
+  if (OWN) mapBox.classList.add("own");
+  let leafletReady = null, lmap = null, santaMarker = null, trailLine = null, trailEdge = null;
+  let follow = true, pollTimer = null, lastPos = null, anim = 0, firstFix = true;
+  function loadLeaflet() {
+    if (leafletReady) return leafletReady;
+    const base = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
+    const add = (tag, props) => new Promise((resolve, reject) => {
+      const el = Object.assign(document.createElement(tag), props, { crossOrigin: "anonymous" });
+      el.onload = resolve; el.onerror = () => { el.remove(); reject(); };
+      document.head.append(el);
+    });
+    leafletReady = Promise.all([ // the stylesheet has to be in before the map is made
+      add("link", { rel: "stylesheet", href: base + "leaflet.min.css", integrity: "sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" }),
+      add("script", { src: base + "leaflet.min.js", integrity: "sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" }),
+    ]).catch((e) => { leafletReady = null; throw e; });
+    return leafletReady;
+  }
+  function makeOwnMap() {
+    lmap = L.map("lt-map", { zoomControl: false, attributionControl: false, center: [52.3306, -0.1826], zoom: 13, maxZoom: 19 });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(lmap);
+    // red trail with a darker edge, like the old map's trail
+    trailEdge = L.polyline([], { color: "#5c0a12", weight: 8, opacity: .9, lineCap: "round", lineJoin: "round", interactive: false }).addTo(lmap);
+    trailLine = L.polyline([], { color: "#e0242f", weight: 5, opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }).addTo(lmap);
+    santaMarker = L.marker([0, 0], { keyboard: false, interactive: false, zIndexOffset: 1000,
+      icon: L.divIcon({ className: "lt-santa", html: '<span class="lt-santa-pin"><img src="/icons/santa-192.png" alt=""></span>', iconSize: [62, 70], iconAnchor: [31, 70] }) });
+    lmap.on("dragstart", () => { follow = false; }); // they're looking around: stop following until they press recentre
+  }
+  function startOwnMap() {
+    loading.classList.remove("done");
+    loadLeaflet().then(() => {
+      if (!lmap) makeOwnMap();
+      setTimeout(() => lmap.invalidateSize(), 700); // after the panel's expand animation
+      pollSleigh();
+    }).catch(() => {
+      loading.classList.add("done");
+      showNote("Couldn't load the map. Check your connection and tap Track Santa again.");
+    });
+  }
+  function stopOwnMap() { clearTimeout(pollTimer); pollTimer = null; }
+  function showNote(text) { const n = $("lt-note"); n.textContent = text; n.hidden = !text; }
+  function moveSanta(to) {
+    const from = santaMarker.getLatLng(), t0 = performance.now();
+    cancelAnimationFrame(anim);
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / 1200), e = k * (2 - k);
+      santaMarker.setLatLng([from.lat + (to[0] - from.lat) * e, from.lng + (to[1] - from.lng) * e]);
+      if (k < 1) anim = requestAnimationFrame(step);
+    };
+    anim = requestAnimationFrame(step);
+  }
+  function showSleigh(d) {
+    mapLoaded();
+    const pts = (d && d.points) || [];
+    if (!d || !d.open) { showNote("The live map isn't open right now."); return; }
+    if (!pts.length) { showNote("Waiting for Santa's sleigh to set off…"); return; }
+    const ll = pts.map((p) => [p[0], p[1]]), last = ll[ll.length - 1];
+    trailEdge.setLatLngs(ll); trailLine.setLatLngs(ll);
+    if (firstFix) {
+      firstFix = false;
+      santaMarker.setLatLng(last).addTo(lmap);
+      lmap.setView(last, 16, { animate: false });
+    } else if (!lastPos || lastPos[0] !== last[0] || lastPos[1] !== last[1]) {
+      moveSanta(last);
+      if (follow) lmap.panTo(last, { animate: true, duration: 1.2 });
+    }
+    lastPos = last;
+    const mins = Math.floor(((d.now || Date.now() / 1000) - pts[pts.length - 1][2]) / 60);
+    showNote(mins >= 3 ? `Santa's position last updated ${mins} minutes ago` : "");
+  }
+  async function pollSleigh() {
+    clearTimeout(pollTimer);
+    if (!panel.classList.contains("open") || mapBox.hidden) { pollTimer = null; return; }
+    if (!document.hidden) {
+      try {
+        const r = await fetch("/api/sleigh.php?action=live", { cache: "no-store" });
+        showSleigh(await r.json());
+      } catch (_) { mapLoaded(); } // keep showing the last position
+    }
+    pollTimer = setTimeout(pollSleigh, 10e3);
+  }
+  document.addEventListener("visibilitychange", () => { if (OWN && !document.hidden && lmap && pollTimer) pollSleigh(); });
+  // Title, recentre and north-up buttons: back to Santa, and follow him again
+  window.centreMap = () => {
+    if (!OWN) { window.reloadIframe(); return; }
+    follow = true;
+    if (lmap && lastPos) lmap.setView(lastPos, Math.max(lmap.getZoom(), 15), { animate: true });
+  };
+
   // The live map only opens on round nights from 10 minutes before the start until 8:35pm. Any other time,
   // Track Santa shows a message instead (admins can test the map from the admin area).
   function restingText() {
@@ -866,7 +959,9 @@
     mapBox.hidden = !!resting;
     if (resting && iframe.getAttribute("src")) { iframe.removeAttribute("src"); loadedOnce = false; mapBox.classList.remove("ready"); } // stop the map
     if (open && !quiet) track(resting ? "map_resting" : "map_open");
-    if (open && !resting && !iframe.getAttribute("src")) setMapSrc(S.trackerMap); // load the map on first open only
+    if (OWN) {
+      if (open && !resting) { if (!pollTimer) startOwnMap(); } else stopOwnMap();
+    } else if (open && !resting && !iframe.getAttribute("src")) setMapSrc(S.trackerMap); // load the map on first open only
     panel.classList.toggle("open", open);
     panel.inert = !open; // closed map: hidden from screen readers and can't be tabbed into
     trackBtn.setAttribute("aria-expanded", String(open));

@@ -148,6 +148,41 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
   font-size: 11px; color: #6b6b6b; white-space: nowrap;
 }
 #live-tracker-container .lt-credit a { color: inherit; }
+/* ---- Our own map (liveMap: "own"): full-size map, our controls floating on it as before ---- */
+#live-tracker-container .lt-map { display: none; }
+#live-tracker-container.own { height: 400px; background: #e9eef2; --lt-top: 0px; --lt-side: 0px; --lt-bottom: 0px; }
+@media (min-width: 769px) { #live-tracker-container.own { height: 520px; } }
+#live-tracker-container.own .lt-map { display: block; position: absolute; inset: 0; z-index: 1; background: #e9eef2; }
+#live-tracker-container.own #live-tracker-iframe,
+#live-tracker-container.own .lt-window,
+#live-tracker-container.own .lt-block { display: none; }
+#live-tracker-container.own .lt-title {
+  top: 12px; left: 12px; right: auto; height: auto; display: block; background: rgba(255,255,255,.8);
+  padding: 5px 9px; border-radius: 6px; max-width: calc(100% - 24px);
+}
+#live-tracker-container.own .lt-controls { bottom: 15px; right: 15px; }
+#live-tracker-container.own .lt-share { bottom: 15px; left: 15px; }
+#live-tracker-container.own .lt-credit {
+  left: 50%; right: auto; bottom: 4px; height: auto; transform: translateX(-50%);
+  background: rgba(255,255,255,.75); padding: 1px 6px; border-radius: 4px; font-size: 10px; color: #444;
+}
+#live-tracker-container.own .lt-toast { bottom: 20px; }
+#live-tracker-container .lt-note {
+  position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 12; max-width: calc(100% - 24px);
+  background: rgba(0,0,0,.75); color: #fff; font-size: 13px; padding: 5px 12px; border-radius: 999px; text-align: center;
+}
+#live-tracker-container .lt-note[hidden] { display: none; }
+/* Santa marker: his head in a white circle with a red ring and a little point at the bottom */
+.lt-santa { background: none; border: 0; }
+.lt-santa-pin {
+  position: relative; display: block; width: 58px; height: 58px; margin: 0 auto; border-radius: 50%;
+  background: #fff; border: 4px solid #e0242f; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box;
+}
+.lt-santa-pin::after {
+  content: ""; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%);
+  border: 7px solid transparent; border-top: 9px solid #e0242f; border-bottom: 0;
+}
+.lt-santa-pin img { display: block; width: 100%; height: 100%; padding: 3px; box-sizing: border-box; border-radius: 50%; }
 #live-tracker-container .lt-loading {
   position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; gap: 8px;
   align-items: center; justify-content: center; background: var(--cream); color: var(--red-dark);
