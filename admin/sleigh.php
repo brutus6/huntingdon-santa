@@ -169,7 +169,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
 .mapbox .lt-credit-btn { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.75); color: #555; font: italic 700 12px/20px Georgia, serif; cursor: pointer; }
 .maplibregl-marker.aflag { z-index: 1; } .maplibregl-marker.amk { z-index: 3; }
 .aflag { line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
-.amk { width: 62px; height: 73px; }
+.amk { width: 62px; height: 73px; cursor: pointer; }
 .amk span { position: relative; display: block; width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; background: #fff; border: 4px solid #e0242f; box-shadow: 0 2px 8px rgba(0,0,0,.4); box-sizing: border-box; }
 .amk span::after { content: ""; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); border: 7px solid transparent; border-top: 9px solid #e0242f; border-bottom: 0; }
 .amk img { width: 100%; height: 100%; padding: 3px; box-sizing: border-box; display: block; border-radius: 50%; }
@@ -196,6 +196,29 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   const santaEl = document.createElement("div"); santaEl.className = "amk"; santaEl.innerHTML = '<span><img src="/icons/santa-192.png" alt=""></span>';
   const flagEl = document.createElement("div"); flagEl.className = "aflag"; flagEl.title = "Start"; flagEl.innerHTML = '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><line x1="5" y1="3" x2="5" y2="36" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M6.5 4 H27 L21.5 11 L27 18 H6.5 Z" fill="#1fa34f" stroke="#0f5e2b" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   const santa = new maplibregl.Marker({ element: santaEl, anchor: "bottom" }), flag = new maplibregl.Marker({ element: flagEl, anchor: "bottom-left", offset: [-5, 0] });
+  // Tap Santa: the street, when that position was and his speed (same as the public map)
+  const pop = new maplibregl.Popup({ offset: [0, -72], maxWidth: "250px", focusAfterOpen: false }).setHTML("<b>🎅 Santa's sleigh</b>");
+  santa.setPopup(pop);
+  let popPt = null, popStreet = "", popAt = "";
+  const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function fillPop() {
+    if (!popPt || !pop.isOpen()) return;
+    const p = popPt, mph = p[3] == null ? null : p[3] * 2.23694;
+    const speed = mph == null ? "not known" : mph < 0.7 ? "stopped" : `${Math.round(mph)} mph`;
+    const when = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/London" });
+    pop.setHTML(`<b>🎅 Santa's sleigh</b><div>📍 ${escH(popStreet || "Finding the street…")}</div><div>🕒 ${when}</div><div>💨 Speed: ${speed}</div>`
+      + (p[4] != null ? `<div style="color:#777;font-size:12px">GPS accurate to ${p[4]} m</div>` : ""));
+    const key = p[0] + "," + p[1];
+    if (popAt !== key) {
+      popAt = key;
+      fetch(`https://photon.komoot.io/reverse?lat=${p[0]}&lon=${p[1]}&limit=1&lang=en&layer=street`).then((r) => r.json()).then((j) => {
+        const pr = (j.features && j.features[0] && j.features[0].properties) || {};
+        popStreet = [pr.street || pr.name, pr.city || pr.district || pr.locality].filter(Boolean).join(", ") || "Somewhere near here";
+        fillPop();
+      }).catch(() => { popStreet = "Street not found"; fillPop(); });
+    }
+  }
+  pop.on("open", fillPop);
   let today = "", timer = 0, lastCount = -1;
   const ready = new Promise((r) => map.on("load", r));
   const line = (pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((p) => [p[1], p[0]]) } });
@@ -224,6 +247,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
         map.getSource("trail").setData(line(pts));
         if (pts.length) {
           const last = pts[pts.length - 1];
+          if (!popPt || popPt[2] !== last[2]) { popPt = last; popStreet = ""; fillPop(); }
           santa.setLngLat([last[1], last[0]]).addTo(map); flag.setLngLat([pts[0][1], pts[0][0]]).addTo(map);
           // Like the public map: Santa (his last position that night) at zoom 14 (Tom's choice)
           fitAll = (instant) => map.easeTo({ center: [last[1], last[0]], zoom: 14, duration: instant ? 0 : 600 });
