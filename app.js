@@ -910,7 +910,7 @@
     startFlag = new maplibregl.Marker({ element: flag, anchor: "bottom-left", offset: [-5, 0] });
     // Tap Santa: where he is, when that was and how fast he's going
     santaPopup = new maplibregl.Popup({ offset: { bottom: [0, -70], "bottom-left": [0, -70], "bottom-right": [0, -70], top: [0, 4], "top-left": [0, 4], "top-right": [0, 4], left: [30, -36], right: [-30, -36] }, /* clear of the pin whichever side it opens */ maxWidth: "250px", className: "lt-popup", focusAfterOpen: false });
-    santaPopup.setHTML("<b>🎅 Santa's sleigh</b><div>Finding the street…</div>");
+    santaPopup.setHTML("<b>🎅 Santa's location</b><div>Finding the street…</div>");
     santaMarker.setPopup(santaPopup);
     santaPopup.on("open", () => fillSantaPopup(true));
     // Right-click (computer) or press and hold (phone): "tell me when Santa's near here"
@@ -936,8 +936,8 @@
     const mph = p[3] == null ? null : p[3] * 2.23694;
     const speed = mph == null ? "not known" : mph < 0.7 ? "stopped" : `${Math.round(mph)} mph`;
     const time = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-    santaPopup.setHTML(`<b>🎅 Santa's sleigh</b><div>📍 ${esc(placeName || (placeAt ? "On the way…" : "Finding the street…"))}</div>`
-      + `<div>🕒 ${time} (${ago})</div><div>💨 Speed: ${speed}</div>`);
+    santaPopup.setHTML(`<b>🎅 Santa's location</b><div>📍 ${esc(placeName || (placeAt ? "On the way…" : "Finding the street…"))}</div>`
+      + `<div>🕒 ${time} (${ago})</div><div>🛷 Speed: ${speed}</div>`);
     // street name: look it up when he's moved, at most every 20 s
     if (lookup && (!placeAt || placeAt[0] !== p[0] || placeAt[1] !== p[1]) && Date.now() - placeLookedUp > 20e3) {
       placeAt = [p[0], p[1]]; placeLookedUp = Date.now();

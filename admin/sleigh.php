@@ -197,7 +197,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   const flagEl = document.createElement("div"); flagEl.className = "aflag"; flagEl.title = "Start"; flagEl.innerHTML = '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><line x1="5" y1="3" x2="5" y2="36" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M6.5 4 H27 L21.5 11 L27 18 H6.5 Z" fill="#1fa34f" stroke="#0f5e2b" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   const santa = new maplibregl.Marker({ element: santaEl, anchor: "bottom" }), flag = new maplibregl.Marker({ element: flagEl, anchor: "bottom-left", offset: [-5, 0] });
   // Tap Santa: the street, when that position was and his speed (same as the public map)
-  const pop = new maplibregl.Popup({ offset: { bottom: [0, -70], "bottom-left": [0, -70], "bottom-right": [0, -70], top: [0, 4], "top-left": [0, 4], "top-right": [0, 4], left: [30, -36], right: [-30, -36] }, maxWidth: "250px", focusAfterOpen: false }).setHTML("<b>🎅 Santa's sleigh</b>");
+  const pop = new maplibregl.Popup({ offset: { bottom: [0, -70], "bottom-left": [0, -70], "bottom-right": [0, -70], top: [0, 4], "top-left": [0, 4], "top-right": [0, 4], left: [30, -36], right: [-30, -36] }, maxWidth: "250px", focusAfterOpen: false }).setHTML("<b>🎅 Santa's location</b>");
   santa.setPopup(pop);
   let popPt = null, popStreet = "", popAt = "";
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -206,7 +206,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
     const p = popPt, mph = p[3] == null ? null : p[3] * 2.23694;
     const speed = mph == null ? "not known" : mph < 0.7 ? "stopped" : `${Math.round(mph)} mph`;
     const when = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/London" });
-    pop.setHTML(`<b>🎅 Santa's sleigh</b><div>📍 ${escH(popStreet || "Finding the street…")}</div><div>🕒 ${when}</div><div>💨 Speed: ${speed}</div>`
+    pop.setHTML(`<b>🎅 Santa's location</b><div>📍 ${escH(popStreet || "Finding the street…")}</div><div>🕒 ${when}</div><div>🛷 Speed: ${speed}</div>`
       + (p[4] != null ? `<div style="color:#777;font-size:12px">GPS accurate to ${p[4]} m</div>` : ""));
     const key = p[0] + "," + p[1];
     if (popAt !== key) {
