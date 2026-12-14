@@ -195,7 +195,13 @@ if ($ok) {
     <?php if ($me && ($me['role'] ?? '') === 'owner'): ?>
     <a class="tile" href="users.php"><span class="i">👥</span><b>Manage admin users</b><small>Add people, reset passwords</small></a>
     <?php endif; ?>
-    <a class="tile" href="https://live.greenalp.com/HuntingdonSanta" target="_blank" rel="noopener"><span class="i">📍</span><b>Live tracker map</b><small>GreenAlp, full screen</small></a>
+    <?php $ownMap = (santa_sleigh_settings()['map'] ?? 'own') !== 'greenalp'; ?>
+    <form method="post" action="sleigh.php" class="tile" style="margin:0"><input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf'] ?? '') ?>">
+      <span class="i">📍</span><b>Live map: <?= $ownMap ? 'our own map' : 'GreenAlp (back-up)' ?></b>
+      <small><?= $ownMap ? '<span class="badge ok">OUR MAP</span>' : '<span class="badge">GREENALP</span>' ?> · <a href="/#track" target="_blank" rel="noopener">open it</a></small>
+      <?php if ($ownMap): ?><button class="go" name="action" value="map_greenalp" style="margin-top:8px" onclick="return confirm('Switch the website to the GreenAlp map?')">Switch to GreenAlp</button>
+      <?php else: ?><button class="go green" name="action" value="map_own" style="margin-top:8px" onclick="return confirm('Switch the website to our own map?')">Switch to our map</button><?php endif; ?>
+    </form>
     <a class="tile" href="/wp-admin/" target="_blank" rel="noopener"><span class="i">🧩</span><b>WordPress</b><small>Donate page, cookie policy, users</small></a>
     <a class="tile" href="/gallery/" target="_blank" rel="noopener"><span class="i">🖼️</span><b>Public gallery</b><small>See it as visitors do</small></a>
     <a class="tile" href="https://search.google.com/search-console" target="_blank" rel="noopener"><span class="i">🔎</span><b>Search Console</b><small>Google indexing and sitemap</small></a>
