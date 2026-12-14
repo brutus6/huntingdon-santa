@@ -1016,6 +1016,7 @@
     loading.classList.remove("done");
     loadMapLib().then(() => {
       if (!lmap) makeOwnMap();
+      $("lt-me").hidden = false;
       setTimeout(() => lmap.resize(), 700); // after the panel's expand animation
       return mapReady;
     }).then(pollSleigh).catch(() => {
@@ -1023,7 +1024,45 @@
       showNote("Couldn't load the map. Check your connection and tap Track Santa again.");
     });
   }
-  function stopOwnMap() { clearTimeout(pollTimer); pollTimer = null; setWhere(""); }
+  function stopOwnMap() { clearTimeout(pollTimer); pollTimer = null; setWhere(""); stopMe(); $("lt-me").hidden = true; }
+  // ---- "How far is Santa from me?" (location stays on this phone; nothing is sent to us) ----
+  let meWatch = null, mePos = null, meMarker = null, meFitted = false;
+  const crow = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(((a[0] + b[0]) / 2) * r), y = (b[0] - a[0]) * r; return 6371000 * Math.hypot(x, y); };
+  function meText() {
+    const t = $("lt-me-text");
+    if (!mePos) return;
+    if (!lastPos) { t.textContent = "You're the blue dot. Santa will appear on the map when he sets off."; return; }
+    const m = crow(mePos, lastPos);
+    t.textContent = m < 1000 ? `🎅 Santa is about ${m < 100 ? "less than 100" : Math.round(m / 50) * 50} m from you (as the crow flies).`
+      : `🎅 Santa is about ${(m / 1609).toFixed(1)} miles from you (as the crow flies).`;
+  }
+  function stopMe() {
+    if (meWatch !== null) navigator.geolocation.clearWatch(meWatch);
+    meWatch = null; mePos = null; meFitted = false;
+    if (meMarker) meMarker.remove();
+    $("lt-me-btn").textContent = "📍 How far is Santa from me?"; $("lt-me-text").textContent = "";
+  }
+  $("lt-me-btn").onclick = () => {
+    if (meWatch !== null) { stopMe(); return; }
+    if (!navigator.geolocation) { $("lt-me-text").textContent = "Sorry, this browser can't find your location."; return; }
+    $("lt-me-btn").textContent = "Stop showing my location"; $("lt-me-text").textContent = "Finding you…";
+    meWatch = navigator.geolocation.watchPosition((pos) => {
+      mePos = [pos.coords.latitude, pos.coords.longitude];
+      if (!meMarker) { const el = document.createElement("div"); el.className = "lt-me-dot"; el.title = "You"; meMarker = new maplibregl.Marker({ element: el }); }
+      meMarker.setLngLat([mePos[1], mePos[0]]).addTo(lmap);
+      if (!meFitted) { // first fix: show both of you
+        meFitted = true; follow = false; track("map_me");
+        const b = new maplibregl.LngLatBounds([mePos[1], mePos[0]], [mePos[1], mePos[0]]);
+        if (lastPos) b.extend([lastPos[1], lastPos[0]]);
+        lmap.fitBounds(b, { padding: 70, maxZoom: 16, duration: 800 });
+      }
+      meText();
+    }, (err) => {
+      const msg = err.code === 1 ? "Location is switched off for this site. Allow it in your browser or phone settings to see how far Santa is."
+        : "Sorry, we couldn't find your location. Try again outside or with Wi-Fi on.";
+      stopMe(); $("lt-me-text").textContent = msg;
+    }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+  };
   function showNote(text) { const n = $("lt-note"); n.textContent = text; n.hidden = !text; }
   function moveSanta(to) {
     const from = santaMarker.getLngLat(), t0 = performance.now();
@@ -1100,6 +1139,7 @@
       if (follow) lmap.easeTo({ center: [last[1], last[0]], duration: 900 });
     }
     lastPos = last;
+    meText();
     // in words, if the NAS's description is about this position (within 2 minutes)
     const lastPt = pts[pts.length - 1];
     setWhere(serverWhere && serverWhere.text && Math.abs(lastPt[2] - serverWhere.t) < 120 ? `🎅 Santa is ${serverWhere.text}.` : "");
