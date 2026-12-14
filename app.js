@@ -1224,6 +1224,23 @@
   // Opening the app at …/#track shows the map straight away
   if (location.hash === "#track") setTracker(true);
 
+  // ---- pick up a newer version of the site by itself ----
+  // Every publish stamps app.js?v=STAMP in the page and "santa-STAMP" in sw.js. When the app comes back onto the
+  // screen (e.g. left open on the Home Screen since yesterday) and sw.js is newer, reload, with the live map open
+  // again if it was. Never while someone's using it, so nothing they're typing is lost.
+  const myStamp = (((document.querySelector('script[src*="app.js"]') || {}).src || "").match(/[?&]v=(\d+)/) || [])[1] || "";
+  let updateChecked = Date.now();
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden || !myStamp || Date.now() - updateChecked < 60e3) return;
+    updateChecked = Date.now();
+    try {
+      const m = (await (await fetch("/sw.js?check=" + Date.now(), { cache: "no-store" })).text()).match(/santa-(\d{12})/);
+      if (!m || m[1] <= myStamp) return;
+      if (panel.classList.contains("open")) history.replaceState(null, "", location.pathname + location.search + "#track");
+      location.reload();
+    } catch (_) { /* offline: try next time */ }
+  });
+
   // ---- share ----
   let pageToastTimer;
   function pageToast(msg) {
