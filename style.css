@@ -113,20 +113,41 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 
 /* ===== Live tracker map (ported from the website) ===== */
 #live-tracker-container {
-  overflow: hidden; width: 100%; height: 400px; position: relative; text-align: left;
-  border: 2px solid var(--gold); border-radius: 14px; background: #e9eef2; isolation: isolate;
+  overflow: hidden; width: 100%; height: 440px; position: relative; text-align: left;
+  border: 2px solid var(--gold); border-radius: 14px; background: #fff; isolation: isolate;
+  --lt-top: 40px; --lt-side: 60px; --lt-bottom: 40px;
 }
-@media (min-width: 769px) { #live-tracker-container { height: 520px; } }
-/* Map is oversized and cropped equally on each side so its own controls sit outside the box */
+@media (min-width: 769px) { #live-tracker-container { height: 560px; } }
+/* GreenAlp's new embed (Dec 2026) moves its own bar, buttons and credits back into view if the map is
+   cropped, so instead the map fills the box and a white frame covers their bar (top), button columns
+   (sides) and scale/credits (bottom). Our own title, buttons and share sit on the frame. */
 #live-tracker-container #live-tracker-iframe {
-  position: absolute; top: -45px; left: -70px;
-  width: calc(100% + 140px); height: calc(100% + 90px);
+  position: absolute; inset: 0; width: 100%; height: 100%;
   max-width: none; max-height: none; border: none;
 }
-#live-tracker-container .lt-title {
-  position: absolute; top: 12px; left: 12px; z-index: 10; background: rgba(255,255,255,.8);
-  padding: 5px 9px; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer;
+/* The white frame: a rounded window with a huge white shadow (looks only), plus four see-through
+   blockers so taps on the frame can't reach GreenAlp's hidden buttons underneath. */
+#live-tracker-container .lt-window {
+  position: absolute; z-index: 5; pointer-events: none; border-radius: 10px;
+  top: var(--lt-top); bottom: var(--lt-bottom); left: var(--lt-side); right: var(--lt-side);
+  box-shadow: 0 0 0 600px #fff, inset 0 0 0 1px rgba(0,0,0,.12);
 }
+#live-tracker-container .lt-block { position: absolute; z-index: 6; }
+#live-tracker-container .lt-block.t { top: 0; left: 0; right: 0; height: var(--lt-top); }
+#live-tracker-container .lt-block.b { bottom: 0; left: 0; right: 0; height: var(--lt-bottom); }
+#live-tracker-container .lt-block.l { top: 0; bottom: 0; left: 0; width: var(--lt-side); }
+#live-tracker-container .lt-block.r { top: 0; bottom: 0; right: 0; width: var(--lt-side); }
+#live-tracker-container .lt-title {
+  position: absolute; top: 0; left: 12px; right: 12px; height: var(--lt-top); z-index: 10;
+  display: flex; align-items: center; font-size: 15px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#live-tracker-container .lt-credit {
+  position: absolute; bottom: 0; left: var(--lt-side); right: var(--lt-side); height: var(--lt-bottom);
+  z-index: 10; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: #6b6b6b; white-space: nowrap;
+}
+#live-tracker-container .lt-credit a { color: inherit; }
 #live-tracker-container .lt-loading {
   position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; gap: 8px;
   align-items: center; justify-content: center; background: var(--cream); color: var(--red-dark);
@@ -136,7 +157,7 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 #live-tracker-container .lt-sleigh { font-size: 2.6rem; animation: sleigh 1.4s ease-in-out infinite; }
 @keyframes sleigh { 0%,100% { transform: translate(-14px, 4px) rotate(-6deg); } 50% { transform: translate(14px, -6px) rotate(6deg); } }
 #live-tracker-container .lt-controls {
-  position: absolute; bottom: 15px; right: 15px; z-index: 20;
+  position: absolute; bottom: calc(var(--lt-bottom) + 4px); right: 9px; z-index: 20;
   display: flex; flex-direction: column; gap: 8px;
 }
 #live-tracker-container .lt-btn {
@@ -146,7 +167,7 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 }
 #live-tracker-container .lt-btn:hover { background: rgba(255,255,255,.95); }
 #live-tracker-container .lt-share {
-  position: absolute; left: 15px; bottom: 15px; z-index: 20; display: flex; flex-direction: column;
+  position: absolute; left: 9px; bottom: calc(var(--lt-bottom) + 4px); z-index: 20; display: flex; flex-direction: column;
   align-items: flex-start; gap: 8px; pointer-events: none;
 }
 #live-tracker-container .lt-share .lt-btn { pointer-events: auto; font-size: 20px; line-height: 1; }
@@ -164,7 +185,7 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
   transition: opacity .2s ease, transform .2s ease, visibility 0s;
 }
 #live-tracker-container .lt-toast {
-  position: absolute; left: 50%; bottom: 20px; transform: translate(-50%, 10px);
+  position: absolute; left: 50%; bottom: calc(var(--lt-bottom) + 10px); transform: translate(-50%, 10px);
   max-width: calc(100% - 140px); background: rgba(0,0,0,.8); color: #fff; padding: 8px 14px;
   border-radius: 6px; font-size: 14px; text-align: center; z-index: 30; opacity: 0; pointer-events: none;
   transition: opacity .2s ease, transform .2s ease;
@@ -211,12 +232,11 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 #live-tracker-container.ready .lt-share-toggle { transition-delay: .55s; }
 /* After the first load, zoom/recentre show a small pill instead of covering the map */
 #live-tracker-container .lt-updating {
-  position: absolute; top: 12px; left: 50%; z-index: 22; transform: translate(-50%, -8px);
+  position: absolute; top: calc(var(--lt-top) + 8px); left: 50%; z-index: 22; transform: translate(-50%, -8px);
   background: rgba(0,0,0,.75); color: #fff; font-size: 13px; padding: 5px 12px; border-radius: 999px;
   opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
 }
 #live-tracker-container.updating .lt-updating { opacity: 1; transform: translate(-50%, 0); }
-@media (max-width: 420px) { #live-tracker-container .lt-updating { top: 52px; } }
 
 /* ===== Share tab + page toast ===== */
 .tabs .tab-share {
