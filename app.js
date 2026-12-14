@@ -836,42 +836,57 @@
   };
   // ---- our own live map (data.js liveMap: "own"): OpenStreetMap + Santa's head + a red trail ----
   // Positions come from the sleigh phone (Traccar → HA → NAS → /api/sleigh.php). The server only hands them
-  // out while the map is open, and only points from that window.
+  // out while the map is open, and only points from that window. MapLibre (not Leaflet) so it can be
+  // twisted with two fingers; the compass button turns it back to north up.
   const OWN = (params.get("map") || S.liveMap) === "own"; // ?map=own / ?map=greenalp to try either
   if (OWN) mapBox.classList.add("own");
-  let leafletReady = null, lmap = null, santaMarker = null, trailLine = null, trailEdge = null;
+  let libReady = null, lmap = null, mapReady = null, santaMarker = null;
   let follow = true, pollTimer = null, lastPos = null, anim = 0, firstFix = true;
-  function loadLeaflet() {
-    if (leafletReady) return leafletReady;
-    const base = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
+  function loadMapLib() {
+    if (libReady) return libReady;
+    const base = "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/";
     const add = (tag, props) => new Promise((resolve, reject) => {
       const el = Object.assign(document.createElement(tag), props, { crossOrigin: "anonymous" });
       el.onload = resolve; el.onerror = () => { el.remove(); reject(); };
       document.head.append(el);
     });
-    leafletReady = Promise.all([ // the stylesheet has to be in before the map is made
-      add("link", { rel: "stylesheet", href: base + "leaflet.min.css", integrity: "sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" }),
-      add("script", { src: base + "leaflet.min.js", integrity: "sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" }),
-    ]).catch((e) => { leafletReady = null; throw e; });
-    return leafletReady;
+    libReady = Promise.all([ // the stylesheet has to be in before the map is made
+      add("link", { rel: "stylesheet", href: base + "maplibre-gl.min.css", integrity: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" }),
+      add("script", { src: base + "maplibre-gl.min.js", integrity: "sha384-wKwaXzAgxjs73Rmz8mQmiFKDr6rj3hwvB/ipG9tAVnjJy1Z5F2iNiH1J1czmn0qr" }),
+    ]).catch((e) => { libReady = null; throw e; });
+    return libReady;
   }
+  const lineData = (ll) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: ll.map((p) => [p[1], p[0]]) } });
   function makeOwnMap() {
-    lmap = L.map("lt-map", { zoomControl: false, attributionControl: false, center: [52.3306, -0.1826], zoom: 13, maxZoom: 19 });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(lmap);
-    // red trail with a darker edge, like the old map's trail
-    trailEdge = L.polyline([], { color: "#5c0a12", weight: 8, opacity: .9, lineCap: "round", lineJoin: "round", interactive: false }).addTo(lmap);
-    trailLine = L.polyline([], { color: "#e0242f", weight: 5, opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }).addTo(lmap);
-    santaMarker = L.marker([0, 0], { keyboard: false, interactive: false, zIndexOffset: 1000,
-      icon: L.divIcon({ className: "lt-santa", html: '<span class="lt-santa-pin"><img src="/icons/santa-192.png" alt=""></span>', iconSize: [62, 70], iconAnchor: [31, 70] }) });
+    lmap = new maplibregl.Map({
+      container: "lt-map", center: [-0.1826, 52.3306], zoom: 13, maxZoom: 19,
+      attributionControl: false, pitchWithRotate: false, touchPitch: false, dragRotate: true,
+      style: { version: 8,
+        sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19 } },
+        layers: [{ id: "osm", type: "raster", source: "osm" }] },
+    });
+    mapReady = new Promise((resolve) => lmap.on("load", () => {
+      // red trail with a darker edge, like the old map's trail
+      lmap.addSource("trail", { type: "geojson", data: lineData([]) });
+      lmap.addLayer({ id: "trail-edge", type: "line", source: "trail", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#5c0a12", "line-width": 8, "line-opacity": .9 } });
+      lmap.addLayer({ id: "trail", type: "line", source: "trail", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#e0242f", "line-width": 5 } });
+      resolve();
+    }));
+    const el = document.createElement("div");
+    el.className = "lt-santa";
+    el.innerHTML = '<span class="lt-santa-pin"><img src="/icons/santa-192.png" alt=""></span>';
+    santaMarker = new maplibregl.Marker({ element: el, anchor: "bottom" });
     lmap.on("dragstart", () => { follow = false; }); // they're looking around: stop following until they press recentre
+    // the compass needle shows which way is north
+    lmap.on("rotate", () => { const n = document.querySelector("#live-tracker-container .lt-north svg"); if (n) n.style.transform = `rotate(${-lmap.getBearing()}deg)`; });
   }
   function startOwnMap() {
     loading.classList.remove("done");
-    loadLeaflet().then(() => {
+    loadMapLib().then(() => {
       if (!lmap) makeOwnMap();
-      setTimeout(() => lmap.invalidateSize(), 700); // after the panel's expand animation
-      pollSleigh();
-    }).catch(() => {
+      setTimeout(() => lmap.resize(), 700); // after the panel's expand animation
+      return mapReady;
+    }).then(pollSleigh).catch(() => {
       loading.classList.add("done");
       showNote("Couldn't load the map. Check your connection and tap Track Santa again.");
     });
@@ -879,11 +894,11 @@
   function stopOwnMap() { clearTimeout(pollTimer); pollTimer = null; }
   function showNote(text) { const n = $("lt-note"); n.textContent = text; n.hidden = !text; }
   function moveSanta(to) {
-    const from = santaMarker.getLatLng(), t0 = performance.now();
+    const from = santaMarker.getLngLat(), t0 = performance.now();
     cancelAnimationFrame(anim);
     const step = (t) => {
       const k = Math.min(1, (t - t0) / 1200), e = k * (2 - k);
-      santaMarker.setLatLng([from.lat + (to[0] - from.lat) * e, from.lng + (to[1] - from.lng) * e]);
+      santaMarker.setLngLat([from.lng + (to[1] - from.lng) * e, from.lat + (to[0] - from.lat) * e]);
       if (k < 1) anim = requestAnimationFrame(step);
     };
     anim = requestAnimationFrame(step);
@@ -894,14 +909,14 @@
     if (!d || !d.open) { showNote("The live map isn't open right now."); return; }
     if (!pts.length) { showNote("Waiting for Santa's sleigh to set off…"); return; }
     const ll = pts.map((p) => [p[0], p[1]]), last = ll[ll.length - 1];
-    trailEdge.setLatLngs(ll); trailLine.setLatLngs(ll);
+    lmap.getSource("trail").setData(lineData(ll));
     if (firstFix) {
       firstFix = false;
-      santaMarker.setLatLng(last).addTo(lmap);
-      lmap.setView(last, 16, { animate: false });
+      santaMarker.setLngLat([last[1], last[0]]).addTo(lmap);
+      lmap.jumpTo({ center: [last[1], last[0]], zoom: 16 });
     } else if (!lastPos || lastPos[0] !== last[0] || lastPos[1] !== last[1]) {
       moveSanta(last);
-      if (follow) lmap.panTo(last, { animate: true, duration: 1.2 });
+      if (follow) lmap.easeTo({ center: [last[1], last[0]], duration: 1200 });
     }
     lastPos = last;
     const mins = Math.floor(((d.now || Date.now() / 1000) - pts[pts.length - 1][2]) / 60);
@@ -919,11 +934,16 @@
     pollTimer = setTimeout(pollSleigh, 10e3);
   }
   document.addEventListener("visibilitychange", () => { if (OWN && !document.hidden && lmap && pollTimer) pollSleigh(); });
+  // Compass button: turn the map back to north up
+  window.northUp = () => {
+    if (!OWN) { window.reloadIframe(); return; }
+    if (lmap) lmap.easeTo({ bearing: 0, pitch: 0, duration: 500 });
+  };
   // Title, recentre and north-up buttons: back to Santa, and follow him again
   window.centreMap = () => {
     if (!OWN) { window.reloadIframe(); return; }
     follow = true;
-    if (lmap && lastPos) lmap.setView(lastPos, Math.max(lmap.getZoom(), 15), { animate: true });
+    if (lmap && lastPos) lmap.easeTo({ center: [lastPos[1], lastPos[0]], zoom: Math.max(lmap.getZoom(), 15), duration: 800 });
   };
 
   // The live map only opens on round nights from 10 minutes before the start until 8:35pm. Any other time,
