@@ -1009,6 +1009,28 @@
     };
     anim = requestAnimationFrame(step);
   }
+  // Before the set-off time the map shows tonight's village or town, not the sleigh (it may still be on its way
+  // there, and people would say Santa's in the wrong place). Bounds: the round's drawn route, else its outline,
+  // else its areaPoints.
+  let areaFitted = false;
+  function areaBounds(area) {
+    const base = baseArea(area), pts = [];
+    const grab = (x) => { if (Array.isArray(x) && x.length === 2 && typeof x[0] === "number") pts.push(x); else if (Array.isArray(x)) x.forEach(grab); };
+    for (const [name, v] of Object.entries(M.routes || {})) if (baseArea((S.routeToRound || {})[name] || name) === base) grab(v);
+    if (!pts.length) for (const [name, v] of Object.entries(M.outlines || {})) {
+      const to = (S.outlineToArea || {})[name] || name;
+      if (typeof to === "string" && baseArea(to) === base) grab(v);
+    }
+    if (!pts.length) grab((S.areaPoints || {})[base] || []);
+    if (!pts.length) return null;
+    const lats = pts.map((p) => p[0]), lons = pts.map((p) => p[1]), pad = pts.length < 3 ? 0.006 : 0.001;
+    return [[Math.min(...lons) - pad, Math.min(...lats) - pad], [Math.max(...lons) + pad, Math.max(...lats) + pad]];
+  }
+  function fitArea(instant) {
+    const b = tonightArea && areaBounds(tonightArea);
+    if (b) lmap.fitBounds(b, { padding: 30, maxZoom: 16, duration: instant ? 0 : 800 });
+    return !!b;
+  }
   function showSleigh(d) {
     mapLoaded();
     if (!d || !d.open) { showNote("The live map isn't open right now."); return; }
@@ -1017,13 +1039,18 @@
     const lastT = allPts.length ? allPts[allPts.length - 1][2] : 0;
     allPts.push(...(d.points || []).filter((p) => p[2] > lastT));
     const pts = allPts;
-    if (!pts.length) { showNote("Waiting for Santa's sleigh to set off…"); return; }
+    const preStart = d.start && d.now < d.start;
+    if (preStart || !pts.length) {
+      if (!areaFitted) areaFitted = fitArea(true);
+      showNote(preStart ? `Santa sets off at ${clockAt(d.start * 1000)}. His sleigh will appear here as soon as he starts.` : "Waiting for Santa's sleigh to set off…");
+      return;
+    }
     const last = [pts[pts.length - 1][0], pts[pts.length - 1][1]];
     // The trail and start flag begin at the set-off time (not the drive to the start point). The last point
     // before it counts as the start too, in case the sleigh was parked there and only moved later.
     let from = d.start ? pts.findIndex((p) => p[2] >= d.start) : 0;
     if (from > 0) from -= 1;
-    if (from >= 0 && (!d.start || d.now >= d.start)) {
+    if (from >= 0) {
       const ll = pts.slice(from).map((p) => [p[0], p[1]]);
       lmap.getSource("trail").setData(lineData(ll));
       startFlag.setLngLat([ll[0][1], ll[0][0]]);
@@ -1064,6 +1091,7 @@
   window.centreMap = () => {
     if (!OWN) { window.reloadIframe(); return; }
     follow = true;
+    if (lmap && !lastPos) { fitArea(false); return; } // before he sets off: back to the village
     if (lmap && lastPos) lmap.easeTo({ center: [lastPos[1], lastPos[0]], zoom: Math.max(lmap.getZoom(), 15), duration: 800 });
   };
 

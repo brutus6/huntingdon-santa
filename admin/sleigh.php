@@ -167,6 +167,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
 .mapbox .lt-credit-text { display: none; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
 .mapbox .lt-credit.open .lt-credit-text { display: block; } .mapbox .lt-credit a { color: inherit; }
 .mapbox .lt-credit-btn { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.75); color: #555; font: italic 700 12px/20px Georgia, serif; cursor: pointer; }
+.maplibregl-marker.aflag { z-index: 1; } .maplibregl-marker.amk { z-index: 3; }
 .aflag { line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 .amk { width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #e0242f; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
 .amk img { width: 100%; height: 100%; padding: 2px; box-sizing: border-box; display: block; }
