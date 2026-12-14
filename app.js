@@ -1002,7 +1002,7 @@
     const from = santaMarker.getLngLat(), t0 = performance.now();
     cancelAnimationFrame(anim);
     const step = (t) => {
-      const k = Math.min(1, (t - t0) / 1200), e = k * (2 - k);
+      const k = Math.min(1, (t - t0) / 900), e = k * (2 - k);
       santaMarker.setLngLat([from.lng + (to[1] - from.lng) * e, from.lat + (to[0] - from.lat) * e]);
       if (k < 1) anim = requestAnimationFrame(step);
     };
@@ -1034,7 +1034,7 @@
       lmap.jumpTo({ center: [last[1], last[0]], zoom: 16 });
     } else if (!lastPos || lastPos[0] !== last[0] || lastPos[1] !== last[1]) {
       moveSanta(last);
-      if (follow) lmap.easeTo({ center: [last[1], last[0]], duration: 1200 });
+      if (follow) lmap.easeTo({ center: [last[1], last[0]], duration: 900 });
     }
     lastPos = last;
     fillSantaPopup(true);
@@ -1051,7 +1051,7 @@
         showSleigh(await r.json());
       } catch (_) { mapLoaded(); } // keep showing the last position
     }
-    pollTimer = setTimeout(pollSleigh, 10e3);
+    pollTimer = setTimeout(pollSleigh, 4e3); // positions reach the website within ~2 s (NAS relay)
   }
   document.addEventListener("visibilitychange", () => { if (OWN && !document.hidden && lmap && pollTimer) pollSleigh(); });
   // Compass button: turn the map back to north up
