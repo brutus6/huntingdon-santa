@@ -13,7 +13,7 @@ const SANTA_EVENTS = [
     'install', 'share', 'kind_more', 'tips_open', 'whatsapp', 'facebook', 'game_link', 'view_gallery_link',
     'donate_bank', 'donate_paypal', 'donate_gofundme',
     'game_start', 'game_end', 'gallery_upload', 'alerts_on', 'alerts_off', 'roads_view',
-    'alertpop_show', 'alertpop_close', 'alertpop_on',
+    'alertpop_show', 'alertpop_close', 'alertpop_on', 'alerts_map',
     'view_about', 'view_donate', 'about_find', 'about_rounds', 'about_donate', 'donate_find', 'donate_about',
 ];
 $e = (string) ($_POST['e'] ?? $_GET['e'] ?? '');

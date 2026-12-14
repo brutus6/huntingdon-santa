@@ -842,6 +842,7 @@
   if (OWN) mapBox.classList.add("own");
   let libReady = null, lmap = null, mapReady = null, santaMarker = null;
   let follow = true, pollTimer = null, lastPos = null, anim = 0, firstFix = true, allPts = [], startFlag = null, flagShown = false;
+  let santaPopup = null, placeName = "", placeAt = null, placeLookedUp = 0, clockSkew = 0, tonightArea = "";
   function loadMapLib() {
     if (libReady) return libReady;
     const base = "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/";
@@ -880,9 +881,83 @@
     flag.className = "lt-start";
     flag.innerHTML = "<span>🚩 Start</span>";
     startFlag = new maplibregl.Marker({ element: flag, anchor: "bottom" });
+    // Tap Santa: where he is, when that was and how fast he's going
+    santaPopup = new maplibregl.Popup({ offset: [0, -68], maxWidth: "250px", className: "lt-popup", focusAfterOpen: false });
+    santaMarker.setPopup(santaPopup);
+    santaPopup.on("open", () => fillSantaPopup(true));
+    // Right-click (computer) or press and hold (phone): "tell me when Santa's near here"
+    let holdTimer = 0, holdAt = null, lastHold = 0;
+    lmap.on("contextmenu", (e) => { if (Date.now() - lastHold > 1500) alertMenu(e.lngLat); });
+    lmap.on("touchstart", (e) => {
+      clearTimeout(holdTimer);
+      if (e.originalEvent.touches.length !== 1) return;
+      holdAt = e.point; const ll = e.lngLat;
+      holdTimer = setTimeout(() => { lastHold = Date.now(); alertMenu(ll); }, 650);
+    });
+    lmap.on("touchmove", (e) => { if (!holdAt || Math.hypot(e.point.x - holdAt.x, e.point.y - holdAt.y) > 10) clearTimeout(holdTimer); });
+    ["touchend", "touchcancel", "dragstart", "zoomstart", "rotatestart"].forEach((ev) => lmap.on(ev, () => clearTimeout(holdTimer)));
     lmap.on("dragstart", () => { follow = false; }); // they're looking around: stop following until they press recentre
     // the compass needle shows which way is north
     lmap.on("rotate", () => { const n = document.querySelector("#live-tracker-container .lt-north svg"); if (n) n.style.transform = `rotate(${-lmap.getBearing()}deg)`; });
+  }
+  function fillSantaPopup(lookup) {
+    if (!santaPopup || !santaPopup.isOpen() || !allPts.length) return;
+    const p = allPts[allPts.length - 1];
+    const secs = Math.max(0, Math.round(Date.now() / 1000 + clockSkew - p[2]));
+    const ago = secs < 60 ? "just now" : `${Math.floor(secs / 60)} min ago`;
+    const mph = p[3] == null ? null : p[3] * 2.23694;
+    const speed = mph == null ? "not known" : mph < 0.7 ? "stopped" : `${Math.round(mph)} mph`;
+    const time = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+    santaPopup.setHTML(`<b>🎅 Santa's sleigh</b><div>📍 ${esc(placeName || (placeAt ? "On the way…" : "Finding the street…"))}</div>`
+      + `<div>🕒 ${time} (${ago})</div><div>💨 Speed: ${speed}</div>`);
+    // street name: look it up when he's moved, at most every 20 s
+    if (lookup && (!placeAt || placeAt[0] !== p[0] || placeAt[1] !== p[1]) && Date.now() - placeLookedUp > 20e3) {
+      placeAt = [p[0], p[1]]; placeLookedUp = Date.now();
+      streetAt(placeAt).then((st) => { placeName = st || "Somewhere near here"; fillSantaPopup(false); });
+    }
+  }
+  // Pop-up where they pressed: turn on "Santa's nearby" alerts for that spot (tonight's round area)
+  function alertMenu(ll) {
+    if (!tonightArea) return;
+    const pt = [+ll.lat.toFixed(4), +ll.lng.toFixed(4)];
+    const box = document.createElement("div");
+    box.className = "lt-alert";
+    box.innerHTML = `<b>🔔 Santa's nearby alerts</b><div class="lt-alert-msg">Get a notification as Santa gets close to this spot tonight.</div>`
+      + `<button type="button" class="btn green">Notify me here</button>`;
+    const pop = new maplibregl.Popup({ maxWidth: "260px", className: "lt-popup", focusAfterOpen: false }).setLngLat(ll).setDOMContent(box).addTo(lmap);
+    const msg = box.querySelector(".lt-alert-msg"), go = box.querySelector("button");
+    if (navigator.vibrate) navigator.vibrate(30);
+    go.onclick = async () => {
+      if (isIOSDevice && !isStandalone()) {
+        msg.innerHTML = "On iPhone, alerts work once Track Huntingdon Santa is on your Home Screen: tap <b>📲 Install Web App</b> at the bottom, open it from your Home Screen, then try again.";
+        go.remove(); return;
+      }
+      if (!canPush) { msg.textContent = "Sorry, this browser can't show notifications."; go.remove(); return; }
+      go.disabled = true; msg.textContent = "Turning alerts on…";
+      try {
+        const reg = await swReady();
+        if ((await Notification.requestPermission()) !== "granted") {
+          msg.textContent = "Notifications are switched off for this site. Turn them on in your browser or phone settings, then try again.";
+          go.disabled = false; return;
+        }
+        const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(S.vapidPublicKey) }));
+        const street = await streetAt(pt);
+        const res = await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "subscribe", subscription: JSON.stringify(sub), area: tonightArea, lat: pt[0], lon: pt[1], street }) });
+        const j = await res.json().catch(() => ({}));
+        if (!j.ok) throw new Error(j.message || "failed");
+        try {
+          localStorage.setItem("santa-alerts", tonightArea); localStorage.setItem("santa-point", JSON.stringify(pt));
+          localStorage.setItem("santa-point-area", tonightArea);
+          if (street) localStorage.setItem("santa-street", street); else localStorage.removeItem("santa-street");
+        } catch (_) { /* ignore */ }
+        track("alerts_map");
+        msg.textContent = `Done! We'll let you know as Santa gets near${street ? " " + street : " here"}.`;
+        go.remove(); setTimeout(() => pop.remove(), 4000);
+        renderAlerts(); renderRounds();
+      } catch (err) {
+        msg.textContent = "Sorry, alerts couldn't be turned on. Please try again later."; go.disabled = false;
+      }
+    };
   }
   function startOwnMap() {
     loading.classList.remove("done");
@@ -910,6 +985,8 @@
   function showSleigh(d) {
     mapLoaded();
     if (!d || !d.open) { showNote("The live map isn't open right now."); return; }
+    if (d.now) clockSkew = d.now - Date.now() / 1000;
+    if (d.area) tonightArea = baseArea(d.area);
     const lastT = allPts.length ? allPts[allPts.length - 1][2] : 0;
     allPts.push(...(d.points || []).filter((p) => p[2] > lastT));
     const pts = allPts;
@@ -934,6 +1011,7 @@
       if (follow) lmap.easeTo({ center: [last[1], last[0]], duration: 1200 });
     }
     lastPos = last;
+    fillSantaPopup(true);
     const mins = Math.floor(((d.now || Date.now() / 1000) - pts[pts.length - 1][2]) / 60);
     showNote(mins >= 3 ? `Santa's position last updated ${mins} minutes ago` : "");
   }

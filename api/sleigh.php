@@ -11,7 +11,7 @@
 // integration, via Nabu Casa) and the NAS copies each position here with its token (header X-Santa-Token).
 //
 //   GET action=read  (NAS only, header X-Santa-Token) -> {points, live}  (live = nearby alerts switched on)
-//   GET action=live[&since=T]  (public, for the live map) -> {open, area, start, points: [[lat, lon, t], ...]} (start = set-off
+//   GET action=live[&since=T]  (public, for the live map) -> {open, area, start, points: [[lat, lon, t, speed m/s], ...]} (start = set-off
 //        time; since = only points after T): tonight's trail, but only
 //        while the map is open (round nights, trackerOpensMinutesBefore the start until trackerClosesAt, from data.js),
 //        and only points from that window, so nobody sees the sleigh before the round or on its way back to base.
@@ -69,7 +69,7 @@ if (($_GET['action'] ?? '') === 'live') {
         if ($p['t'] <= $since) continue;
         if (!$admin && ($p['t'] < $win[0] || $p['t'] >= $win[1])) continue;
         if (isset($p['acc']) && $p['acc'] > 60) continue; // skip wild GPS fixes
-        $pts[] = [round((float) $p['lat'], 5), round((float) $p['lon'], 5), (int) $p['t']];
+        $pts[] = [round((float) $p['lat'], 5), round((float) $p['lon'], 5), (int) $p['t'], isset($p['spd']) ? round((float) $p['spd'], 1) : null];
     }
     out(200, ['ok' => true, 'open' => true, 'area' => $round['area'] ?? '', 'start' => $start ?? null, 'points' => $pts, 'now' => time()] + ($admin && !$open ? ['test' => true] : []));
 }
