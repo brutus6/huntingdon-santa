@@ -167,7 +167,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
 .mapbox .lt-credit-text { display: none; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
 .mapbox .lt-credit.open .lt-credit-text { display: block; } .mapbox .lt-credit a { color: inherit; }
 .mapbox .lt-credit-btn { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.75); color: #555; font: italic 700 12px/20px Georgia, serif; cursor: pointer; }
-.maplibregl-marker.aflag { z-index: 1; } .maplibregl-marker.amk { z-index: 3; }
+.maplibregl-marker.aflag { z-index: 1; } .maplibregl-marker.amk { z-index: 3; } .mapbox .maplibregl-popup { z-index: 10; }
 .aflag { line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 .amk { width: 62px; height: 73px; cursor: pointer; }
 .amk span { position: relative; display: block; width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; background: #fff; border: 4px solid #e0242f; box-shadow: 0 2px 8px rgba(0,0,0,.4); box-sizing: border-box; }
@@ -197,7 +197,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   const flagEl = document.createElement("div"); flagEl.className = "aflag"; flagEl.title = "Start"; flagEl.innerHTML = '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><line x1="5" y1="3" x2="5" y2="36" stroke="#333" stroke-width="3" stroke-linecap="round"/><path d="M6.5 4 H27 L21.5 11 L27 18 H6.5 Z" fill="#1fa34f" stroke="#0f5e2b" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   const santa = new maplibregl.Marker({ element: santaEl, anchor: "bottom" }), flag = new maplibregl.Marker({ element: flagEl, anchor: "bottom-left", offset: [-5, 0] });
   // Tap Santa: the street, when that position was and his speed (same as the public map)
-  const pop = new maplibregl.Popup({ offset: [0, -72], maxWidth: "250px", focusAfterOpen: false }).setHTML("<b>🎅 Santa's sleigh</b>");
+  const pop = new maplibregl.Popup({ offset: { bottom: [0, -70], "bottom-left": [0, -70], "bottom-right": [0, -70], top: [0, 4], "top-left": [0, 4], "top-right": [0, 4], left: [30, -36], right: [-30, -36] }, maxWidth: "250px", focusAfterOpen: false }).setHTML("<b>🎅 Santa's sleigh</b>");
   santa.setPopup(pop);
   let popPt = null, popStreet = "", popAt = "";
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

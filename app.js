@@ -909,7 +909,7 @@
     flag.title = "Start";
     startFlag = new maplibregl.Marker({ element: flag, anchor: "bottom-left", offset: [-5, 0] });
     // Tap Santa: where he is, when that was and how fast he's going
-    santaPopup = new maplibregl.Popup({ offset: [0, -72], maxWidth: "250px", className: "lt-popup", focusAfterOpen: false });
+    santaPopup = new maplibregl.Popup({ offset: { bottom: [0, -70], "bottom-left": [0, -70], "bottom-right": [0, -70], top: [0, 4], "top-left": [0, 4], "top-right": [0, 4], left: [30, -36], right: [-30, -36] }, /* clear of the pin whichever side it opens */ maxWidth: "250px", className: "lt-popup", focusAfterOpen: false });
     santaPopup.setHTML("<b>🎅 Santa's sleigh</b><div>Finding the street…</div>");
     santaMarker.setPopup(santaPopup);
     santaPopup.on("open", () => fillSantaPopup(true));
