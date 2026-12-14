@@ -43,7 +43,7 @@ if (($_GET['action'] ?? '') === 'read') {
 }
 
 // ---- admins: one night's trail (tonight's or an earlier round's) and the list of nights we have ----
-//   GET action=trails -> {dates: [...newest first], rounds: {date: area}};  GET action=trail&date=YYYY-MM-DD -> {points: [[lat, lon, t, speed, acc, battery %], ...]}
+//   GET action=trails -> {dates: [...newest first], rounds: {date: area}};  GET action=trail&date=…&plan=1 -> that round's planned roads' shapes;  GET action=trail&date=YYYY-MM-DD -> {points: [[lat, lon, t, speed, acc, battery %], ...]}
 if (in_array($_GET['action'] ?? '', ['trail', 'trails'], true)) {
     if (!santa_is_admin($cfg)) out(403, ['ok' => false]);
     $cur = json_decode((string) @file_get_contents($file), true) ?: [];
@@ -53,6 +53,11 @@ if (in_array($_GET['action'] ?? '', ['trail', 'trails'], true)) {
     if ($_GET['action'] === 'trails') out(200, ['ok' => true, 'dates' => $dates, 'rounds' => array_flip(santa_routes_rounds()), 'today' => date('Y-m-d')]);
     $date = (string) ($_GET['date'] ?? date('Y-m-d'));
     if (!preg_match('~^\d{4}-\d{2}-\d{2}$~', $date)) out(400, ['ok' => false]);
+    if (($_GET['plan'] ?? '') === '1') { // that night's planned roads: {road: [[[lat, lon], ...], ...]}
+        $area = array_flip(santa_routes_rounds())[$date] ?? '';
+        $geo = json_decode((string) @file_get_contents($dir . '/plan-roads-geo.json'), true) ?: [];
+        out(200, ['ok' => true, 'area' => $area, 'roads' => $geo[$area] ?? (object) []]);
+    }
     $d = ($cur['date'] ?? '') === $date ? $cur : (json_decode((string) @file_get_contents($dir . '/trails/' . $date . '.json'), true) ?: []);
     $pts = [];
     foreach ($d['points'] ?? [] as $p) $pts[] = [round((float) $p['lat'], 5), round((float) $p['lon'], 5), (int) $p['t'],
@@ -110,6 +115,15 @@ if (($_GET['action'] ?? '') === 'where') {
     if (!is_array($j) || !is_numeric($j['t'] ?? null)) out(400, ['ok' => false]);
     santa_write_atomic($dir . '/sleigh-where.json', json_encode(['date' => date('Y-m-d'), 'text' => santa_cut((string) ($j['text'] ?? ''), 160),
         'road' => santa_cut((string) ($j['road'] ?? ''), 80), 't' => (int) $j['t']], JSON_UNESCAPED_UNICODE) ?: '{}');
+    out(200, ['ok' => true]);
+}
+
+// ---- the NAS sends the planned roads' shapes (admins draw them under the trail) ----
+if (($_GET['action'] ?? '') === 'plangeo') {
+    if (empty($cfg['push_token']) || !hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''))) out(403, ['ok' => false]);
+    $raw = (string) file_get_contents('php://input');
+    if (!is_array(json_decode($raw, true)) || strlen($raw) > 3000000) out(400, ['ok' => false]);
+    santa_write_atomic($dir . '/plan-roads-geo.json', $raw);
     out(200, ['ok' => true]);
 }
 

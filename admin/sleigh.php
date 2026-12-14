@@ -91,6 +91,13 @@ document.getElementById("mapswitch").addEventListener("change", function () {
       <div class="lt-btn lt-north" role="button" tabindex="0" aria-label="North up" title="North up" data-do="north"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12,5 15,12 9,12" fill="#007bff"/><polygon points="12,19 15,12 9,12"/></svg></div>
       <div class="lt-btn" role="button" tabindex="0" aria-label="Centre on Santa" title="Centre on Santa" data-do="fit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></div>
     </div><div class="lt-credit" id="acredit"><span class="lt-credit-text">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span><button type="button" class="lt-credit-btn" aria-label="Map credits">i</button></div></div></figure>
+    <div class="replay" style="grid-column:1/-1">
+      <button type="button" class="mini" id="rplay">▶ Replay</button>
+      <input type="range" id="rslider" min="0" max="0" value="0" aria-label="Replay the round: drag to any moment">
+      <span class="small" id="rtime"></span>
+      <label class="small" style="white-space:nowrap"><input type="checkbox" id="showplan" checked> Planned roads (blue)</label>
+      <div class="small" id="planinfo" style="flex-basis:100%"></div>
+    </div>
     <figure><figcaption>GreenAlp (live only)</figcaption>
       <div class="mapbox"><iframe id="gamap" title="GreenAlp map" loading="lazy" data-src="https://live.greenalp.com/HuntingdonSanta?frame=1&amp;zoom=15"></iframe></div></figure>
   </div>
@@ -159,7 +166,9 @@ document.getElementById("mapswitch").addEventListener("change", function () {
 .switch:checked { background: #d7263d; } .switch:checked::after { transform: translateX(26px); }
 .maps { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 10px; }
 @media (min-width: 800px) { .maps { grid-template-columns: 1fr 1fr; } }
-.maps figure { margin: 0; } .maps figcaption { font-weight: 700; margin-bottom: 4px; }
+.maps figure { margin: 0; }
+.replay { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.replay input[type=range] { flex: 1; min-width: 160px; accent-color: #e0242f; } .maps figcaption { font-weight: 700; margin-bottom: 4px; }
 .mapbox { position: relative; height: 380px; border-radius: 12px; overflow: hidden; border: 2px solid #f2c14e; background: #e9eef2; }
 .mapbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .mapbox .lt-controls { position: absolute; bottom: 15px; right: 15px; z-index: 5; display: flex; flex-direction: column; gap: 8px; }
@@ -230,6 +239,82 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   let skew = 0; // server clock minus this device's
   setInterval(() => { if (pop.isOpen()) fillPop(); }, 1000); // keeps "x secs ago" ticking
   let today = "", timer = 0, lastCount = -1, onMap = false;
+  // Replay: null = the whole night (and live for tonight); a number = show the round up to that position
+  let allPts = [], replay = null, playTimer = 0, curDate = "", planRoads = {};
+  const slider = document.getElementById("rslider"), rtime = document.getElementById("rtime"), playBtn = document.getElementById("rplay");
+  const hms = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/London" });
+  function stopPlay() { clearInterval(playTimer); playTimer = 0; playBtn.textContent = "▶ Replay"; }
+  slider.oninput = () => { stopPlay(); replay = +slider.value >= allPts.length - 1 ? null : +slider.value; render(); };
+  playBtn.onclick = () => {
+    if (playTimer) { stopPlay(); return; }
+    if (!allPts.length) return;
+    if (replay === null) replay = 0;
+    playBtn.textContent = "⏸ Pause";
+    const step = Math.max(1, Math.round(allPts.length / 600)); // a whole round in about 30 seconds
+    playTimer = setInterval(() => {
+      replay += step;
+      if (replay >= allPts.length - 1) { replay = null; stopPlay(); }
+      render(true);
+    }, 50);
+  };
+  // ---- planned roads (from the NAS: OpenStreetMap shapes of the leaders' rough plan) ----
+  const flatM = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(a[0] * r), y = (b[0] - a[0]) * r; return 6371000 * Math.hypot(x, y); };
+  function segDist(p, a, b) { // metres from p to segment a-b (flat maths, fine for a few km)
+    const r = Math.PI / 180, k = Math.cos(p[0] * r), ax = (a[1] - p[1]) * k, ay = a[0] - p[0], bx = (b[1] - p[1]) * k, by = b[0] - p[0];
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    return Math.hypot(ax + t * dx, ay + t * dy) * r * 6371000;
+  }
+  function visited(lines, trail) { // any trail point within 40 m of the road
+    for (const ln of lines) for (let i = 1; i < ln.length; i++) {
+      const a = ln[i - 1], b = ln[i];
+      for (const p of trail) if (Math.abs(p[0] - a[0]) < 0.003 && segDist(p, a, b) < 40) return true;
+    }
+    return false;
+  }
+  async function loadPlan(date) {
+    planRoads = {};
+    try { planRoads = (await (await fetch("/api/sleigh.php?action=trail&plan=1&date=" + date, { cache: "no-store" })).json()).roads || {}; } catch (_) { /* none */ }
+    await ready;
+    const fc = { type: "FeatureCollection", features: Object.entries(planRoads).map(([name, lines]) => ({ type: "Feature", properties: { name },
+      geometry: { type: "MultiLineString", coordinates: lines.map((l) => l.map((p) => [p[1], p[0]])) } })) };
+    if (!map.getSource("plan")) {
+      map.addSource("plan", { type: "geojson", data: fc });
+      map.addLayer({ id: "plan", type: "line", source: "plan", layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#1a73e8", "line-width": 6, "line-opacity": 0.45 } }, map.getLayer("edge") ? "edge" : undefined);
+      map.on("click", "plan", (e) => new maplibregl.Popup({ closeButton: false }).setLngLat(e.lngLat).setHTML(`<b>${escH(e.features[0].properties.name)}</b><br><span class="small">planned road</span>`).addTo(map));
+      map.on("mouseenter", "plan", () => (map.getCanvas().style.cursor = "pointer"));
+      map.on("mouseleave", "plan", () => (map.getCanvas().style.cursor = ""));
+    } else map.getSource("plan").setData(fc);
+    map.setLayoutProperty("plan", "visibility", document.getElementById("showplan").checked ? "visible" : "none");
+  }
+  document.getElementById("showplan").onchange = (e) => { if (map.getLayer("plan")) map.setLayoutProperty("plan", "visibility", e.target.checked ? "visible" : "none"); };
+  function planSummary() {
+    const names = Object.keys(planRoads), el = document.getElementById("planinfo");
+    if (!names.length) { el.textContent = "No planned roads saved for this night."; return; }
+    if (!allPts.length) { el.textContent = `${names.length} planned roads.`; return; }
+    const missed = names.filter((n) => !visited(planRoads[n], allPts)).sort();
+    el.textContent = `${names.length} planned roads · visited ${names.length - missed.length}` + (missed.length ? ` · not visited: ${missed.join(", ")}` : " · all visited ✓");
+  }
+  // draw the trail up to the replay point (or all of it)
+  function render(follow) {
+    const pts = replay === null ? allPts : allPts.slice(0, replay + 1);
+    if (!map.getSource("trail")) {
+      map.addSource("trail", { type: "geojson", data: line([]) });
+      map.addLayer({ id: "edge", type: "line", source: "trail", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#5c0a12", "line-width": 7 } });
+      map.addLayer({ id: "trail", type: "line", source: "trail", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#e0242f", "line-width": 4 } });
+    }
+    map.getSource("trail").setData(line(pts));
+    slider.max = Math.max(0, allPts.length - 1); slider.value = replay === null ? slider.max : replay;
+    if (pts.length) {
+      const last = pts[pts.length - 1];
+      rtime.textContent = replay === null ? (curDate === today ? "Live" : "End of the round") + " · " + hms(last[2]) : hms(last[2]);
+      popTrail = pts;
+      if (!popPt || popPt[2] !== last[2]) { popPt = last; fillPop(); } // keeps the old street showing until the new one is found
+      santa.setLngLat([last[1], last[0]]); flag.setLngLat([pts[0][1], pts[0][0]]);
+      if (!onMap) { santa.addTo(map); flag.addTo(map); onMap = true; } // adding again would close Santa's pop-up
+      if (follow && !map.getBounds().contains([last[1], last[0]])) map.panTo([last[1], last[0]], { duration: 300 });
+    } else { santa.remove(); flag.remove(); onMap = false; rtime.textContent = ""; }
+  }
   const ready = new Promise((r) => map.on("load", r));
   const line = (pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((p) => [p[1], p[0]]) } });
   const hm = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
@@ -245,27 +330,21 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   }
   async function show(date, fit) {
     clearTimeout(timer);
+    if (fit) { curDate = date; await loadPlan(date); }
     try {
       const j = await (await fetch("/api/sleigh.php?action=trail&date=" + date, { cache: "no-store" })).json();
       const pts = j.points || [];
       if (j.now) skew = j.now - Date.now() / 1000;
       const draw = () => {
-        if (!map.getSource("trail")) {
-          map.addSource("trail", { type: "geojson", data: line([]) });
-          map.addLayer({ id: "edge", type: "line", source: "trail", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#5c0a12", "line-width": 7 } });
-          map.addLayer({ id: "trail", type: "line", source: "trail", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#e0242f", "line-width": 4 } });
-        }
-        map.getSource("trail").setData(line(pts));
+        if (fit) { replay = null; stopPlay(); }
+        allPts = pts;
+        render(false);
         if (pts.length) {
-          const last = pts[pts.length - 1];
-          popTrail = pts;
-          if (!popPt || popPt[2] !== last[2]) { popPt = last; fillPop(); } // keeps the old street showing until the new one is found
-          santa.setLngLat([last[1], last[0]]); flag.setLngLat([pts[0][1], pts[0][0]]);
-          if (!onMap) { santa.addTo(map); flag.addTo(map); onMap = true; } // adding again would close Santa's pop-up
-          // Like the public map: Santa (his last position that night) at zoom 14 (Tom's choice)
-          fitAll = (instant) => map.easeTo({ center: [last[1], last[0]], zoom: 14, duration: instant ? 0 : 600 });
+          // Like the public map: Santa (his last position that night, or the replay point) at zoom 14 (Tom's choice)
+          fitAll = (instant) => { const q = replay === null ? pts[pts.length - 1] : pts[replay]; map.easeTo({ center: [q[1], q[0]], zoom: 14, duration: instant ? 0 : 600 }); };
           if (fit) fitAll(true);
-        } else { santa.remove(); flag.remove(); onMap = false; }
+        }
+        planSummary();
         lastCount = pts.length;
         info.textContent = summary(pts) + (date === today && pts.length ? ` · last ${Math.round((j.now - pts[pts.length - 1][2]) / 60)} min ago` : "");
       };
