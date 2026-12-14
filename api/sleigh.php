@@ -13,7 +13,8 @@
 //
 //   GET action=mode  (public) -> {map: "own" | "greenalp"}: which live map the website shows (Admin → Sleigh tracker)
 //   GET action=read  (NAS only, header X-Santa-Token) -> {points, live}  (live = nearby alerts switched on)
-//   GET action=live[&since=T]  (public, for the live map) -> {open, area, start, points: [[lat, lon, t, speed m/s], ...]} (start = set-off
+//   POST action=where (NAS only) JSON {text, road, t}: where the sleigh is in words, worked out on the NAS
+//   GET action=live[&since=T]  (public, for the live map) -> {open, area, start, where: {text, road, t}, points: [[lat, lon, t, speed m/s], ...]} (start = set-off
 //        time; since = only points after T): tonight's trail, but only
 //        while the map is open (round nights, trackerOpensMinutesBefore the start until trackerClosesAt, from data.js),
 //        and only points from that window, so nobody sees the sleigh before the round or on its way back to base.
@@ -97,7 +98,19 @@ if (($_GET['action'] ?? '') === 'live') {
         if (isset($p['acc']) && $p['acc'] > 60) continue; // skip wild GPS fixes
         $pts[] = [round((float) $p['lat'], 5), round((float) $p['lon'], 5), (int) $p['t'], isset($p['spd']) ? round((float) $p['spd'], 1) : null];
     }
-    out(200, ['ok' => true, 'open' => true, 'area' => $round['area'] ?? '', 'start' => $start ?? null, 'points' => $pts, 'now' => time()] + ($admin && !$open ? ['test' => true] : []));
+    $w = json_decode((string) @file_get_contents($dir . '/sleigh-where.json'), true) ?: [];
+    $where = (($w['date'] ?? '') === $today && ($admin || ($w['t'] >= $win[0] && $w['t'] < $win[1]))) ? ['text' => $w['text'], 'road' => $w['road'], 't' => $w['t']] : null;
+    out(200, ['ok' => true, 'open' => true, 'area' => $round['area'] ?? '', 'start' => $start ?? null, 'points' => $pts, 'where' => $where, 'now' => time()] + ($admin && !$open ? ['test' => true] : []));
+}
+
+// ---- the NAS sends where the sleigh is in words ("on Pound Road, near the corner of High Street") ----
+if (($_GET['action'] ?? '') === 'where') {
+    if (empty($cfg['push_token']) || !hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''))) out(403, ['ok' => false]);
+    $j = json_decode((string) file_get_contents('php://input'), true);
+    if (!is_array($j) || !is_numeric($j['t'] ?? null)) out(400, ['ok' => false]);
+    santa_write_atomic($dir . '/sleigh-where.json', json_encode(['date' => date('Y-m-d'), 'text' => santa_cut((string) ($j['text'] ?? ''), 160),
+        'road' => santa_cut((string) ($j['road'] ?? ''), 80), 't' => (int) $j['t']], JSON_UNESCAPED_UNICODE) ?: '{}');
+    out(200, ['ok' => true]);
 }
 
 // ---- the NAS sends which of tonight's planned roads are done ----

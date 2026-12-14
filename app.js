@@ -882,7 +882,9 @@
   $("lt-credit-btn").onclick = (e) => { e.stopPropagation(); const c = $("lt-credit"); clearTimeout(creditTimer); c.classList.toggle("open"); };
   let libReady = null, lmap = null, mapReady = null, santaMarker = null;
   let follow = true, pollTimer = null, lastPos = null, anim = 0, firstFix = true, allPts = [], startFlag = null, flagShown = false;
-  let santaPopup = null, placeName = "", placeAt = null, placeLookedUp = 0, clockSkew = 0, tonightArea = "";
+  let santaPopup = null, placeName = "", placeAt = null, placeLookedUp = 0, clockSkew = 0, tonightArea = "", serverWhere = null;
+  // The line under the map: where Santa is in words (from the NAS), or when he sets off
+  function setWhere(text) { const w = $("lt-where"); if (w.textContent !== text) w.textContent = text; w.hidden = !text || !OWN; }
   function loadMapLib() {
     if (libReady) return libReady;
     const base = "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/";
@@ -955,7 +957,10 @@
     const mph = p[3] == null ? null : p[3] * 2.23694;
     const speed = mph == null ? "not known" : mph < 0.7 ? `stopped (${agoText(Date.now() / 1000 + clockSkew - stoppedAt(allPts))})` : `${Math.round(mph)} mph`;
     const time = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-    santaPopup.setHTML(`<b>🎅 Santa's location</b><div>📍 ${esc(placeName || (placeAt ? "On the way…" : "Finding the street…"))}</div>`
+    const said = serverWhere && serverWhere.text && Math.abs(p[2] - serverWhere.t) < 120 ? serverWhere.text.replace(/^on /, "") : "";
+    if (said) lookup = false; // the NAS already said where he is
+    const shown = said ? said.charAt(0).toUpperCase() + said.slice(1) : placeName;
+    santaPopup.setHTML(`<b>🎅 Santa's location</b><div>📍 ${esc(shown || (placeAt ? "On the way…" : "Finding the street…"))}</div>`
       + `<div>🕒 ${time} (${ago})</div><div>🛷 Speed: ${speed}</div>`);
     // street name: look it up when he's moved, at most every 20 s
     if (lookup && (!placeAt || placeAt[0] !== p[0] || placeAt[1] !== p[1]) && Date.now() - placeLookedUp > 20e3) {
@@ -1018,7 +1023,7 @@
       showNote("Couldn't load the map. Check your connection and tap Track Santa again.");
     });
   }
-  function stopOwnMap() { clearTimeout(pollTimer); pollTimer = null; }
+  function stopOwnMap() { clearTimeout(pollTimer); pollTimer = null; setWhere(""); }
   function showNote(text) { const n = $("lt-note"); n.textContent = text; n.hidden = !text; }
   function moveSanta(to) {
     const from = santaMarker.getLngLat(), t0 = performance.now();
@@ -1057,6 +1062,7 @@
     if (!d || !d.open) { showNote("The live map isn't open right now."); return; }
     if (d.now) clockSkew = d.now - Date.now() / 1000;
     if (d.area) tonightArea = baseArea(d.area);
+    serverWhere = d.where || serverWhere;
     // A new round night (e.g. the app was left open since yesterday): start with a clean map
     if (d.start && trailNight && d.start !== trailNight) {
       allPts = []; lastPos = null; firstFix = true; areaFitted = false; placeName = ""; placeAt = null;
@@ -1071,6 +1077,7 @@
     if (preStart || !pts.length) {
       if (!areaFitted) areaFitted = fitArea(true);
       showNote(preStart ? `Santa sets off at ${clockAt(d.start * 1000)}. His sleigh will appear here as soon as he starts.` : "Waiting for Santa's sleigh to set off…");
+      setWhere(preStart ? `🎅 Santa sets off at ${clockAt(d.start * 1000)}.` : "");
       return;
     }
     const last = [pts[pts.length - 1][0], pts[pts.length - 1][1]];
@@ -1093,6 +1100,9 @@
       if (follow) lmap.easeTo({ center: [last[1], last[0]], duration: 900 });
     }
     lastPos = last;
+    // in words, if the NAS's description is about this position (within 2 minutes)
+    const lastPt = pts[pts.length - 1];
+    setWhere(serverWhere && serverWhere.text && Math.abs(lastPt[2] - serverWhere.t) < 120 ? `🎅 Santa is ${serverWhere.text}.` : "");
     fillSantaPopup(true);
     const mins = Math.floor(((d.now || Date.now() / 1000) - pts[pts.length - 1][2]) / 60);
     showNote(mins >= 3 ? `Santa's position last updated ${mins} minutes ago` : "");
