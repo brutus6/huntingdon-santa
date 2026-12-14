@@ -219,7 +219,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
     }
   }
   pop.on("open", fillPop);
-  let today = "", timer = 0, lastCount = -1;
+  let today = "", timer = 0, lastCount = -1, onMap = false;
   const ready = new Promise((r) => map.on("load", r));
   const line = (pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((p) => [p[1], p[0]]) } });
   const hm = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
@@ -247,12 +247,13 @@ document.getElementById("mapswitch").addEventListener("change", function () {
         map.getSource("trail").setData(line(pts));
         if (pts.length) {
           const last = pts[pts.length - 1];
-          if (!popPt || popPt[2] !== last[2]) { popPt = last; popStreet = ""; fillPop(); }
-          santa.setLngLat([last[1], last[0]]).addTo(map); flag.setLngLat([pts[0][1], pts[0][0]]).addTo(map);
+          if (!popPt || popPt[2] !== last[2]) { popPt = last; fillPop(); } // keeps the old street showing until the new one is found
+          santa.setLngLat([last[1], last[0]]); flag.setLngLat([pts[0][1], pts[0][0]]);
+          if (!onMap) { santa.addTo(map); flag.addTo(map); onMap = true; } // adding again would close Santa's pop-up
           // Like the public map: Santa (his last position that night) at zoom 14 (Tom's choice)
           fitAll = (instant) => map.easeTo({ center: [last[1], last[0]], zoom: 14, duration: instant ? 0 : 600 });
           if (fit) fitAll(true);
-        } else { santa.remove(); flag.remove(); }
+        } else { santa.remove(); flag.remove(); onMap = false; }
         lastCount = pts.length;
         info.textContent = summary(pts) + (date === today && pts.length ? ` · last ${Math.round((j.now - pts[pts.length - 1][2]) / 60)} min ago` : "");
       };
