@@ -909,7 +909,7 @@
     flag.title = "Start";
     startFlag = new maplibregl.Marker({ element: flag, anchor: "bottom-left", offset: [-5, 0] });
     // Tap Santa: where he is, when that was and how fast he's going
-    santaPopup = new maplibregl.Popup({ offset: [0, -84], maxWidth: "250px", className: "lt-popup", focusAfterOpen: false });
+    santaPopup = new maplibregl.Popup({ offset: [0, -72], maxWidth: "250px", className: "lt-popup", focusAfterOpen: false });
     santaMarker.setPopup(santaPopup);
     santaPopup.on("open", () => fillSantaPopup(true));
     // Right-click (computer) or press and hold (phone): "tell me when Santa's near here"

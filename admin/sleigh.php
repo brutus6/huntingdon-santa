@@ -89,7 +89,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
       <div class="lt-btn" role="button" tabindex="0" aria-label="Zoom in" title="Zoom in" data-do="in"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
       <div class="lt-btn" role="button" tabindex="0" aria-label="Zoom out" title="Zoom out" data-do="out"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
       <div class="lt-btn lt-north" role="button" tabindex="0" aria-label="North up" title="North up" data-do="north"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="12,5 15,12 9,12" fill="#007bff"/><polygon points="12,19 15,12 9,12"/></svg></div>
-      <div class="lt-btn" role="button" tabindex="0" aria-label="Show the whole trail" title="Show the whole trail" data-do="fit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></div>
+      <div class="lt-btn" role="button" tabindex="0" aria-label="Centre on Santa" title="Centre on Santa" data-do="fit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#007bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg></div>
     </div><div class="lt-credit" id="acredit"><span class="lt-credit-text">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span><button type="button" class="lt-credit-btn" aria-label="Map credits">i</button></div></div></figure>
     <figure><figcaption>GreenAlp (live only)</figcaption>
       <div class="mapbox"><iframe id="gamap" title="GreenAlp map" loading="lazy" data-src="https://live.greenalp.com/HuntingdonSanta?frame=1&amp;zoom=15"></iframe></div></figure>
@@ -169,9 +169,9 @@ document.getElementById("mapswitch").addEventListener("change", function () {
 .mapbox .lt-credit-btn { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.75); color: #555; font: italic 700 12px/20px Georgia, serif; cursor: pointer; }
 .maplibregl-marker.aflag { z-index: 1; } .maplibregl-marker.amk { z-index: 3; }
 .aflag { line-height: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
-.amk { width: 74px; height: 86px; }
-.amk span { position: relative; display: block; width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; background: #fff; border: 5px solid #e0242f; box-shadow: 0 2px 8px rgba(0,0,0,.4); box-sizing: border-box; }
-.amk span::after { content: ""; position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); border: 9px solid transparent; border-top: 11px solid #e0242f; border-bottom: 0; }
+.amk { width: 62px; height: 73px; }
+.amk span { position: relative; display: block; width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; background: #fff; border: 4px solid #e0242f; box-shadow: 0 2px 8px rgba(0,0,0,.4); box-sizing: border-box; }
+.amk span::after { content: ""; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); border: 7px solid transparent; border-top: 9px solid #e0242f; border-bottom: 0; }
 .amk img { width: 100%; height: 100%; padding: 3px; box-sizing: border-box; display: block; border-radius: 50%; }
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/maplibre-gl.min.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
@@ -225,8 +225,8 @@ document.getElementById("mapswitch").addEventListener("change", function () {
         if (pts.length) {
           const last = pts[pts.length - 1];
           santa.setLngLat([last[1], last[0]]).addTo(map); flag.setLngLat([pts[0][1], pts[0][0]]).addTo(map);
-          fitAll = (instant) => { const b = new maplibregl.LngLatBounds(); pts.forEach((p) => b.extend([p[1], p[0]]));
-            map.fitBounds(b, { padding: 50, maxZoom: 17, bearing: map.getBearing(), duration: instant ? 0 : 600 }); };
+          // Like the public map: Santa (his last position that night) at zoom 15, the same as GreenAlp
+          fitAll = (instant) => map.easeTo({ center: [last[1], last[0]], zoom: 15, duration: instant ? 0 : 600 });
           if (fit) fitAll(true);
         } else { santa.remove(); flag.remove(); }
         lastCount = pts.length;
