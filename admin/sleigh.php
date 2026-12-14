@@ -1,6 +1,6 @@
 <?php
 // Sleigh tracker (admins): our own position feed from the sleigh phone, used for the "Santa's nearby" alerts.
-// The public map is still GreenAlp. Shows when the last position arrived, the address for the tracking app
+// Also the switch for the public live map: our own (from these positions) or GreenAlp as a back-up. Shows when the last position arrived, the address for the tracking app
 // (owners), and the Practice / Live switch for the nearby alerts (Practice = the NAS only logs what it would send).
 declare(strict_types=1);
 require __DIR__ . '/../update/lib.php';
@@ -24,6 +24,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && santa_csrf_ok()) {
         santa_sleigh_settings_update(function (array &$s) use ($act) { $s['live'] = $act === 'live'; });
         $notice = $act === 'live' ? '🔔 Nearby alerts are LIVE: people will get them.' : '📝 Practice mode: the NAS only logs what it would send.';
         @file_put_contents(__DIR__ . '/../update/data/admin-signins.log', date('c') . " $who set nearby alerts to $act\n", FILE_APPEND | LOCK_EX);
+    } elseif ($act === 'map_own' || $act === 'map_greenalp') {
+        santa_sleigh_settings_update(function (array &$s) use ($act) { $s['map'] = $act === 'map_own' ? 'own' : 'greenalp'; });
+        $notice = $act === 'map_own' ? '🗺️ The website now shows our own live map (from the sleigh phone).' : '🗺️ The website now shows the GreenAlp map (back-up).';
+        @file_put_contents(__DIR__ . '/../update/data/admin-signins.log', date('c') . " $who set the public map to " . substr($act, 4) . "\n", FILE_APPEND | LOCK_EX);
     } elseif ($act === 'newkey' && $owner) {
         santa_sleigh_settings_update(function (array &$s) { $s['key'] = bin2hex(random_bytes(12)); $s['key_made'] = date('c'); });
         $notice = '🔑 New key made. Put the new address in the tracking app (the old one no longer works).';
@@ -48,6 +52,20 @@ $ago = fn(int $sec) => $sec < 90 ? "$sec seconds ago" : ($sec < 5400 ? round($se
 <nav class="who"><a href="./">← Admin home</a><a href="/">Website</a></nav>
 <h1>📡 Sleigh tracker</h1>
 <?php if ($notice): ?><p class="card notice"><?= $h($notice) ?></p><?php endif; ?>
+
+<?php $ownMap = ($s['map'] ?? 'own') !== 'greenalp'; ?>
+<div class="card">
+  <h2>Live map on the website</h2>
+  <p><?= $ownMap ? '<span class="badge ok">OUR MAP</span> The website shows our own map: Santa\'s head and a red trail from the sleigh phone\'s positions below.'
+                 : '<span class="badge">GREENALP</span> The website shows the GreenAlp map (back-up). Use this if our position feed stops working on the night.' ?></p>
+  <form method="post" class="row"><input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf'] ?? '') ?>">
+    <?php if ($ownMap): ?><button class="go" name="action" value="map_greenalp" onclick="return confirm('Switch the website to the GreenAlp map?')">Switch to GreenAlp (back-up)</button>
+    <?php else: ?><button class="go green" name="action" value="map_own" onclick="return confirm('Switch the website to our own map?')">Switch to our own map</button><?php endif; ?>
+  </form>
+  <p class="small">Changes show for people the next time they open the map (within a minute for anyone who has it open). Test either one any time:
+    <a href="/?map=own#track" target="_blank" rel="noopener">our map</a> · <a href="/?map=greenalp#track" target="_blank" rel="noopener">GreenAlp</a>
+    (outside round times our map only works for signed-in admins).</p>
+</div>
 
 <div class="card">
   <h2>Tonight's position feed</h2>

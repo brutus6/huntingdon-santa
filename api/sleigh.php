@@ -10,6 +10,7 @@
 // Cloudflare's robot check blocks tracking apps, so in practice the phone sends to Home Assistant (Traccar Client
 // integration, via Nabu Casa) and the NAS copies each position here with its token (header X-Santa-Token).
 //
+//   GET action=mode  (public) -> {map: "own" | "greenalp"}: which live map the website shows (Admin → Sleigh tracker)
 //   GET action=read  (NAS only, header X-Santa-Token) -> {points, live}  (live = nearby alerts switched on)
 //   GET action=live[&since=T]  (public, for the live map) -> {open, area, start, points: [[lat, lon, t, speed m/s], ...]} (start = set-off
 //        time; since = only points after T): tonight's trail, but only
@@ -20,6 +21,7 @@
 //        shown ticked in the "Rough plan" pop-up via /api/routes.php (facebook/roads_done.py on the NAS works it out)
 declare(strict_types=1);
 require __DIR__ . '/../update/lib.php';
+ini_set('serialize_precision', '-1'); // 52.31812, not 52.318120000000000402...
 date_default_timezone_set('Europe/London');
 header('X-Robots-Tag: noindex');
 header('Cache-Control: no-store');
@@ -36,6 +38,11 @@ if (($_GET['action'] ?? '') === 'read') {
     $d = json_decode((string) @file_get_contents($file), true) ?: [];
     $s = santa_sleigh_settings();
     out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
+}
+
+// ---- which public map to show: ours or GreenAlp (switch in Admin → Sleigh tracker) ----
+if (($_GET['action'] ?? '') === 'mode') {
+    out(200, ['ok' => true, 'map' => (santa_sleigh_settings()['map'] ?? 'own') === 'greenalp' ? 'greenalp' : 'own']);
 }
 
 // ---- the public live map ----

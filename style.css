@@ -143,9 +143,16 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #live-tracker-container .lt-credit {
-  position: absolute; bottom: 0; left: var(--lt-side); right: var(--lt-side); height: var(--lt-bottom);
-  z-index: 10; display: flex; align-items: center; justify-content: center;
-  font-size: 11px; color: #6b6b6b; white-space: nowrap;
+  position: absolute; bottom: 10px; right: calc(var(--lt-side) + 6px); height: 20px; z-index: 10;
+  display: flex; align-items: center; gap: 4px; font-size: 10px; color: #444;
+}
+#live-tracker-container .lt-credit-text {
+  display: none; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 10px; white-space: nowrap;
+}
+#live-tracker-container .lt-credit.open .lt-credit-text { display: block; }
+#live-tracker-container .lt-credit-btn {
+  width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.75);
+  color: #555; font: italic 700 12px/20px Georgia, serif; cursor: pointer;
 }
 #live-tracker-container .lt-credit a { color: inherit; }
 /* ---- Our own map (liveMap: "own"): full-size map, our controls floating on it as before ---- */
@@ -162,10 +169,7 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 }
 #live-tracker-container.own .lt-controls { bottom: 15px; right: 15px; }
 #live-tracker-container.own .lt-share { bottom: 15px; left: 15px; }
-#live-tracker-container.own .lt-credit {
-  left: 50%; right: auto; bottom: 4px; height: auto; transform: translateX(-50%);
-  background: rgba(255,255,255,.75); padding: 1px 6px; border-radius: 4px; font-size: 10px; color: #444;
-}
+#live-tracker-container.own .lt-credit { left: auto; right: 64px; bottom: 15px; height: 20px; }
 #live-tracker-container.own .lt-toast { bottom: 20px; }
 #live-tracker-container .lt-note {
   position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 12; max-width: calc(100% - 24px);

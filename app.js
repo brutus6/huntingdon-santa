@@ -838,8 +838,34 @@
   // Positions come from the sleigh phone (Traccar → HA → NAS → /api/sleigh.php). The server only hands them
   // out while the map is open, and only points from that window. MapLibre (not Leaflet) so it can be
   // twisted with two fingers; the compass button turns it back to north up.
-  const OWN = (params.get("map") || S.liveMap) === "own"; // ?map=own / ?map=greenalp to try either
-  if (OWN) mapBox.classList.add("own");
+  let OWN = (params.get("map") || S.liveMap) === "own"; // ?map=own / ?map=greenalp to try either
+  mapBox.classList.toggle("own", OWN);
+  // Which map: ?map=…, else the admin switch (Admin → Sleigh tracker), else data.js liveMap
+  async function openLiveMap() {
+    let mode = params.get("map");
+    if (mode !== "own" && mode !== "greenalp") {
+      try { mode = (await (await fetch("/api/sleigh.php?action=mode", { cache: "no-store" })).json()).map; } catch (_) { mode = null; }
+      if (mode !== "own" && mode !== "greenalp") mode = S.liveMap === "greenalp" ? "greenalp" : "own";
+    }
+    if (!panel.classList.contains("open") || mapBox.hidden) return; // closed while we asked
+    OWN = mode === "own";
+    mapBox.classList.toggle("own", OWN);
+    if (OWN) {
+      if (iframe.getAttribute("src")) { iframe.removeAttribute("src"); loadedOnce = false; }
+      if (!pollTimer) startOwnMap();
+    } else {
+      stopOwnMap();
+      if (!iframe.getAttribute("src")) setMapSrc(S.trackerMap);
+    }
+    showCredit();
+  }
+  // Map credit: OpenStreetMap's licence needs it, so it shows for a few seconds, then folds into a small ⓘ
+  let creditTimer = 0;
+  function showCredit() {
+    const c = $("lt-credit"); c.classList.add("open");
+    clearTimeout(creditTimer); creditTimer = setTimeout(() => c.classList.remove("open"), 6000);
+  }
+  $("lt-credit-btn").onclick = (e) => { e.stopPropagation(); const c = $("lt-credit"); clearTimeout(creditTimer); c.classList.toggle("open"); };
   let libReady = null, lmap = null, mapReady = null, santaMarker = null;
   let follow = true, pollTimer = null, lastPos = null, anim = 0, firstFix = true, allPts = [], startFlag = null, flagShown = false;
   let santaPopup = null, placeName = "", placeAt = null, placeLookedUp = 0, clockSkew = 0, tonightArea = "";
@@ -1073,9 +1099,7 @@
     mapBox.hidden = !!resting;
     if (resting && iframe.getAttribute("src")) { iframe.removeAttribute("src"); loadedOnce = false; mapBox.classList.remove("ready"); } // stop the map
     if (open && !quiet) track(resting ? "map_resting" : "map_open");
-    if (OWN) {
-      if (open && !resting) { if (!pollTimer) startOwnMap(); } else stopOwnMap();
-    } else if (open && !resting && !iframe.getAttribute("src")) setMapSrc(S.trackerMap); // load the map on first open only
+    if (open && !resting) openLiveMap(); else stopOwnMap(); // our map or GreenAlp (each loads on first open only)
     panel.classList.toggle("open", open);
     panel.inert = !open; // closed map: hidden from screen readers and can't be tabbed into
     trackBtn.setAttribute("aria-expanded", String(open));
