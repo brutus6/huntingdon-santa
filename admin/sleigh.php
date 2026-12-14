@@ -199,12 +199,14 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   // Tap Santa: the street, when that position was and his speed (same as the public map)
   const pop = new maplibregl.Popup({ offset: { bottom: [0, -70], "bottom-left": [0, -70], "bottom-right": [0, -70], top: [0, 4], "top-left": [0, 4], "top-right": [0, 4], left: [30, -36], right: [-30, -36] }, maxWidth: "250px", focusAfterOpen: false }).setHTML("<b>🎅 Santa's location</b>");
   santa.setPopup(pop);
-  let popPt = null, popStreet = "", popAt = "";
+  let popPt = null, popStreet = "", popAt = "", popTrail = [];
+  // When he stopped: the first position after he was last moving (speed under ~0.7 mph counts as stopped)
+  const stoppedAt = (pts) => { let i = pts.length - 1; while (i >= 0 && pts[i][3] != null && pts[i][3] < 0.31) i--; return pts[Math.min(i + 1, pts.length - 1)][2]; };
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   function fillPop() {
     if (!popPt || !pop.isOpen()) return;
     const p = popPt, mph = p[3] == null ? null : p[3] * 2.23694;
-    const speed = mph == null ? "not known" : mph < 0.7 ? "stopped" : `${Math.round(mph)} mph`;
+    const speed = mph == null ? "not known" : mph < 0.7 ? `stopped (${agoText(Date.now() / 1000 + skew - stoppedAt(popTrail))})` : `${Math.round(mph)} mph`;
     const when = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Europe/London" });
     const ago = agoText(Date.now() / 1000 + skew - p[2]);
     pop.setHTML(`<b>🎅 Santa's location</b><div>📍 ${escH(popStreet || "Finding the street…")}</div><div>🕒 ${when} (${ago})</div><div>🛷 Speed: ${speed}</div>`
@@ -253,6 +255,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
         map.getSource("trail").setData(line(pts));
         if (pts.length) {
           const last = pts[pts.length - 1];
+          popTrail = pts;
           if (!popPt || popPt[2] !== last[2]) { popPt = last; fillPop(); } // keeps the old street showing until the new one is found
           santa.setLngLat([last[1], last[0]]); flag.setLngLat([pts[0][1], pts[0][0]]);
           if (!onMap) { santa.addTo(map); flag.addTo(map); onMap = true; } // adding again would close Santa's pop-up

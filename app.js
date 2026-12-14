@@ -931,13 +931,15 @@
   // "just now", "7 secs ago", "3 mins ago", "5 hrs ago"
   const agoText = (s) => { s = Math.max(0, Math.round(s)); const n = (v, u) => `${v} ${u}${v === 1 ? "" : "s"} ago`;
     return s < 5 ? "just now" : s < 60 ? n(s, "sec") : s < 3600 ? n(Math.floor(s / 60), "min") : s < 86400 ? n(Math.floor(s / 3600), "hr") : n(Math.floor(s / 86400), "day"); };
+// When he stopped: the first position after he was last moving (speed under ~0.7 mph counts as stopped)
+  const stoppedAt = (pts) => { let i = pts.length - 1; while (i >= 0 && pts[i][3] != null && pts[i][3] < 0.31) i--; return pts[Math.min(i + 1, pts.length - 1)][2]; };
   setInterval(() => { if (santaPopup && santaPopup.isOpen()) fillSantaPopup(false); }, 1000); // keeps "x secs ago" ticking
   function fillSantaPopup(lookup) {
     if (!santaPopup || !santaPopup.isOpen() || !allPts.length) return;
     const p = allPts[allPts.length - 1];
     const ago = agoText(Date.now() / 1000 + clockSkew - p[2]);
     const mph = p[3] == null ? null : p[3] * 2.23694;
-    const speed = mph == null ? "not known" : mph < 0.7 ? "stopped" : `${Math.round(mph)} mph`;
+    const speed = mph == null ? "not known" : mph < 0.7 ? `stopped (${agoText(Date.now() / 1000 + clockSkew - stoppedAt(allPts))})` : `${Math.round(mph)} mph`;
     const time = new Date(p[2] * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
     santaPopup.setHTML(`<b>🎅 Santa's location</b><div>📍 ${esc(placeName || (placeAt ? "On the way…" : "Finding the street…"))}</div>`
       + `<div>🕒 ${time} (${ago})</div><div>🛷 Speed: ${speed}</div>`);
