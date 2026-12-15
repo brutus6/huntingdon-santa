@@ -80,7 +80,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
 <div class="card">
   <h2>Maps</h2>
   <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-    <label class="small" for="night">Our map:</label>
+    <label class="small" for="night">Round:</label>
     <select id="night" style="font:inherit;padding:6px 8px;border-radius:8px"></select>
     <span class="small" id="trailinfo"></span>
   </div>
@@ -101,7 +101,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
     <figure><figcaption>GreenAlp (live only)</figcaption>
       <div class="mapbox"><iframe id="gamap" title="GreenAlp map" loading="lazy" data-src="https://live.greenalp.com/HuntingdonSanta?frame=1&amp;zoom=15"></iframe></div></figure>
   </div>
-  <p class="small">Pick a night to see that round's whole trail (kept from 14 Dec 2026). Tonight's updates itself every few seconds. GreenAlp only shows where the sleigh is now.</p>
+  <p class="small">Pick any round to see its planned roads (blue) and, once it's happened, the sleigh's whole trail on top (trails kept from 14 Dec 2026). Tonight's updates itself every few seconds. GreenAlp only shows where the sleigh is now.</p>
 </div>
 
 <div class="card">
@@ -361,11 +361,16 @@ document.getElementById("mapswitch").addEventListener("change", function () {
   }
   fetch("/api/sleigh.php?action=trails", { cache: "no-store" }).then((r) => r.json()).then((j) => {
     today = j.today;
-    const dates = j.dates.includes(today) ? j.dates : [today, ...j.dates];
+    // Every round this season (planned roads in blue), plus any other night with a recorded trail; red trail on top when recorded
+    const recorded = new Set(j.dates);
+    const dates = [...new Set([...Object.keys(j.rounds), ...j.dates])].sort();
     sel.innerHTML = dates.map((d) => {
       const nice = new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-      return `<option value="${d}">${d === today ? "Tonight · " : ""}${nice}${j.rounds[d] ? " · " + j.rounds[d] : ""}</option>`;
+      const tag = d === today ? " · tonight" : recorded.has(d) ? " · trail recorded" : d > today ? " · planned" : " · no trail";
+      return `<option value="${d}">${nice} · ${j.rounds[d] || "no round"}${tag}</option>`;
     }).join("");
+    // start on tonight's round, else the latest recorded night, else the next round
+    sel.value = dates.includes(today) ? today : [...recorded].sort().pop() || dates.find((d) => d > today) || dates[0];
     show(sel.value, true);
   });
   sel.onchange = () => show(sel.value, true);
