@@ -42,6 +42,13 @@ if (($_GET['action'] ?? '') === 'read') {
     out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
 }
 
+// ---- admins: how many are watching the map right now ----
+if (($_GET['action'] ?? '') === 'watching') {
+    if (!santa_is_admin($cfg)) out(403, ['ok' => false]);
+    $v = json_decode((string) @file_get_contents($dir . '/viewers.json'), true) ?: [];
+    out(200, ['ok' => true, 'now' => count(array_filter($v['now'] ?? [], fn($x) => $x > time() - 75)), 'peaks' => $v['peaks'] ?? (object) []]);
+}
+
 // ---- admins: one night's trail (tonight's or an earlier round's) and the list of nights we have ----
 //   GET action=trails -> {dates: [...newest first], rounds: {date: area}};  GET action=trail&date=…&plan=1 -> that round's planned roads' shapes;  GET action=trail&date=YYYY-MM-DD -> {points: [[lat, lon, t, speed, acc, battery %], ...]}
 if (in_array($_GET['action'] ?? '', ['trail', 'trails'], true)) {
@@ -72,6 +79,18 @@ if (($_GET['action'] ?? '') === 'mode') {
 
 // ---- the public live map ----
 if (($_GET['action'] ?? '') === 'live') {
+    // "How many are watching": each open map sends a random code (made fresh on every page load, nothing personal) once a
+    // minute; anyone heard from in the last 75 s counts. Tonight's peak is kept per night for the season report.
+    $hb = (string) ($_GET['hb'] ?? '');
+    if (preg_match('~^[a-z0-9]{8,16}$~', $hb)) {
+        santa_json_update($dir . '/viewers.json', function (array &$v) use ($hb) {
+            $t = time();
+            $v['now'][$hb] = $t;
+            $v['now'] = array_filter($v['now'], fn($x) => $x > $t - 75);
+            $n = count($v['now']); $day = date('Y-m-d');
+            if ($n > ($v['peaks'][$day]['peak'] ?? 0)) $v['peaks'][$day] = ['peak' => $n, 'at' => date('H:i')];
+        });
+    }
     $js = (string) @file_get_contents(__DIR__ . '/../data.js');
     $today = date('Y-m-d');
     $round = null;

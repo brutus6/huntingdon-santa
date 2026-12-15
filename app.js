@@ -1147,13 +1147,16 @@
     const mins = Math.floor(((d.now || Date.now() / 1000) - pts[pts.length - 1][2]) / 60);
     showNote(mins >= 3 ? `Santa's position last updated ${mins} minutes ago` : "");
   }
+  // a random code for this page load only (not stored anywhere on the phone), so the admin page can count viewers
+  const viewerId = Math.random().toString(36).slice(2, 12).padEnd(10, "0"); let hbAt = 0;
   async function pollSleigh() {
     clearTimeout(pollTimer);
     if (!panel.classList.contains("open") || mapBox.hidden) { pollTimer = null; return; }
     if (!document.hidden) {
       try {
         const since = allPts.length ? allPts[allPts.length - 1][2] : 0;
-        const r = await fetch("/api/sleigh.php?action=live" + (since ? "&since=" + since : ""), { cache: "no-store" });
+        const hb = Date.now() - hbAt > 60e3 ? ((hbAt = Date.now()), "&hb=" + viewerId) : ""; // "watching now" count, once a minute
+        const r = await fetch("/api/sleigh.php?action=live" + (since ? "&since=" + since : "") + hb, { cache: "no-store" });
         showSleigh(await r.json());
       } catch (_) { mapLoaded(); } // keep showing the last position
     }

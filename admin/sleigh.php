@@ -64,11 +64,15 @@ $ago = fn(int $sec) => $sec < 90 ? "$sec seconds ago" : ($sec < 5400 ? round($se
       <span class="<?= $ownMap ? '' : 'on' ?>">GreenAlp</span>
     </label>
   </form>
+  <?php $vw = json_decode((string) @file_get_contents(__DIR__ . '/../update/data/viewers.json'), true) ?: [];
+        $watching = count(array_filter($vw['now'] ?? [], fn($x) => $x > time() - 75)); $pk = $vw['peaks'][date('Y-m-d')] ?? null; ?>
+  <p><b>👀 Watching the map now: <span id="watching"><?= $watching ?></span></b><?= $pk ? ' <span class="small">· tonight\'s peak ' . (int) $pk['peak'] . ' at ' . $h($pk['at']) . '</span>' : '' ?></p>
   <p class="small"><?= $ownMap ? 'The website shows <b>our own map</b> (Santa\'s head and a red trail from the sleigh phone). Switch to GreenAlp only if our position feed stops working.'
                                : 'The website shows the <b>GreenAlp</b> map (back-up). Switch back to ours once the position feed is working again.' ?>
      People get the change when they next open the map (within a minute if it's open).</p>
 </div>
 <script>
+setInterval(() => fetch("/api/sleigh.php?action=watching", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (j.ok) document.getElementById("watching").textContent = j.now; }).catch(() => {}), 30000);
 document.getElementById("mapswitch").addEventListener("change", function () {
   const toGreenAlp = this.checked;
   if (!confirm(toGreenAlp ? "Switch the website to the GreenAlp map?" : "Switch the website to our own map?")) { this.checked = !toGreenAlp; return; }
