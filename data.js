@@ -30,7 +30,7 @@ window.SANTA = {
   ],
   // The live map only opens on round nights: from this many minutes before the start until trackerClosesAt.
   // (Admins can test it any time from the admin area.)
-  trackerOpensMinutesBefore: 10,
+  trackerOpensMinutesBefore: 30, // Tom 15 Dec: open sooner; the map shows Santa once he's clearly set off, even before the start time
   // 8:35pm so people can't follow the sleigh back to base. The NAS also stops the "nearby" alerts and Facebook
   // location updates at this time.
   trackerClosesAt: "20:35",

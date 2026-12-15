@@ -1104,7 +1104,20 @@
   // Before the set-off time the map shows tonight's village or town, not the sleigh (it may still be on its way
   // there, and people would say Santa's in the wrong place). Bounds: the round's drawn route, else its outline,
   // else its areaPoints.
-  let areaFitted = false, trailNight = 0; // trailNight: the set-off time of the round on the map
+  let areaFitted = false, trailNight = 0, setOffT = 0; // trailNight: the set-off time of the round on the map
+  // When the sleigh actually set off (same test as the NAS's "Santa's set off" post): the first ~90 s stretch with
+  // 15 m+ moved at 0.5-10 mph and no van-fast point. 0 if not yet.
+  function setOffAt(pts) {
+    const m = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(a[0] * r), y = (b[0] - a[0]) * r; return 6371000 * Math.hypot(x, y); };
+    for (let i = 1; i < pts.length; i++) {
+      let j = i; while (j > 0 && pts[i][2] - pts[j - 1][2] <= 90) j--;
+      const a = pts[j], b = pts[i], dt = b[2] - a[2];
+      if (dt < 20) continue;
+      const moved = m(a, b), v = moved / dt, fast = pts.slice(j, i + 1).some((p) => p[3] != null && p[3] > 4.47);
+      if (moved >= 15 && v >= 0.22 && v <= 4.47 && !fast) return a[2];
+    }
+    return 0;
+  }
   function areaBounds(area) {
     const base = baseArea(area), pts = [];
     const grab = (x) => { if (Array.isArray(x) && x.length === 2 && typeof x[0] === "number") pts.push(x); else if (Array.isArray(x)) x.forEach(grab); };
@@ -1131,7 +1144,7 @@
     serverWhere = d.where || serverWhere;
     // A new round night (e.g. the app was left open since yesterday): start with a clean map
     if (d.start && trailNight && d.start !== trailNight) {
-      allPts = []; lastPos = null; firstFix = true; areaFitted = false; placeName = ""; placeAt = null;
+      allPts = []; lastPos = null; firstFix = true; areaFitted = false; placeName = ""; placeAt = null; setOffT = 0;
       lmap.getSource("trail").setData(lineData([]));
       santaMarker.remove(); startFlag.remove(); flagShown = false; if (santaPopup) santaPopup.remove();
     }
@@ -1139,7 +1152,9 @@
     const lastT = allPts.length ? allPts[allPts.length - 1][2] : 0;
     allPts.push(...(d.points || []).filter((p) => p[2] > lastT));
     const pts = allPts;
-    const preStart = d.start && d.now < d.start;
+    // Set off early? Moving at sleigh pace (0.5-10 mph, 15 m+ over ~90 s, nothing van-fast) counts as started
+    if (!setOffT) setOffT = setOffAt(pts);
+    const preStart = d.start && d.now < d.start && !setOffT;
     if (preStart || !pts.length) {
       if (!areaFitted) areaFitted = fitArea(true);
       showNote(preStart ? `Santa's location will show here from ${clockAt(d.start * 1000)}` : "Santa's location will show here when he sets off");
@@ -1149,7 +1164,8 @@
     const last = [pts[pts.length - 1][0], pts[pts.length - 1][1]];
     // The trail and start flag begin at the set-off time (not the drive to the start point). The last point
     // before it counts as the start too, in case the sleigh was parked there and only moved later.
-    let from = d.start ? pts.findIndex((p) => p[2] >= d.start) : 0;
+    const trailFrom = setOffT && (!d.start || setOffT < d.start) ? setOffT : d.start;
+    let from = trailFrom ? pts.findIndex((p) => p[2] >= trailFrom) : 0;
     if (from > 0) from -= 1;
     if (from >= 0) {
       const ll = pts.slice(from).map((p) => [p[0], p[1]]);
