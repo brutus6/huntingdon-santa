@@ -1060,8 +1060,8 @@
     if (!mePos) return;
     if (!lastPos) { t.textContent = "You're the blue dot. Santa will appear on the map when he sets off."; return; }
     const m = crow(mePos, lastPos);
-    t.textContent = m < 1000 ? `🎅 Santa is about ${m < 100 ? "less than 100" : Math.round(m / 50) * 50} m from you (as the crow flies).`
-      : `🎅 Santa is about ${(m / 1609).toFixed(1)} miles from you (as the crow flies).`;
+    t.textContent = m < 1000 ? `🎅 Santa is about ${m < 100 ? "less than 100" : Math.round(m / 50) * 50} m from you (as Rudolph flies 🦌).`
+      : `🎅 Santa is about ${(m / 1609).toFixed(1)} miles from you (as Rudolph flies 🦌).`;
   }
   function stopMe() {
     if (meWatch !== null) navigator.geolocation.clearWatch(meWatch);
