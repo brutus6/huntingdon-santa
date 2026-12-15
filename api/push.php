@@ -57,7 +57,8 @@ if ($action === 'subscribe') {
         || empty($sub['keys']['p256dh']) || empty($sub['keys']['auth']) || strlen($endpoint) > 1000) reply(400, ['ok' => false, 'message' => "Your browser's alert details didn't look right."]);
     $areas = santa_round_names(__DIR__ . '/../data.js');
     $area = santa_clean((string) ($_POST['area'] ?? ''), 40);
-    if (!in_array($area, $areas, true)) reply(400, ['ok' => false, 'message' => 'Please choose your area first.']);
+    // "Next year": off-season sign-ups, told once when next year's rounds are announced (node send.js nextyear on the NAS)
+    if (!in_array($area, $areas, true) && $area !== 'Next year') reply(400, ['ok' => false, 'message' => 'Please choose your area first.']);
     $id = hash('sha256', $endpoint);
     $lat = $_POST['lat'] ?? null; $lon = $_POST['lon'] ?? null;
     $pt = is_numeric($lat) && is_numeric($lon) && abs((float) $lat - 52.3) < 0.6 && abs((float) $lon + 0.2) < 0.6

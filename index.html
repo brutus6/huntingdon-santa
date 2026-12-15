@@ -29,7 +29,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202612150029">
+<link rel="stylesheet" href="style.css?v=202612150031">
 <!-- seo:jsonld -->
 <script type="application/ld+json">
 {
@@ -829,6 +829,18 @@
     <p class="status" id="status"><span class="dot"></span><span id="status-text">Checking sleigh status…</span></p>
   </section>
 
+  <!-- After the season (Christmas Day onwards, until next year's rounds are in data.js) -->
+  <section id="offseason" class="card offseason" hidden>
+    <h2>See you next December! 🎄</h2>
+    <p>Thank you to everyone who came out to see Santa, and to all our wonderful volunteers.</p>
+    <div class="off-btns">
+      <button type="button" class="btn green" id="nextyear-btn">🔔 Tell me when next year's rounds are announced</button>
+      <a class="btn ghost" href="/rounds/">📸 Relive this year's rounds</a>
+      <a class="btn ghost" id="volunteer-link" href="#" target="_blank" rel="noopener">🙋 Help next year: join our volunteers</a>
+    </div>
+    <p class="small" id="nextyear-note" aria-live="polite"></p>
+  </section>
+
   <section id="mine" class="card">
     <h2>When is Santa near my street?</h2>
     <form id="find-form" class="find" autocomplete="on">
@@ -997,8 +1009,8 @@
   <button type="button" id="tab-install" class="tab-share" aria-label="Install the web app">📲<span>Install Web App</span></button>
 </nav>
 
-<script src="data.js?v=202612150029"></script>
-<script src="areas.js?v=202612150029"></script>
-<script src="app.js?v=202612150029"></script>
+<script src="data.js?v=202612150031"></script>
+<script src="areas.js?v=202612150031"></script>
+<script src="app.js?v=202612150031"></script>
 </body>
 </html>

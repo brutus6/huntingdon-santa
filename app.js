@@ -117,6 +117,7 @@
         tick(countdownMs(next));
       }
     } else {
+      showOffSeason();
       eb.textContent = "Back at the North Pole";
       h.textContent = "Thank you, Huntingdon! 🎄";
       sub.textContent = `Santa has finished his rounds for ${S.year}.\nSee you next December!`;
@@ -627,6 +628,28 @@
       note.textContent = "Sorry, reminders couldn't be turned on" + (err && err.message && err.message !== "failed" ? ` (${err.message})` : "") + ". Please try again later.";
     } finally { btn.disabled = false; }
   }
+  // ---- off-season: "tell me when next year's rounds are announced" (same alerts, area "Next year") ----
+  function showOffSeason() {
+    const card = $("offseason"); if (!card.hidden) return;
+    card.hidden = false;
+    $("volunteer-link").href = S.whatsapp || S.facebook;
+    if (localStorage.getItem("santa-alerts") === "Next year") { $("nextyear-btn").textContent = "✅ We'll tell you when they're announced"; $("nextyear-btn").disabled = true; }
+  }
+  $("nextyear-btn").onclick = async () => {
+    const note = $("nextyear-note"), btn = $("nextyear-btn");
+    if (isIOSDevice && !isStandalone()) { note.innerHTML = "On iPhone, alerts work once Track Huntingdon Santa is on your Home Screen: tap <b>📲 Install Web App</b> at the bottom, open it from your Home Screen, then try again."; return; }
+    if (!canPush) { note.textContent = "Sorry, this browser can't show notifications. Follow us on Facebook to hear first!"; return; }
+    btn.disabled = true; note.textContent = "Turning it on…";
+    try {
+      const reg = await swReady();
+      if ((await Notification.requestPermission()) !== "granted") { note.textContent = "Notifications are switched off for this site. Turn them on in your browser or phone settings, then try again."; btn.disabled = false; return; }
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(S.vapidPublicKey) }));
+      const j = await (await fetch("/api/push.php", { method: "POST", body: new URLSearchParams({ action: "subscribe", subscription: JSON.stringify(sub), area: "Next year" }) })).json().catch(() => ({}));
+      if (!j.ok) throw new Error(j.message || "failed");
+      localStorage.setItem("santa-alerts", "Next year"); track("alerts_nextyear");
+      btn.textContent = "✅ We'll tell you when they're announced"; note.textContent = "Done! We'll send one notification when next year's rounds are on the website.";
+    } catch (_) { note.textContent = "Sorry, that didn't work. Please try again later."; btn.disabled = false; }
+  };
   // Already searched their street or postcode for this area (or turning alerts off): straight on, as before.
   // Otherwise ask for their postcode in the alerts pop-up, so they get the "Santa's nearby" heads-ups too.
   const hasPointFor = (a) => { try { return Array.isArray(savedPoint()) && (localStorage.getItem("santa-point-area") || localStorage.getItem("santa-area")) === a; } catch (_) { return false; } };
