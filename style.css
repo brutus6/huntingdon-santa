@@ -89,6 +89,9 @@ select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border:
 
 /* ===== Live tracker: expanding panel ===== */
 .track-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* small white LIVE tag on the red button while the round is live */
+.track-btn .live-tag { display: inline-block; background: #fff; color: var(--red); font-size: .7em; font-weight: 800; letter-spacing: .08em;
+  padding: 3px 7px 2px; border-radius: 6px; vertical-align: .15em; margin-right: 4px; line-height: 1.2; }
 .track-btn .chev { display: inline-block; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
 .track-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .track-btn.live:not([aria-expanded="true"]) { animation: livepulse 1.8s ease-in-out infinite; }

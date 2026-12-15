@@ -1326,13 +1326,13 @@
     panel.classList.toggle("open", open);
     panel.inert = !open; // closed map: hidden from screen readers and can't be tabbed into
     trackBtn.setAttribute("aria-expanded", String(open));
-    $("track-label").textContent = trackLabel(open);
+    $("track-label").innerHTML = trackLabel(open);
     if (open && !resting && !noScroll) setTimeout(showWholeMap, 650); // after the expand animation (not when it opened by itself)
     else setShareOpen(false);
   }
   // While the live map is open on a round night the button says so plainly (Tom 15 Dec: some people missed the button)
   const liveNow = () => { const t = todayIso(), r = rounds.find((x) => x.date === t && !x.special); return !!r && mapOpenNow(r); };
-  const trackLabel = (open) => (open ? "Hide live map" : liveNow() ? "🔴 LIVE: See where Santa is now" : "Track Santa live");
+  const trackLabel = (open) => (open ? "Hide live map" : liveNow() ? '<span class="live-tag">LIVE</span> Where\'s Santa now?' : "Track Santa live");
   trackBtn.onclick = () => {
     const open = !panel.classList.contains("open");
     if (!open) try { sessionStorage.setItem("santa-map-closed", todayIso()); } catch (_) { /* ignore */ }
@@ -1342,7 +1342,7 @@
   function autoOpenMap() {
     let closed = ""; try { closed = sessionStorage.getItem("santa-map-closed") || ""; } catch (_) { /* ignore */ }
     if (liveNow() && closed !== todayIso() && !panel.classList.contains("open")) { setTracker(true, true, true); track("map_auto"); }
-    if (!panel.classList.contains("open")) $("track-label").textContent = trackLabel(false);
+    if (!panel.classList.contains("open")) $("track-label").innerHTML = trackLabel(false);
   }
 
   // Enter/Space on the map's div buttons
