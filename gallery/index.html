@@ -23,7 +23,7 @@
 <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=202612152050">
+<link rel="stylesheet" href="/style.css?v=202612152105">
 <style>
   .intro { text-align: center; border-top: 6px solid var(--gold); }
   .intro h1 { margin: 2px 0 6px; }
@@ -150,6 +150,7 @@
   <div id="view-media"></div>
   <div class="info" id="view-info"></div>
   <div class="row" id="view-buttons">
+    <button class="btn green" type="button" id="share-item">📤 Share</button>
     <button class="btn ghost" type="button" id="report">🚩 Report</button>
     <button class="btn" type="button" id="close2">Close</button>
   </div>
@@ -177,7 +178,7 @@
 </nav>
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
 
-<script src="/data.js?v=202612152050"></script>
+<script src="/data.js?v=202612152105"></script>
 <script>
 (function () {
   "use strict";
@@ -208,20 +209,47 @@
     $("empty").hidden = list.length > 0;
   }
   fetch("/gallery/media/items.json?_=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
-    .then((j) => { items = (Array.isArray(j) ? j : []).filter((it) => !it.hidden); draw(); });
+    .then((j) => { items = (Array.isArray(j) ? j : []).filter((it) => !it.hidden); draw();
+      const want = decodeURIComponent(location.hash.slice(1)), hit = want && items.find((it) => it.id === want); if (hit) openItem(hit); });
   $("show").onchange = draw;
 
   // full-size view
   $("grid").addEventListener("click", (e) => {
     const t = e.target.closest(".tile"); if (!t) return;
-    current = items[+t.dataset.i];
+    openItem(items[+t.dataset.i]);
+  });
+  function openItem(it) {
+    current = it;
+    try { history.replaceState(null, "", "#" + encodeURIComponent(it.id)); } catch (_) { /* ignore */ }
     $("view-media").innerHTML = current.type === "image" ? `<img src="${media(current)}" alt="Photo from ${esc(current.round)}">`
       : `<video src="${media(current)}" controls autoplay playsinline></video>`;
     $("view-info").innerHTML = `<b>${esc(current.round)}</b>${current.message ? "<br>" + esc(current.message) : ""}${current.name ? `<br><small>Shared by ${esc(current.name)}</small>` : ""}`;
     showReport(false);
     $("viewer").hidden = false;
-  });
-  const closeView = () => { $("viewer").hidden = true; $("view-media").innerHTML = ""; showReport(false); };
+  }
+  const closeView = () => { $("viewer").hidden = true; $("view-media").innerHTML = ""; showReport(false);
+    try { if (/^#\d{8}-/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (_) { /* ignore */ } };
+  // Share (15 Dec 2026): the photo or video itself where the phone can share files, else the link, else copy the link
+  $("share-item").onclick = async () => {
+    if (!current) return;
+    const it = current, url = "https://huntingdonsanta.co.uk/gallery/#" + encodeURIComponent(it.id);
+    const text = `Santa in ${it.round}! 🎅 From the Huntingdon Santa gallery`;
+    track("gallery_share");
+    try {
+      if (navigator.canShare && navigator.share) {
+        try {
+          const blob = await (await fetch(media(it))).blob();
+          const file = new File([blob], it.src, { type: blob.type || (it.type === "image" ? "image/jpeg" : "video/mp4") });
+          if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Huntingdon Santa", text: text + " " + url }); return; }
+        } catch (e) { if (e && e.name === "AbortError") return; }
+      }
+      if (navigator.share) { await navigator.share({ title: "Huntingdon Santa", text, url }); return; }
+      await navigator.clipboard.writeText(text + " " + url); toast("Link copied! Paste it wherever you'd like to share it.");
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      try { await navigator.clipboard.writeText(url); toast("Link copied!"); } catch (_) { toast("Share this link: " + url); }
+    }
+  };
   $("close").onclick = $("close2").onclick = closeView;
   $("viewer").addEventListener("click", (e) => { if (e.target === $("viewer")) closeView(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeView(); });
