@@ -23,7 +23,7 @@
 <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/style.css?v=202612150026">
+<link rel="stylesheet" href="/style.css?v=202612150029">
 <style>
   .intro { text-align: center; border-top: 6px solid var(--gold); }
   .intro h1 { margin: 2px 0 6px; }
@@ -177,7 +177,7 @@
 </nav>
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
 
-<script src="/data.js?v=202612150026"></script>
+<script src="/data.js?v=202612150029"></script>
 <script>
 (function () {
   "use strict";
@@ -192,6 +192,9 @@
   // Round names (Oxmoor 1/2 -> Oxmoor)
   const rounds = [...new Set(S.rounds.filter((r) => !r.special).map((r) => r.area.replace(/\s+\d+$/, "")))];
   for (const sel of [$("round"), $("show")]) rounds.forEach((r) => sel.add(new Option(r, r)));
+  // From a round page or the map ("Share your photo"): /gallery/?round=Hemingfords#share picks that round for them
+  const fromRound = new URLSearchParams(location.search).get("round");
+  if (fromRound && rounds.includes(fromRound)) $("round").value = fromRound;
 
   // ---- the gallery ----
   let items = [], current = null;

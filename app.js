@@ -140,6 +140,10 @@
   }
 
   // ---- schedule list ----
+  // Pages for rounds that have happened (/rounds/…/, made by the NAS after each thank-you post)
+  let ROUND_PAGES = [];
+  const roundPage = (r) => (ROUND_PAGES.find((p) => p.date === r.date) || {}).url || "";
+  fetch("/rounds/rounds.json", { cache: "no-store" }).then((x) => (x.ok ? x.json() : [])).then((j) => { ROUND_PAGES = Array.isArray(j) ? j : []; renderRounds(); }).catch(() => {});
   function renderRounds() {
     const t = todayIso(), mine = localStorage.getItem("santa-area"), alerted = alertArea(); // alerted = the round they get reminders for
     document.querySelectorAll(".yr").forEach((e) => (e.textContent = t > rounds[rounds.length - 1].date ? `${S.year} (all done, thank you!)` : S.year));
@@ -148,7 +152,7 @@
       const cls = [isDone(r) ? "past" : "", r.date === t && !isDone(r) ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : "", alerted && baseArea(r.area) === alerted ? "reminded" : ""].join(" ");
       return `<li class="${cls}">
         <span class="d"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></span>
-        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}${!r.special && !isDone(r) ? `<button type="button" class="roads-link" data-roads="${r.area}">🗺️ Roads (rough plan)</button>` : ""}</span>
+        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}${!r.special && !isDone(r) ? `<button type="button" class="roads-link" data-roads="${r.area}">🗺️ Roads (rough plan)</button>` : ""}${roundPage(r) ? `<a class="roads-link" href="${roundPage(r)}">📸 Santa's journey &amp; photos</a>` : ""}</span>
         ${r.special ? "" : `<button class="cal" data-date="${r.date}" title="Add to calendar" aria-label="Add ${r.area} to calendar">📅</button>`}
       </li>`;
     }).join("");
@@ -1255,7 +1259,9 @@
     if (tonight) {
       const n = now().getTime();
       if (n < mapOpensMs(tonight)) return `⏰ Tonight's round is <b>${tonight.area}</b>. The live map opens at ${clockAt(mapOpensMs(tonight))}, just before Santa sets off at ${clock(startOf(tonight))}.`;
-      if (n >= mapClosesMs(tonight)) return `🎅 Santa's finished tonight's round in <b>${tonight.area}</b>. ${nextText}`;
+      if (n >= mapClosesMs(tonight)) return `🎅 Santa's finished tonight's round in <b>${tonight.area}</b>. ${nextText}`
+        + `<br><br>📸 <b>Did you see Santa?</b> <a href="/gallery/?round=${encodeURIComponent(baseArea(tonight.area))}#share">Share your photo</a>`
+        + (roundPage(tonight) ? ` · <a href="${roundPage(tonight)}">See tonight's journey</a>` : "");
       return "";
     }
     if (worldNow()) return ""; // Christmas Eve: the "around the world" map instead
