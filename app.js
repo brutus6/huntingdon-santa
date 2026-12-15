@@ -1203,7 +1203,7 @@
         showSleigh(await r.json());
       } catch (_) { mapLoaded(); } // keep showing the last position
     }
-    pollTimer = setTimeout(pollSleigh, 4e3); // positions reach the website within ~2 s (NAS relay)
+    pollTimer = setTimeout(pollSleigh, 12e3); // every 12 s (4 s was too much for the host on a busy night, 15 Dec)
   }
   document.addEventListener("visibilitychange", () => { if (OWN && !document.hidden && lmap && pollTimer) pollSleigh(); });
   // Compass button: turn the map back to north up
@@ -1341,7 +1341,8 @@
   // On a round night, while the map is open, it opens by itself (unless they closed it during this visit)
   function autoOpenMap() {
     let closed = ""; try { closed = sessionStorage.getItem("santa-map-closed") || ""; } catch (_) { /* ignore */ }
-    if (liveNow() && closed !== todayIso() && !panel.classList.contains("open")) { setTracker(true, true, true); track("map_auto"); }
+    // auto-open switched off 15 Dec 19:05: every visitor polling made the host return 429 Too Many Requests
+    if (false && liveNow() && closed !== todayIso() && !panel.classList.contains("open")) { setTracker(true, true, true); track("map_auto"); }
     if (!panel.classList.contains("open")) $("track-label").innerHTML = trackLabel(false);
   }
 
