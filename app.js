@@ -1315,7 +1315,7 @@
     const resting = restingText();
     if (resting !== $("resting-text").innerHTML || (!resting) !== $("resting").hidden) setTracker(true, true);
   }
-  function setTracker(open, quiet) {
+  function setTracker(open, quiet, noScroll) {
     const resting = open ? restingText() : "";
     $("resting").hidden = !resting;
     $("resting-text").innerHTML = resting;
@@ -1326,11 +1326,24 @@
     panel.classList.toggle("open", open);
     panel.inert = !open; // closed map: hidden from screen readers and can't be tabbed into
     trackBtn.setAttribute("aria-expanded", String(open));
-    $("track-label").textContent = open ? "Hide live map" : "Track Santa live";
-    if (open && !resting) setTimeout(showWholeMap, 650); // after the expand animation
+    $("track-label").textContent = trackLabel(open);
+    if (open && !resting && !noScroll) setTimeout(showWholeMap, 650); // after the expand animation (not when it opened by itself)
     else setShareOpen(false);
   }
-  trackBtn.onclick = () => setTracker(!panel.classList.contains("open"));
+  // While the live map is open on a round night the button says so plainly (Tom 15 Dec: some people missed the button)
+  const liveNow = () => { const t = todayIso(), r = rounds.find((x) => x.date === t && !x.special); return !!r && mapOpenNow(r); };
+  const trackLabel = (open) => (open ? "Hide live map" : liveNow() ? "🔴 LIVE: See where Santa is now" : "Track Santa live");
+  trackBtn.onclick = () => {
+    const open = !panel.classList.contains("open");
+    if (!open) try { sessionStorage.setItem("santa-map-closed", todayIso()); } catch (_) { /* ignore */ }
+    setTracker(open);
+  };
+  // On a round night, while the map is open, it opens by itself (unless they closed it during this visit)
+  function autoOpenMap() {
+    let closed = ""; try { closed = sessionStorage.getItem("santa-map-closed") || ""; } catch (_) { /* ignore */ }
+    if (liveNow() && closed !== todayIso() && !panel.classList.contains("open")) { setTracker(true, true, true); track("map_auto"); }
+    if (!panel.classList.contains("open")) $("track-label").textContent = trackLabel(false);
+  }
 
   // Enter/Space on the map's div buttons
   document.querySelectorAll("#live-tracker-container [role=button]").forEach((b) =>
@@ -1410,6 +1423,8 @@
 
   // Opening the app at …/#track shows the map straight away
   if (location.hash === "#track") setTracker(true);
+  else autoOpenMap();
+  setInterval(autoOpenMap, 60e3); // e.g. the page was already open when the map opened at 6pm
 
   // ---- pick up a newer version of the site by itself ----
   // Every publish stamps app.js?v=STAMP in the page and "santa-STAMP" in sw.js. When the app comes back onto the
