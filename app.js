@@ -1351,7 +1351,19 @@
     const open = !panel.classList.contains("open");
     if (!open) try { sessionStorage.setItem("santa-map-closed", todayIso()); } catch (_) { /* ignore */ }
     setTracker(open);
+    if (!open) setTimeout(whereClosed, 300); // keep showing where he is after closing the map
   };
+  // "🎅 Santa is on …" with the map CLOSED (Tom, 15 Dec): a tiny plain file the server fills only while the map is open to the
+  // public, fetched once a minute, only during a live round and only while the map is closed (open map: the map does it).
+  async function whereClosed() {
+    if (panel.classList.contains("open") || !liveNow() || document.hidden) return;
+    try {
+      const j = await (await fetch("/sleigh-where.json?m=" + Math.floor(Date.now() / 60000), { cache: "no-store" })).json();
+      const fresh = j && j.text && j.date === isoOf(new Date()) && Date.now() / 1000 - j.t < 300;
+      const w = $("lt-where"); w.textContent = fresh ? `🎅 Santa is ${j.text}.` : ""; w.hidden = !fresh;
+    } catch (_) { /* not important */ }
+  }
+  setInterval(whereClosed, 60e3); setTimeout(whereClosed, 3000);
   // On a round night, while the map is open, it opens by itself (unless they closed it during this visit)
   function autoOpenMap() {
     let closed = ""; try { closed = sessionStorage.getItem("santa-map-closed") || ""; } catch (_) { /* ignore */ }

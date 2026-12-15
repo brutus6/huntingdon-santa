@@ -134,6 +134,19 @@ if (($_GET['action'] ?? '') === 'where') {
     if (!is_array($j) || !is_numeric($j['t'] ?? null)) out(400, ['ok' => false]);
     santa_write_atomic($dir . '/sleigh-where.json', json_encode(['date' => date('Y-m-d'), 'text' => santa_cut((string) ($j['text'] ?? ''), 160),
         'road' => santa_cut((string) ($j['road'] ?? ''), 80), 't' => (int) $j['t']], JSON_UNESCAPED_UNICODE) ?: '{}');
+    // Public copy for the home page with the map closed (a plain file: much cheaper to serve than this script). Only filled
+    // while the map is open to the public (30 min before the start until trackerClosesAt), otherwise emptied. 15 Dec 2026.
+    $js = (string) @file_get_contents(__DIR__ . '/../data.js'); $today = date('Y-m-d'); $open = false;
+    if (preg_match_all('~\{ date: "(\d{4}-\d{2}-\d{2})"[^}]*\}~', $js, $m)) foreach ($m[0] as $i => $line) {
+        if ($m[1][$i] !== $today || preg_match('~special:\s*true~', $line)) continue;
+        preg_match('~start: "(\d{1,2}:\d{2})"~', $line, $st);
+        preg_match('~' . (in_array((int) date('N'), [6, 7], true) ? 'weekend' : 'weekday') . ':\s*\{\s*time:\s*"(\d{1,2}:\d{2})"~', $js, $dt);
+        preg_match('~trackerOpensMinutesBefore:\s*(\d+)~', $js, $ob); preg_match('~trackerClosesAt:\s*"(\d{1,2}:\d{2})"~', $js, $ca);
+        $start = strtotime($today . ' ' . ($st[1] ?? ($dt[1] ?? '18:30')));
+        $open = time() >= $start - 60 * (int) ($ob[1] ?? 30) && time() < strtotime($today . ' ' . ($ca[1] ?? '20:35'));
+    }
+    santa_write_atomic(__DIR__ . '/../sleigh-where.json', $open ? (json_encode(['date' => $today, 'text' => santa_cut((string) ($j['text'] ?? ''), 160),
+        't' => (int) $j['t']], JSON_UNESCAPED_UNICODE) ?: '{}') : '{}');
     out(200, ['ok' => true]);
 }
 
