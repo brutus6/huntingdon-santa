@@ -342,8 +342,15 @@ document.getElementById("mapswitch").addEventListener("change", function () {
         if (pts.length) {
           // Like the public map: Santa (his last position that night, or the replay point) at zoom 14 (Tom's choice)
           fitAll = (instant) => { const q = replay === null ? pts[pts.length - 1] : pts[replay]; map.easeTo({ center: [q[1], q[0]], zoom: 14, duration: instant ? 0 : 600 }); };
-          if (fit) fitAll(true);
+        } else {
+          // No trail yet (e.g. tonight before the round): show the whole planned area instead
+          fitAll = (instant) => {
+            const b = new maplibregl.LngLatBounds(); let any = false;
+            for (const lines of Object.values(planRoads)) for (const l of lines) for (const p of l) { b.extend([p[1], p[0]]); any = true; }
+            if (any) map.fitBounds(b, { padding: 40, maxZoom: 16, duration: instant ? 0 : 600 });
+          };
         }
+        if (fit) fitAll(true);
         planSummary();
         lastCount = pts.length;
         info.textContent = summary(pts) + (date === today && pts.length ? ` · last ${Math.round((j.now - pts[pts.length - 1][2]) / 60)} min ago` : "");
