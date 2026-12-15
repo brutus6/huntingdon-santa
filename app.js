@@ -1142,7 +1142,7 @@
     const preStart = d.start && d.now < d.start;
     if (preStart || !pts.length) {
       if (!areaFitted) areaFitted = fitArea(true);
-      showNote(preStart ? `Santa sets off at ${clockAt(d.start * 1000)}. His sleigh will appear here as soon as he starts.` : "Waiting for Santa's sleigh to set off…");
+      showNote(preStart ? `Santa's location will show here from ${clockAt(d.start * 1000)}` : "Santa's location will show here when he sets off");
       setWhere(preStart ? `🎅 Santa sets off at ${clockAt(d.start * 1000)}.` : "");
       return;
     }
