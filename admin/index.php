@@ -190,6 +190,7 @@ if ($ok) {
       <small><?= $openReports ? '<span class="badge">🚩 ' . $openReports . ' reported</span> ' : '' ?><?= $pending ? '<span class="badge">' . $pending . ' waiting</span>' : '<span class="badge ok">none waiting</span>' ?> · <?= $live ?> live</small></a>
     <a class="tile" href="/update/stats.php"><span class="i">📊</span><b>Visitor counts</b><small><?= $views ?> main page views today</small></a>
     <a class="tile" href="routes.php"><span class="i">🗺️</span><b>Route planner</b><small>Rough list of roads for each round</small></a>
+    <a class="tile" href="report.php"><span class="i">📈</span><b>Season report</b><small>Rounds, miles, viewers and website numbers</small></a>
     <a class="tile" href="sleigh.php"><span class="i">📡</span><b>Sleigh tracker</b><small>Live maps, past rounds, the position feed and "Santa's nearby" alerts</small></a>
     <a class="tile" href="chat.php"><span class="i">💬</span><b>Chat<?= $chatNeeds ? ' <span class="badge">' . $chatNeeds . '</span>' : '' ?></b><small>SantAI: <?= htmlspecialchars($chatMode) ?><?= $chatNeeds ? ', ' . $chatNeeds . ' need a volunteer' : '' ?></small></a>
     <?php if ($me && ($me['role'] ?? '') === 'owner'): ?>
