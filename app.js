@@ -882,8 +882,9 @@
   let OWN = (params.get("map") || S.liveMap) === "own"; // ?map=own / ?map=greenalp to try either
   mapBox.classList.toggle("own", OWN);
   // Which map: ?map=…, else the admin switch (Admin → Sleigh tracker), else data.js liveMap
+  const FORCE_MAP = "greenalp"; // set to "" to go back to the admin switch
   async function openLiveMap() {
-    let mode = params.get("map");
+    let mode = params.get("map") || FORCE_MAP; // FORCE_MAP: emergency override (15 Dec 19:10, host 429s)
     if (mode !== "own" && mode !== "greenalp") {
       try { mode = (await (await fetch("/api/sleigh.php?action=mode", { cache: "no-store" })).json()).map; } catch (_) { mode = null; }
       if (mode !== "own" && mode !== "greenalp") mode = S.liveMap === "greenalp" ? "greenalp" : "own";
