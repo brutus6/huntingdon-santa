@@ -8,7 +8,7 @@ window.SANTA = {
   // Live map: "own" = our own map (OpenStreetMap, Santa's head and a red trail, from the sleigh phone's
   // Traccar positions via /api/sleigh.php), "greenalp" = the old GreenAlp embed below. Admin → Sleigh tracker
   // can switch it on the night without a publish; this is only used if that can't be read.
-  liveMap: "greenalp",
+  liveMap: "own",
   // GreenAlp map (only used if liveMap is "greenalp"). zoom: 10 = furthest out, 19 = street level.
   trackerMap: "https://live.greenalp.com/HuntingdonSanta?frame=1&zoom=15",
   // What the tracker's share menu sends

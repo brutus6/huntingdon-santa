@@ -882,7 +882,7 @@
   let OWN = (params.get("map") || S.liveMap) === "own"; // ?map=own / ?map=greenalp to try either
   mapBox.classList.toggle("own", OWN);
   // Which map: ?map=…, else the admin switch (Admin → Sleigh tracker), else data.js liveMap
-  const FORCE_MAP = "greenalp"; // set to "" to go back to the admin switch
+  const FORCE_MAP = ""; // "greenalp" = emergency override for everyone (used 15 Dec 19:10-19:20); "" = the admin switch
   async function openLiveMap() {
     await Promise.resolve(); // let setTracker finish opening the panel first (the check below needs it)
     let mode = params.get("map") || FORCE_MAP; // FORCE_MAP: emergency override (15 Dec 19:10, host 429s)
@@ -1093,11 +1093,14 @@
     }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
   };
   function showNote(text) { const n = $("lt-note"); n.textContent = text; n.hidden = !text; }
+  let lastMoveAt = 0, moveDur = 900;
   function moveSanta(to) {
     const from = santaMarker.getLngLat(), t0 = performance.now();
+    // glide over about the time between positions (up to 8 s), so he moves smoothly instead of jumping
+    const dur = Math.max(900, Math.min(8000, lastMoveAt ? t0 - lastMoveAt : 900)); lastMoveAt = t0; moveDur = dur;
     cancelAnimationFrame(anim);
     const step = (t) => {
-      const k = Math.min(1, (t - t0) / 900), e = k * (2 - k);
+      const k = Math.min(1, (t - t0) / dur), e = k;
       santaMarker.setLngLat([from.lng + (to[1] - from.lng) * e, from.lat + (to[0] - from.lat) * e]);
       if (k < 1) anim = requestAnimationFrame(step);
     };
@@ -1181,7 +1184,7 @@
       lmap.jumpTo({ center: [last[1], last[0]], zoom: 14 }); // Tom picked 14 on 14 Dec (15 looked one level too close)
     } else if (!lastPos || lastPos[0] !== last[0] || lastPos[1] !== last[1]) {
       moveSanta(last);
-      if (follow) lmap.easeTo({ center: [last[1], last[0]], duration: 900 });
+      if (follow) lmap.easeTo({ center: [last[1], last[0]], duration: moveDur, easing: (x) => x });
     }
     lastPos = last;
     meText();
@@ -1194,18 +1197,27 @@
   }
   // a random code for this page load only (not stored anywhere on the phone), so the admin page can count viewers
   const viewerId = Math.random().toString(36).slice(2, 12).padEnd(10, "0"); let hbAt = 0;
+  // Safety net (15 Dec): if our feed fails 3 times running (e.g. the host refusing with 429), this phone switches to GreenAlp
+  let pollFails = 0;
+  function fallBackToGreenAlp() {
+    stopOwnMap(); OWN = false; mapBox.classList.remove("own"); pollFails = 0;
+    if (!iframe.getAttribute("src")) setMapSrc(S.trackerMap);
+    track("map_fallback");
+  }
   async function pollSleigh() {
     clearTimeout(pollTimer);
     if (!panel.classList.contains("open") || mapBox.hidden) { pollTimer = null; return; }
     if (!document.hidden) {
       try {
+        if (pollFails >= 3) { fallBackToGreenAlp(); return; }
         const since = allPts.length ? allPts[allPts.length - 1][2] : 0;
         const hb = Date.now() - hbAt > 60e3 ? ((hbAt = Date.now()), "&hb=" + viewerId) : ""; // "watching now" count, once a minute
         const r = await fetch("/api/sleigh.php?action=live" + (since ? "&since=" + since : "") + hb, { cache: "no-store" });
-        showSleigh(await r.json());
-      } catch (_) { mapLoaded(); } // keep showing the last position
+        if (!r.ok) throw new Error(r.status);
+        showSleigh(await r.json()); pollFails = 0;
+      } catch (_) { pollFails++; mapLoaded(); } // keep showing the last position; 3 in a row -> GreenAlp
     }
-    pollTimer = setTimeout(pollSleigh, 12e3); // every 12 s (4 s was too much for the host on a busy night, 15 Dec)
+    pollTimer = setTimeout(pollSleigh, 4e3); // every 4 s (Tom, 15 Dec 19:20; 12 s if the host struggles again; the fallback covers failures)
   }
   document.addEventListener("visibilitychange", () => { if (OWN && !document.hidden && lmap && pollTimer) pollSleigh(); });
   // Compass button: turn the map back to north up
