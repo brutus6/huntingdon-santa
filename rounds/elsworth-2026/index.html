@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thank you, Elsworth! Santa&#x27;s visit on Friday 11 December 2026 | Huntingdon Santa</title>
+<meta name="description" content="Santa&#x27;s sleigh round in Elsworth on Friday 11 December 2026: 2.4 miles in 1 hr 57 min. See his journey and photos from the night.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Thank you, Elsworth! Santa&#x27;s visit on Friday 11 December 2026 | Huntingdon Santa">
+<meta property="og:description" content="Santa&#x27;s sleigh round in Elsworth on Friday 11 December 2026: 2.4 miles in 1 hr 57 min. See his journey and photos from the night.">
+<meta property="og:url" content="https://huntingdonsanta.co.uk/rounds/elsworth-2026/">
+<meta property="og:image" content="https://huntingdonsanta.co.uk/rounds/elsworth-2026/journey.jpg">
+<meta property="og:site_name" content="Huntingdon Santa">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#b3121f">
+<meta name="apple-mobile-web-app-title" content="Track Huntingdon Santa">
+<link rel="canonical" href="https://huntingdonsanta.co.uk/rounds/elsworth-2026/">
+<link rel="icon" href="../../icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  .round h1 { margin: 4px 0 8px; }
+  .round .lead { white-space: pre-line; }
+  .round img.journey { display: block; width: 100%; height: auto; border-radius: 14px; border: 2px solid var(--gold); margin: 6px 0 10px; }
+  .round .stats { font-weight: 700; color: var(--red-dark); margin: 0 0 6px; }
+  .round .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 10px 0; }
+  .round .photos a { display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--cream); }
+  .round .photos img, .round .photos video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .round .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .round .btns .btn { width: auto; flex: 1 1 200px; text-align: center; text-decoration: none; }
+  .round .list a { display: flex; gap: 12px; align-items: center; text-decoration: none; color: inherit; padding: 8px 0; border-bottom: 1px solid #f0e6dc; }
+  .round .list img { width: 84px; height: 105px; object-fit: cover; border-radius: 8px; flex: none; }
+  .round .list b { color: var(--red-dark); }
+  .back { display: inline-block; margin: 4px 0 0; color: #fff; text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="../../"><img src="../../icons/logo-420.jpg" width="420" height="120" alt="Huntingdon Santa"></a>
+  <div><a class="back" href="../../">← Back to Santa</a></div>
+</header>
+<main class="round">
+  <section class="card hero" style="text-align:left">
+    <p class="eyebrow">Sleigh round · Friday 11 December 2026</p>
+    <h1>Thank you, Elsworth! 🎄</h1>
+    <p class="lead">Thank you so much, Elsworth, for braving the cold to see Santa, and a huge thank you to all our wonderful volunteers for keeping going on such a chilly night. 🎅❤️</p>
+  </section>
+  <section class="card">
+    <h2>Santa's journey</h2>
+    <img class="journey" src="journey.jpg" width="1080" height="1350" alt="Map of Elsworth with a red line showing the streets Santa's sleigh visited, from the green start flag to where he finished">
+    <p class="stats">🛷 2.4 miles · ⏱️ 1 hr 57 min</p>
+  </section>
+  <section class="card">
+    <h2>📸 Photos from the night</h2>
+    <div class="photos" id="photos"></div>
+    <p class="small" id="nophotos" hidden>No photos yet. Did you see Santa? Share yours!</p>
+    <div class="btns">
+      <a class="btn green" href="/gallery/?round=Elsworth#share">📸 Share your photo</a>
+      <a class="btn ghost" href="/#rounds">🗓️ See all rounds</a>
+    </div>
+  </section>
+  <p class="small" style="text-align:center"><a href="../">All rounds this year</a> · <a href="/gallery/">Gallery</a> · Map © OpenStreetMap contributors</p>
+<script>
+  fetch("/gallery/media/items.json?_=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((items) => {
+    const mine = items.filter((i) => (i.round || "").replace(/\s+\d+$/, "") === "Elsworth" && (!i.date || i.date === "2026-12-11"));
+    const box = document.getElementById("photos");
+    document.getElementById("nophotos").hidden = mine.length > 0;
+    for (const i of mine.slice(0, 24)) {
+      const a = document.createElement("a"); a.href = "/gallery/#" + encodeURIComponent(i.id);
+      const src = "/gallery/media/" + encodeURIComponent(i.type === "video" ? (i.thumb || i.src) : i.src);
+      const el = i.type === "video" && !i.thumb ? Object.assign(document.createElement("video"), { src, muted: true, preload: "metadata" })
+        : Object.assign(document.createElement("img"), { src, alt: "Photo from " + (i.name || "a visitor"), loading: "lazy" });
+      a.append(el); box.append(a);
+    }
+  });
+</script>
+</main>
+<nav class="tabs" aria-label="Sections">
+  <a href="../../#home">🎅<span>Track Santa</span></a>
+  <a href="../../#rounds">🗓️<span>Rounds</span></a>
+  <a href="../../#donate">🎁<span>Donate</span></a>
+  <a href="../../#help">🙋<span>Help</span></a>
+</nav>
+<script>try{navigator.sendBeacon("/api/count.php",new URLSearchParams({e:"view_round"}))}catch(_){}</script>
+</body>
+</html>
