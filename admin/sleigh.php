@@ -371,7 +371,7 @@ document.getElementById("mapswitch").addEventListener("change", function () {
     sel.innerHTML = dates.map((d) => {
       const nice = new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
       const tag = d === today ? " · tonight" : recorded.has(d) ? " · trail recorded" : d > today ? " · planned" : " · no trail";
-      return `<option value="${d}">${nice} · ${j.rounds[d] || "no round"}${tag}</option>`;
+      return `<option value="${d}">${nice} · ${(j.rounds[d] || "no round").replace(/\s+\d+$/, "")}${tag}</option>`;
     }).join("");
     // start on tonight's round, else the latest recorded night, else the next round
     sel.value = dates.includes(today) ? today : [...recorded].sort().pop() || dates.find((d) => d > today) || dates[0];

@@ -83,7 +83,7 @@
     $("roads-btn").hidden = !roadsFor1;
     if (roadsFor1) {
       $("roads-btn").dataset.roads = roadsFor1.area;
-      $("roads-btn").textContent = tonight ? "🗺️ Tonight's planned roads" : `🗺️ Planned roads: ${roadsFor1.area}`;
+      $("roads-btn").textContent = tonight ? "🗺️ Tonight's planned roads" : `🗺️ Planned roads: ${baseArea(roadsFor1.area)}`;
     }
     $("track-btn").classList.toggle("live", mapOpenNow(tonight)); // gentle pulse while the live map is open
 
@@ -96,7 +96,7 @@
       const counting = now().getTime() < countdownMs(tonight);
       // "Countdown to…" until Santa sets off on the first night, then just "Huntingdon Santa 2026" all season
       eb.textContent = tonight === first && counting ? `Countdown to Huntingdon Santa ${S.year}` : `Huntingdon Santa ${S.year}`;
-      h.textContent = `Tonight's round: ${tonight.area}`;
+      h.textContent = `Tonight's round: ${baseArea(tonight.area)}`;
       if (counting) { // not set off yet: count down to it
         sub.textContent = `Setting off at ${fromText(tonight)}.${long}\nTrack the sleigh live below.`;
         $("countdown").hidden = false;
@@ -111,7 +111,7 @@
         h.textContent = "Next: Christmas Eve, all around the world! 🌍";
         sub.textContent = `${longDate(next.date)}.\n${sleepsLine(next)}`;
       } else {
-        h.textContent = `${next === first ? "First round" : next === lastRound() ? "Last round" : "Next round"}: ${next.area}`;
+        h.textContent = `${next === first ? "First round" : next === lastRound() ? "Last round" : "Next round"}: ${baseArea(next.area)}`;
         sub.textContent = `${longDate(next.date)}, setting off at ${fromText(next)}.\n${sleepsLine(next)}`;
         $("countdown").hidden = false;
         tick(countdownMs(next));
@@ -153,8 +153,8 @@
       const cls = [isDone(r) ? "past" : "", r.date === t && !isDone(r) ? "today" : "", mine && baseArea(r.area) === mine ? "mine" : "", alerted && baseArea(r.area) === alerted ? "reminded" : ""].join(" ");
       return `<li class="${cls}">
         <span class="d"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></span>
-        <span class="a">${r.area} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}${!r.special && !isDone(r) ? `<button type="button" class="roads-link" data-roads="${r.area}">🗺️ Roads (rough plan)</button>` : ""}${roundPage(r) ? `<a class="roads-link" href="${roundPage(r)}">📸 Santa's journey &amp; photos</a>` : ""}</span>
-        ${r.special ? "" : `<button class="cal" data-date="${r.date}" title="Add to calendar" aria-label="Add ${r.area} to calendar">📅</button>`}
+        <span class="a">${baseArea(r.area)} ${r.long ? '<span class="badge">Long round</span>' : ""}${r.special ? "" : `<small class="when">from ${clock(startOf(r))}</small>`}${!r.special && !isDone(r) ? `<button type="button" class="roads-link" data-roads="${r.area}">🗺️ Roads (rough plan)</button>` : ""}${roundPage(r) ? `<a class="roads-link" href="${roundPage(r)}">📸 Santa's journey &amp; photos</a>` : ""}</span>
+        ${r.special ? "" : `<button class="cal" data-date="${r.date}" title="Add to calendar" aria-label="Add ${baseArea(r.area)} to calendar">📅</button>`}
       </li>`;
     }).join("");
   }
@@ -270,8 +270,8 @@
     rs = rs.filter((r) => !r.special && !isDone(r));
     const named = rs.length > 1;
     return rs.map((r) => `<div class="round-btns">
-      <button type="button" class="btn ghost cal-btn" data-date="${r.date}">📅 ${named ? `Add ${esc(r.area)} to calendar` : "Add to my calendar"}</button>
-      <button type="button" class="btn ghost" data-roads="${esc(r.area)}">🗺️ ${named ? `${esc(r.area)} roads` : "Planned roads"}</button></div>`).join("");
+      <button type="button" class="btn ghost cal-btn" data-date="${r.date}">📅 ${named ? `Add ${esc(baseArea(r.area))} to calendar` : "Add to my calendar"}</button>
+      <button type="button" class="btn ghost" data-roads="${esc(r.area)}">🗺️ ${named ? `${esc(baseArea(r.area))} roads` : "Planned roads"}</button></div>`).join("");
   }
   function showFind(html, isErr) {
     const r = $("find-result");
@@ -307,7 +307,7 @@
     const planned = planFor(street || "", pt).filter((r) => !isDone(r));
     if (planned.length) { // on a round's rough plan: say so (gently), instead of the distance
       pick.value = baseArea(planned[0].area);
-      html = `🗺️ <strong>${esc(street)}</strong> is on our rough plan for <strong>${esc(planned.map((r) => r.area).join(" and "))}</strong>: ${datesHtml(planned)}.`
+      html = `🗺️ <strong>${esc(street)}</strong> is on our rough plan for <strong>${esc([...new Set(planned.map((r) => baseArea(r.area)))].join(" and "))}</strong>: ${datesHtml(planned)}.`
         + `<p class="also">Plans can change on the night, so please follow the live tracker.</p>` + roundButtons(planned);
       localStorage.setItem("santa-area", pick.value); localStorage.setItem("santa-point-area", pick.value);
       renderAll();
@@ -486,7 +486,7 @@
     box.innerHTML = visits.map((r) => {
       const n = sleepsUntil(r.date);
       const when = isDone(r) ? "already been, thank you!" : r.date === t ? "<strong>Tonight!</strong>" : `in ${plural(n, "sleep")}`;
-      return `<p style="margin:0 0 8px"><strong>${longDate(r.date)}</strong>, from ${clock(startOf(r))}<br>${r.area}: ${when}${r.long ? ' <span class="badge">Long round</span>' : ""}</p>
+      return `<p style="margin:0 0 8px"><strong>${longDate(r.date)}</strong>, from ${clock(startOf(r))}<br>${baseArea(r.area)}: ${when}${r.long ? ' <span class="badge">Long round</span>' : ""}</p>
         ${btns ? roundButtons([r]) : ""}`;
     }).join('<hr style="border:0;border-top:1px solid #eadfd4;margin:12px 0">');
   }
@@ -497,7 +497,7 @@
     const r = rounds.find((x) => x.area === area), plan = ROUTES[area], has = !!(plan && plan.roads && plan.roads.length);
     if (!r) return;
     track("roads_view");
-    $("roads-title").textContent = `🗺️ Rough plan: ${area}`;
+    $("roads-title").textContent = `🗺️ Rough plan: ${baseArea(area)}`;
     $("roads-when").textContent = `${longDate(r.date)}, setting off at ${clock(startOf(r))}`;
     const wait = "🕗 The roads for this round haven't been posted yet. Please check back nearer the time, and follow Santa on the live tracker on the night.";
     const note = has ? plan.note || "" : wait;
@@ -754,8 +754,8 @@
       "BEGIN:VEVENT",
       `UID:${d}-${baseArea(r.area).replace(/\W/g, "")}@huntingdonsanta.co.uk`, `DTSTAMP:${stamp}`,
       `DTSTART;TZID=Europe/London:${d}T${hm(h, m)}`, `DTEND;TZID=Europe/London:${d}T${hm(endH, m)}`,
-      `SUMMARY:🎅 Huntingdon Santa in ${esc(r.area)}`,
-      `DESCRIPTION:Santa's sleigh visits ${esc(r.area)} tonight\\, setting off at ${clock(startOf(r))}. Track him live: ${S.trackerUrl}`,
+      `SUMMARY:🎅 Huntingdon Santa in ${esc(baseArea(r.area))}`,
+      `DESCRIPTION:Santa's sleigh visits ${esc(baseArea(r.area))} tonight\\, setting off at ${clock(startOf(r))}. Track him live: ${S.trackerUrl}`,
       `URL:${S.trackerUrl}`,
       "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Santa's sleigh sets off in 30 minutes 🎅", "TRIGGER:-PT30M", "END:VALARM",
       "END:VEVENT", "END:VCALENDAR"].join("\r\n");
@@ -1308,17 +1308,17 @@
     const tonight = rounds.find((r) => r.date === t && !r.special), next = rounds.find((r) => r.date > t);
     const nextText = !next ? "That was the last round this year. See you next December!"
       : next.special ? "Next stop: all around the world on Christmas Eve!"
-      : `His next round is <b>${next.area}</b> on ${longDate(next.date)}, from ${clock(startOf(next))}.`;
+      : `His next round is <b>${baseArea(next.area)}</b> on ${longDate(next.date)}, from ${clock(startOf(next))}.`;
     if (tonight) {
       const n = now().getTime();
-      if (n < mapOpensMs(tonight)) return `⏰ Tonight's round is <b>${tonight.area}</b>. The live map opens at ${clockAt(mapOpensMs(tonight))}, just before Santa sets off at ${clock(startOf(tonight))}.`;
-      if (n >= mapClosesMs(tonight)) return `🎅 Santa's finished tonight's round in <b>${tonight.area}</b>. ${nextText}`
+      if (n < mapOpensMs(tonight)) return `⏰ Tonight's round is <b>${baseArea(tonight.area)}</b>. The live map opens at ${clockAt(mapOpensMs(tonight))}, just before Santa sets off at ${clock(startOf(tonight))}.`;
+      if (n >= mapClosesMs(tonight)) return `🎅 Santa's finished tonight's round in <b>${baseArea(tonight.area)}</b>. ${nextText}`
         + `<br><br>📸 <b>Did you see Santa?</b> <a href="/gallery/?round=${encodeURIComponent(baseArea(tonight.area))}#share">Share your photo</a>`
         + (roundPage(tonight) ? ` · <a href="${roundPage(tonight)}">See tonight's journey</a>` : "");
       return "";
     }
     if (worldNow()) return ""; // Christmas Eve: the "around the world" map instead
-    if (t < first.date) return `🎅 Santa's still at the North Pole getting ready! His first round is <b>${first.area}</b> on ${longDate(first.date)}, from ${clock(startOf(first))}.`;
+    if (t < first.date) return `🎅 Santa's still at the North Pole getting ready! His first round is <b>${baseArea(first.area)}</b> on ${longDate(first.date)}, from ${clock(startOf(first))}.`;
     if (!next) return `🎅 Santa's back at the North Pole for a well-earned rest. See you next December!`;
     if (next.special) return `😴 Santa's resting tonight, ready for his big night on Christmas Eve!`;
     return `😴 Santa's resting tonight. ${nextText}`;

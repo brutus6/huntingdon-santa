@@ -89,7 +89,7 @@ $totals = [
   <h2>Round by round</h2>
   <table><thead><tr><th>Round</th><th class="n">Miles</th><th class="n">Moving</th><th class="n">Peak viewers</th><th class="n">Visits that day</th><th class="n">Photos</th></tr></thead><tbody>
   <?php foreach ($rows as $d => $r): ?>
-    <tr<?= $r['past'] ? '' : ' class="muted"' ?>><td><b><?= $h($r['area']) ?></b><br><span class="small"><?= $h(date('D j M', strtotime($d))) ?></span></td>
+    <tr<?= $r['past'] ? '' : ' class="muted"' ?>><td><b><?= $h(preg_replace('~\s+\d+$~', '', $r['area'])) ?></b><br><span class="small"><?= $h(date('D j M', strtotime($d))) ?></span></td>
       <td class="n"><?= $r['tracked'] ? number_format($r['miles'], 1) : '–' ?></td><td class="n"><?= $r['tracked'] ? $h($hm($r['moving'])) : '–' ?></td>
       <td class="n"><?= $r['peak'] ? (int) $r['peak']['peak'] . ' <span class="small muted">at ' . $h($r['peak']['at']) . '</span>' : '–' ?></td>
       <td class="n"><?= $r['past'] ? number_format($r['views']) : '–' ?></td><td class="n"><?= $r['photos'] ?: '–' ?></td></tr>
