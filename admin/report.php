@@ -61,6 +61,15 @@ foreach ($rounds as $d => $r) {
         'views' => (int) ($stats[$d]['view_home'] ?? 0), 'maps' => (int) ($stats[$d]['map_open'] ?? 0), 'photos' => $photos, 'past' => $d <= date('Y-m-d')];
     if ($tracked) { $tot['miles'] += $dist / 1609.34; $tot['moving'] += $moving; $tot['rounds']++; if ($approx) $tot['approx']++; }
 }
+// Nights before peak viewers were recorded (15 Dec 2026): estimate the peak as the same share of that day's home page
+// visits as on the nights with a real peak (Tom, 16 Dec). The share updates itself as more nights are recorded.
+$pk = $pv = 0;
+foreach ($rows as $r) if ($r['peak'] && $r['views'] > 0) { $pk += (int) $r['peak']['peak']; $pv += $r['views']; }
+$share = $pv > 0 ? $pk / $pv : 0;
+$firstPeak = min(array_keys(array_filter($rows, fn($r) => (bool) $r['peak'])) ?: ['9999']);
+foreach ($rows as $d => $r) $rows[$d]['peak_est'] = (!$r['peak'] && $d < $firstPeak && $r['views'] > 0 && $share > 0) ? (int) round($r['views'] * $share) : null;
+$topReal = max(array_map(fn($r) => (int) ($r['peak']['peak'] ?? 0), $rows ?: [['peak' => null]]));
+$topEst = max(array_map(fn($r) => (int) ($r['peak_est'] ?? 0), $rows ?: [['peak_est' => null]]));
 $sum = fn(string $k) => array_sum(array_map(fn($ev) => (int) ($ev[$k] ?? 0), array_filter($stats, fn($d) => str_starts_with($d, (string) $year), ARRAY_FILTER_USE_KEY)));
 $hm = fn(int $s) => $s >= 3600 ? intdiv($s, 3600) . ' hr ' . intdiv($s % 3600, 60) . ' min' : intdiv($s, 60) . ' min';
 $totals = [
@@ -89,9 +98,9 @@ $totals = [
     <div><b><?= $tot['rounds'] ?></b>rounds</div>
     <div><b><?= number_format($tot['miles'], 1) ?></b>miles</div>
     <div><b><?= $h($hm($tot['moving'])) ?></b>on the move</div>
-    <div><b><?= max(array_map(fn($r) => (int) ($r['peak']['peak'] ?? 0), $rows ?: [['peak' => null]])) ?: '–' ?></b>most people watching the map at once</div>
+    <div><b><?= $topEst > $topReal ? '≈ ' . $topEst : ($topReal ?: '–') ?></b>most people watching the map at once</div>
   </div>
-  <p class="small muted">Live tracking started on 14 December <?= $h($year) ?>.<?php if ($tot['approx']): ?> The <?= $tot['approx'] ?> rounds before that (marked ≈) are estimated from the planned route at the usual length (about 2 hours, 4 for long rounds), so the totals are approximate.<?php endif; ?> Miles leave out the van's drive to and from the round.</p>
+  <p class="small muted">Live tracking started on 14 December <?= $h($year) ?>.<?php if ($tot['approx']): ?> The <?= $tot['approx'] ?> rounds before that (marked ≈) are estimated from the planned route at the usual length (about 2 hours, 4 for long rounds), so the totals are approximate.<?php endif; ?> Miles leave out the van's drive to and from the round.<?php if ($share > 0): ?> Peak viewers were first recorded on 15 December; earlier nights (≈) are estimated as <?= $h(number_format($share * 100, 1)) ?>% of that day's home page visits, the share seen on the nights with a recorded peak.<?php endif; ?></p>
 </div>
 <div class="card">
   <h2>Round by round</h2>
@@ -100,7 +109,7 @@ $totals = [
     <tr<?= $r['past'] ? '' : ' class="muted"' ?>><td><b><?= $h(preg_replace('~\s+\d+$~', '', $r['area'])) ?></b><br><span class="small"><?= $h(date('D j M', strtotime($d))) ?></span></td>
       <?php $ap = $r['approx'] ? '<span class="muted">≈ </span>' : ''; ?>
       <td class="n"><?= $r['tracked'] ? $ap . number_format($r['miles'], 1) : '–' ?></td><td class="n"><?= $r['tracked'] ? $ap . $h($hm($r['moving'])) : '–' ?></td>
-      <td class="n"><?= $r['peak'] ? (int) $r['peak']['peak'] . ' <span class="small muted">at ' . $h($r['peak']['at']) . '</span>' : '–' ?></td>
+      <td class="n"><?= $r['peak'] ? (int) $r['peak']['peak'] . ' <span class="small muted">at ' . $h($r['peak']['at']) . '</span>' : ($r['peak_est'] ? '<span class="muted">≈ </span>' . $r['peak_est'] : '–') ?></td>
       <td class="n"><?= $r['past'] ? number_format($r['views']) : '–' ?></td><td class="n"><?= $r['photos'] ?: '–' ?></td></tr>
   <?php endforeach; ?>
   </tbody></table>
