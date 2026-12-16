@@ -2,7 +2,8 @@
 // Season report (admins): every round's miles, time and peak map viewers, plus the season's visits, map opens, street
 // searches, reminder sign-ups, photos and more. For sponsors, grant applications and the CIC's records. (15 Dec 2026)
 // Everything comes from what the website already keeps: trails (update/data/trails + tonight's), viewers.json,
-// api/data/stats-*.json, push-subscriptions.json and the gallery.
+// api/data/stats-*.json, push-subscriptions.json and the gallery. Rounds with no saved trail (1-13 Dec 2026, before trails
+// were kept) use the miles/time in /rounds/rounds.json, estimated from the planned route (social/past_journeys.py), marked ≈.
 declare(strict_types=1);
 require __DIR__ . '/../update/lib.php';
 date_default_timezone_set('Europe/London');
@@ -37,7 +38,9 @@ $stats = [];
 foreach (glob(__DIR__ . '/../api/data/stats-*.json') ?: [] as $f) foreach (json_decode((string) file_get_contents($f), true) ?: [] as $day => $ev) $stats[$day] = $ev;
 $gallery = json_decode((string) @file_get_contents(__DIR__ . '/../gallery/media/items.json'), true) ?: [];
 $subs = json_decode((string) @file_get_contents(__DIR__ . '/../api/data/push-subscriptions.json'), true) ?: [];
-$rows = []; $tot = ['miles' => 0.0, 'moving' => 0, 'rounds' => 0];
+$est = [];
+foreach (json_decode((string) @file_get_contents(__DIR__ . '/../rounds/rounds.json'), true) ?: [] as $e) if (isset($e['date'], $e['miles'])) $est[$e['date']] = $e;
+$rows = []; $tot = ['miles' => 0.0, 'moving' => 0, 'rounds' => 0, 'approx' => 0];
 foreach ($rounds as $d => $r) {
     $t = ($cur['date'] ?? '') === $d ? $cur : (json_decode((string) @file_get_contents("$data/trails/$d.json"), true) ?: []);
     $pts = array_values(array_filter($t['points'] ?? [], fn($p) => $p['t'] >= $r['start'] && $p['t'] < $r['close'] && !(isset($p['acc']) && $p['acc'] > 30)));
@@ -48,10 +51,15 @@ foreach ($rounds as $d => $r) {
     }
     $base = preg_replace('~\s+\d+$~', '', $r['area']);
     $photos = count(array_filter($gallery, fn($g) => preg_replace('~\s+\d+$~', '', (string) ($g['round'] ?? '')) === $base && ($g['date'] ?? $d) === $d));
-    $rows[$d] = ['area' => $r['area'], 'tracked' => count($pts) > 10, 'miles' => $dist / 1609.34, 'moving' => $moving,
+    $tracked = count($pts) > 10; $approx = false;
+    if (!$tracked && isset($est[$d]) && $d <= date('Y-m-d')) {  // no trail: the round page's estimate
+        $tracked = true; $approx = !empty($est[$d]['approximate']);
+        $dist = (float) $est[$d]['miles'] * 1609.34; $moving = (int) ($est[$d]['moving'] ?? ((int) ($est[$d]['minutes'] ?? 0) * 60));
+    }
+    $rows[$d] = ['area' => $r['area'], 'tracked' => $tracked, 'approx' => $approx, 'miles' => $dist / 1609.34, 'moving' => $moving,
         'span' => count($pts) > 1 ? end($pts)['t'] - $pts[0]['t'] : 0, 'peak' => $viewers['peaks'][$d] ?? null,
         'views' => (int) ($stats[$d]['view_home'] ?? 0), 'maps' => (int) ($stats[$d]['map_open'] ?? 0), 'photos' => $photos, 'past' => $d <= date('Y-m-d')];
-    if (count($pts) > 10) { $tot['miles'] += $dist / 1609.34; $tot['moving'] += $moving; $tot['rounds']++; }
+    if ($tracked) { $tot['miles'] += $dist / 1609.34; $tot['moving'] += $moving; $tot['rounds']++; if ($approx) $tot['approx']++; }
 }
 $sum = fn(string $k) => array_sum(array_map(fn($ev) => (int) ($ev[$k] ?? 0), array_filter($stats, fn($d) => str_starts_with($d, (string) $year), ARRAY_FILTER_USE_KEY)));
 $hm = fn(int $s) => $s >= 3600 ? intdiv($s, 3600) . ' hr ' . intdiv($s % 3600, 60) . ' min' : intdiv($s, 60) . ' min';
@@ -78,19 +86,20 @@ $totals = [
 <div class="card">
   <h2>The sleigh</h2>
   <div class="big">
-    <div><b><?= $tot['rounds'] ?></b>rounds tracked</div>
+    <div><b><?= $tot['rounds'] ?></b>rounds</div>
     <div><b><?= number_format($tot['miles'], 1) ?></b>miles</div>
     <div><b><?= $h($hm($tot['moving'])) ?></b>on the move</div>
     <div><b><?= max(array_map(fn($r) => (int) ($r['peak']['peak'] ?? 0), $rows ?: [['peak' => null]])) ?: '–' ?></b>most people watching the map at once</div>
   </div>
-  <p class="small muted">Tracking (and these numbers) started on 14 December <?= $h($year) ?>. Miles leave out the van's drive to and from the round.</p>
+  <p class="small muted">Live tracking started on 14 December <?= $h($year) ?>.<?php if ($tot['approx']): ?> The <?= $tot['approx'] ?> rounds before that (marked ≈) are estimated from the planned route at the usual length (about 2 hours, 4 for long rounds), so the totals are approximate.<?php endif; ?> Miles leave out the van's drive to and from the round.</p>
 </div>
 <div class="card">
   <h2>Round by round</h2>
   <table><thead><tr><th>Round</th><th class="n">Miles</th><th class="n">Moving</th><th class="n">Peak viewers</th><th class="n">Visits that day</th><th class="n">Photos</th></tr></thead><tbody>
   <?php foreach ($rows as $d => $r): ?>
     <tr<?= $r['past'] ? '' : ' class="muted"' ?>><td><b><?= $h(preg_replace('~\s+\d+$~', '', $r['area'])) ?></b><br><span class="small"><?= $h(date('D j M', strtotime($d))) ?></span></td>
-      <td class="n"><?= $r['tracked'] ? number_format($r['miles'], 1) : '–' ?></td><td class="n"><?= $r['tracked'] ? $h($hm($r['moving'])) : '–' ?></td>
+      <?php $ap = $r['approx'] ? '<span class="muted">≈ </span>' : ''; ?>
+      <td class="n"><?= $r['tracked'] ? $ap . number_format($r['miles'], 1) : '–' ?></td><td class="n"><?= $r['tracked'] ? $ap . $h($hm($r['moving'])) : '–' ?></td>
       <td class="n"><?= $r['peak'] ? (int) $r['peak']['peak'] . ' <span class="small muted">at ' . $h($r['peak']['at']) . '</span>' : '–' ?></td>
       <td class="n"><?= $r['past'] ? number_format($r['views']) : '–' ?></td><td class="n"><?= $r['photos'] ?: '–' ?></td></tr>
   <?php endforeach; ?>
