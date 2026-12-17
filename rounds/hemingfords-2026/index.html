@@ -60,7 +60,8 @@
       <a class="btn ghost" href="/#rounds">🗓️ See all rounds</a>
     </div>
   </section>
-  <p class="small" style="text-align:center"><a href="../">All rounds this year</a> · <a href="/gallery/">Gallery</a> · Map © OpenStreetMap contributors</p>
+  <nav class="small" style="display:flex;justify-content:space-between;gap:10px;margin:0 0 10px" aria-label="Other rounds"><a href="../godmanchester-2026/">← Godmanchester</a><a href="../papworth-2026/">Papworth →</a></nav>
+  <p class="small" style="text-align:center"><a href="../">All rounds this year</a> · <a href="/santa/">About us</a> · <a href="/donate-online/">Donate</a> · <a href="/gallery/">Gallery</a> · <a href="/privacy/">Privacy &amp; cookies</a> · Map © OpenStreetMap contributors</p>
 <script>
   fetch("/gallery/media/items.json?_=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((items) => {
     const mine = items.filter((i) => (i.round || "").replace(/\s+\d+$/, "") === "Hemingfords" && (!i.date || i.date === "2026-12-14"));
