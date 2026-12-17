@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<title>Sleigh sat nav | Huntingdon Santa</title>
+<link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+<!-- Drivers' sat nav (Tom, 17 Dec 2026). Follows the sleigh tracker along tonight's drawn route (nav/routes.json, made by
+     nav_build.py on the NAS), speaks the turns, shows speed, time and progress. Open with the driver link: /nav/?k=KEY
+     (the key is remembered on the tablet). ?demo=1 replays the Hartford round of 17 Dec. Not linked, not indexed. -->
+<style>
+  :root { --bg: #111418; --panel: #1b2027; --ink: #f4f1ec; --muted: #9aa3ad; --red: #e0242f; --gold: #f2c14e; --green: #2fbf62; --amber: #f2a33a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 16px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #app { display: grid; grid-template-columns: 1fr minmax(300px, 36%); height: 100%; }
+  @media (orientation: portrait) { #app { grid-template-columns: 1fr; grid-template-rows: 52% 48%; } }
+  #map { width: 100%; height: 100%; }
+  #panel { background: var(--panel); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .turn { display: flex; gap: 12px; align-items: center; background: #0d5c2f; border-radius: 14px; padding: 12px; }
+  .turn.near { background: #0a7a3a; }
+  .turn .arrow { font-size: 64px; line-height: 1; width: 72px; text-align: center; flex: none; }
+  .turn .dist { font-size: 40px; font-weight: 800; line-height: 1; }
+  .turn .what { font-size: 21px; font-weight: 700; margin-top: 4px; }
+  .then { color: var(--muted); font-size: 16px; padding: 0 4px; }
+  .then b { color: var(--ink); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .box { background: #12161b; border-radius: 12px; padding: 8px 10px; }
+  .box .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .box .v { font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .box .v small { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .box.speed .v.fast { color: var(--amber); }
+  .bar { height: 8px; background: #2a313a; border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--gold); width: 0; }
+  .status { border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 15px; }
+  .status.ok { background: #143d24; color: #bff0cf; }
+  .status.warn { background: #4a3410; color: #ffe0a8; }
+  .status.bad { background: #5a1414; color: #ffd0d0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row button, .row select { background: #2a313a; color: var(--ink); border: 0; border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 700; }
+  .row button[aria-pressed="true"] { background: var(--gold); color: #111; }
+  #start { position: fixed; inset: 0; background: rgba(10, 12, 15, .94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 9; text-align: center; padding: 20px; }
+  #start button { background: var(--green); color: #fff; border: 0; border-radius: 16px; padding: 18px 34px; font: 800 24px system-ui, sans-serif; }
+  #start p { max-width: 520px; color: var(--muted); margin: 0; }
+  .car { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 34px solid var(--red);
+         filter: drop-shadow(0 0 3px #fff) drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+  .demo { position: fixed; top: 10px; left: 10px; background: var(--gold); color: #111; font-weight: 800; padding: 4px 10px; border-radius: 8px; z-index: 5; }
+  .maplibregl-ctrl-attrib { font-size: 10px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="map" role="region" aria-label="Map following the sleigh"></div>
+  <div id="panel">
+    <div class="turn" id="turn" aria-live="polite"><div class="arrow" id="arrow">⬆️</div><div><div class="dist" id="dist">–</div><div class="what" id="what">Waiting for the tracker…</div></div></div>
+    <div class="then" id="then"></div>
+    <div class="status warn" id="status">Tracker: waiting…</div>
+    <div class="grid">
+      <div class="box speed"><div class="k">Speed</div><div class="v" id="speed">– <small>mph</small></div></div>
+      <div class="box"><div class="k">Time now</div><div class="v" id="clock">–</div></div>
+      <div class="box"><div class="k">Round time</div><div class="v" id="elapsed">–</div></div>
+      <div class="box"><div class="k">Finish about</div><div class="v" id="eta">–</div></div>
+      <div class="box"><div class="k">Done</div><div class="v" id="done">–</div></div>
+      <div class="box"><div class="k">To go</div><div class="v" id="togo">–</div></div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <div class="row">
+      <select id="pick" aria-label="Round"></select>
+      <button type="button" id="mute" aria-pressed="false">🔊 Voice on</button>
+      <button type="button" id="follow" aria-pressed="true">🎯 Follow</button>
+      <button type="button" id="full">⛶ Full screen</button>
+    </div>
+  </div>
+</div>
+<div id="start">
+  <h1 style="margin:0">🛷 Sleigh sat nav</h1>
+  <p id="start-msg">Follows the sleigh tracker along tonight's route and reads out the turns. Keep the tablet charging and mounted where the driver can see it, not in your hand.</p>
+  <button type="button" id="go">Start</button>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const DEMO = q.get("demo") === "1", SPEEDUP = DEMO ? Number(q.get("x") || 4) : 1;
+  let KEY = q.get("k") || ""; try { if (KEY) localStorage.setItem("santa-nav-key", KEY); else KEY = localStorage.getItem("santa-nav-key") || ""; } catch (_) {}
+  if (q.get("k")) history.replaceState(null, "", location.pathname + (DEMO ? "?demo=1" : "")); // don't leave the key on screen
+  const base = "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/";
+  const load = (tag, attrs) => new Promise((ok, bad) => { const e = Object.assign(document.createElement(tag), attrs, { crossOrigin: "anonymous", onload: ok, onerror: bad }); document.head.append(e); });
+  const M = (a, b) => { const x = (b[0] - a[0]) * Math.PI / 180 * Math.cos((a[1] + b[1]) * Math.PI / 360), y = (b[1] - a[1]) * Math.PI / 180; return 6371000 * Math.hypot(x, y); }; // [lon, lat]
+  const brg = (a, b) => { const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r),
+    x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r); return (Math.atan2(y, x) / r + 360) % 360; };
+  const hm = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`; };
+  const clockText = (t) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
+  const distText = (m) => (m >= 1000 ? `${(m / 1609.34).toFixed(1)} mi` : `${Math.max(0, Math.round(m / 10) * 10)} m`);
+  const ARROW = { left: "⬅️", right: "➡️", "slight left": "↖️", "slight right": "↗️", "sharp left": "↩️", "sharp right": "↪️", continue: "⬆️", uturn: "🔄", start: "⬆️", finish: "🏁" };
+
+  let D, R, map, car, fixes = [], prog = 0, progT = 0, offCount = 0, muted = false, following = true, said = {}, demoT0 = 0, demoReal0 = 0;
+  const now = () => (DEMO ? demoT0 + (Date.now() / 1000 - demoReal0) * SPEEDUP : Date.now() / 1000);
+  const roundStart = () => new Date(`${R.date}T${R.start}:00`).getTime() / 1000;
+
+  function speak(text) {
+    if (muted || !("speechSynthesis" in window)) return;
+    const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.rate = 1; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+  // point on the route at distance d (metres from the start)
+  function at(d) {
+    const dist = R.dist; d = Math.max(0, Math.min(d, R.length));
+    let lo = 0, hi = dist.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (dist[m] < d) lo = m + 1; else hi = m; }
+    const i = Math.max(1, lo), f = (d - dist[i - 1]) / Math.max(1e-6, dist[i] - dist[i - 1]);
+    const a = R.line[i - 1], b = R.line[i];
+    return { p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], i, heading: brg(a, b) };
+  }
+  // match a tracker fix to the route: search a little behind and well ahead of where we were (routes double back on themselves)
+  function match(p) {
+    let best = null;
+    for (let i = 0; i < R.line.length; i++) {
+      const d = R.dist[i]; if (d < prog - 80 || d > prog + 500) continue;
+      const m = M(p, R.line[i]); if (m < 40 && (!best || m < best.m - 5 || (Math.abs(m - best.m) <= 5 && d < best.d))) best = { m, d };
+    }
+    if (!best && offCount >= 2) { // lost: look anywhere ahead
+      for (let i = 0; i < R.line.length; i++) { const m = M(p, R.line[i]); if (m < 30 && R.dist[i] >= prog - 80 && (!best || m < best.m)) best = { m, d: R.dist[i] }; }
+    }
+    return best;
+  }
+  function onFix(f) { // f = [lat, lon, t, speed m/s]
+    const p = [f[1], f[0]], last = fixes[fixes.length - 1];
+    if (last && f[2] <= last[2]) return;
+    fixes.push(f); if (fixes.length > 60) fixes.shift();
+    const m = match(p);
+    if (m) { prog = Math.max(prog - 80, m.d); progT = f[2]; offCount = 0; } else offCount++;
+  }
+  // where to draw the car now: last matched point, moved on at its speed until the next fix (up to 60 m)
+  function shownProg() {
+    const f = fixes[fixes.length - 1]; if (!f) return prog;
+    const v = typeof f[3] === "number" && f[3] > 0.3 && now() - f[2] < 25 ? f[3] : 0;
+    return Math.min(R.length, prog + Math.min(60, v * Math.max(0, now() - progT)));
+  }
+  function frozen() { // same position again with no speed for a minute = the tracker phone has lost GPS
+    const f = fixes[fixes.length - 1]; if (!f || f[3] != null) return false;
+    const same = fixes.filter((g) => g[0] === f[0] && g[1] === f[1] && g[3] == null);
+    return same.length >= 4 && f[2] - same[0][2] >= 60;
+  }
+  function tick() {
+    if (!R) return;
+    const t = now(), f = fixes[fixes.length - 1], age = f ? t - f[2] : Infinity, sp = shownProg();
+    $("clock").textContent = clockText(t);
+    // tracker status
+    const st = $("status");
+    if (!f) { st.className = "status warn"; st.textContent = "Tracker: waiting for the sleigh phone…"; }
+    else if (frozen()) { st.className = "status bad"; st.textContent = "⚠️ Tracker not updating (GPS frozen). Check the sleigh phone."; }
+    else if (age > 90) { st.className = "status bad"; st.textContent = `⚠️ No tracker position for ${Math.round(age / 60)} min. Check the sleigh phone.`; }
+    else if (offCount >= 2) { st.className = "status warn"; st.textContent = "Off the planned route"; }
+    else if (age > 30) { st.className = "status warn"; st.textContent = `Tracker slow: ${Math.round(age)} s ago`; }
+    else { st.className = "status ok"; st.textContent = `Tracker OK · ${Math.max(0, Math.round(age))} s ago`; }
+    // speed
+    const mph = f && typeof f[3] === "number" && age < 30 ? f[3] * 2.23694 : null;
+    $("speed").innerHTML = `${mph == null ? "–" : mph.toFixed(mph < 10 ? 1 : 0)} <small>mph</small>`;
+    $("speed").classList.toggle("fast", mph != null && mph > 6);
+    // next turns
+    const ahead = R.steps.filter((s) => s.at > sp + 3 && s.kind !== "start");
+    const n = ahead[0], n2 = ahead[1];
+    if (n) {
+      const d = n.at - sp;
+      $("arrow").textContent = ARROW[n.kind] || "⬆️";
+      $("dist").textContent = n.kind === "finish" && d < 15 ? "Finish" : distText(d);
+      $("what").textContent = n.text;
+      $("turn").classList.toggle("near", d < 40);
+      $("then").innerHTML = n2 ? `Then: <b>${n2.text}</b>${n2.at - n.at < 60 ? " (straight after)" : ""}` : "";
+      const k = R.steps.indexOf(n);
+      if (f && age < 60 && offCount < 2) {
+        if (d <= 120 && d > 45 && !said[k + "a"]) { said[k + "a"] = 1; speak(`In ${Math.round(d / 10) * 10} metres, ${n.text.replace(/^Turn/, "turn").replace(/^Continue/, "continue")}`); }
+        if (d <= 25 && !said[k + "b"]) { said[k + "b"] = 1; speak(n.kind === "finish" ? "You've reached the end of the route" : `${n.text} now`); }
+      }
+    }
+    // time and progress
+    const start = roundStart(), el = t - start, pct = sp / R.length;
+    $("elapsed").innerHTML = el > 0 ? `${hm(el)} <small>of ${hm(R.minutes * 60)}</small>` : `<small>starts ${clockText(start)}</small>`;
+    const pace = el > 600 && sp > 300 ? sp / el : R.length / (R.minutes * 60);
+    $("eta").textContent = el > 0 ? clockText(t + (R.length - sp) / pace) : clockText(start + R.minutes * 60);
+    $("done").innerHTML = `${(sp / 1609.34).toFixed(1)} <small>mi · ${Math.round(pct * 100)}%</small>`;
+    $("togo").innerHTML = `${((R.length - sp) / 1609.34).toFixed(1)} <small>mi</small>`;
+    $("prog").style.width = `${Math.round(pct * 100)}%`;
+    // map: car, done/ahead parts of the route, camera
+    if (map && map.getSource("ahead")) {
+      const a = at(sp), off = offCount >= 2 && f;
+      car.setLngLat(off ? [f[1], f[0]] : a.p).setRotation(off && fixes.length > 1 ? brg([fixes[fixes.length - 2][1], fixes[fixes.length - 2][0]], [f[1], f[0]]) : a.heading);
+      map.getSource("done").setData({ type: "Feature", geometry: { type: "LineString", coordinates: R.line.slice(0, a.i).concat([a.p]) } });
+      map.getSource("ahead").setData({ type: "Feature", geometry: { type: "LineString", coordinates: [a.p].concat(R.line.slice(a.i)) } });
+      if (following && f) map.easeTo({ center: off ? [f[1], f[0]] : a.p, bearing: off ? map.getBearing() : a.heading, zoom: 17, duration: 900 });
+    }
+  }
+  // positions: the website's driver feed every 3 s (or the demo replay)
+  let since = 0;
+  async function poll() {
+    if (DEMO) {
+      D.points.filter((f) => f[2] <= now() && f[2] > since).forEach((f) => { onFix(f); since = f[2]; });
+    } else {
+      try {
+        const r = await fetch(`/api/sleigh.php?action=nav&k=${encodeURIComponent(KEY)}&since=${since}&_=${Date.now()}`, { cache: "no-store" });
+        if (r.status === 403) { $("status").className = "status bad"; $("status").textContent = "This tablet needs the driver link again (key not accepted)."; return setTimeout(poll, 30000); }
+        const j = await r.json();
+        (j.points || []).forEach((f) => { onFix(f); since = Math.max(since, f[2]); });
+      } catch (_) { /* no signal: try again */ }
+    }
+    setTimeout(poll, DEMO ? 1000 : 3000);
+  }
+  function choose(i) {
+    R = D.rounds[i]; prog = 0; progT = 0; offCount = 0; said = {}; fixes = []; since = 0;
+    if (map && map.getSource("route")) {
+      map.getSource("route").setData({ type: "Feature", geometry: { type: "LineString", coordinates: R.line } });
+      const b = new maplibregl.LngLatBounds(); R.line.forEach((p) => b.extend(p)); map.fitBounds(b, { padding: 40, duration: 0 });
+    }
+  }
+  function startMap() {
+    map = new maplibregl.Map({ container: "map", center: R.line[0], zoom: 16, attributionControl: { compact: true }, pitchWithRotate: false, touchPitch: false,
+      style: { version: 8, sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap contributors" } },
+               layers: [{ id: "osm", type: "raster", source: "osm", paint: { "raster-brightness-max": 0.75, "raster-saturation": -0.2 } }] } });
+    map.on("load", () => {
+      const empty = { type: "Feature", geometry: { type: "LineString", coordinates: [] } };
+      map.addSource("route", { type: "geojson", data: { type: "Feature", geometry: { type: "LineString", coordinates: R.line } } });
+      map.addSource("done", { type: "geojson", data: empty }); map.addSource("ahead", { type: "geojson", data: empty });
+      const lay = { layout: { "line-join": "round", "line-cap": "round" } };
+      map.addLayer({ id: "route", type: "line", source: "route", ...lay, paint: { "line-color": "#ffffff", "line-width": 11, "line-opacity": 0.5 } });
+      map.addLayer({ id: "done", type: "line", source: "done", ...lay, paint: { "line-color": "#7d8790", "line-width": 6 } });
+      map.addLayer({ id: "ahead", type: "line", source: "ahead", ...lay, paint: { "line-color": "#e0242f", "line-width": 7 } });
+      const el = document.createElement("div"); el.className = "car"; car = new maplibregl.Marker({ element: el, rotationAlignment: "map" }).setLngLat(R.line[0]).addTo(map);
+      const b = new maplibregl.LngLatBounds(); R.line.forEach((p) => b.extend(p)); map.fitBounds(b, { padding: 40, duration: 0 });
+    });
+    map.on("dragstart", () => { following = false; $("follow").setAttribute("aria-pressed", "false"); });
+  }
+  $("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔇 Voice off" : "🔊 Voice on"; $("mute").setAttribute("aria-pressed", String(muted)); if (muted) speechSynthesis.cancel(); };
+  $("follow").onclick = () => { following = !following; $("follow").setAttribute("aria-pressed", String(following)); };
+  $("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()).catch?.(() => {});
+  $("pick").onchange = (e) => choose(Number(e.target.value));
+
+  if (!KEY && !DEMO) { $("start-msg").textContent = "Please open this page with the driver link from Tom (it has the key in it)."; $("go").hidden = true; return; }
+  Promise.all([
+    load("link", { rel: "stylesheet", href: base + "maplibre-gl.min.css", integrity: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" }),
+    load("script", { src: base + "maplibre-gl.min.js", integrity: "sha384-wKwaXzAgxjs73Rmz8mQmiFKDr6rj3hwvB/ipG9tAVnjJy1Z5F2iNiH1J1czmn0qr" }),
+    fetch("routes.json", { cache: "no-cache" }).then((r) => r.json()),
+    DEMO ? fetch("demo.json", { cache: "no-cache" }).then((r) => r.json()) : null,
+  ]).then(([, , routes, demo]) => {
+    D = routes; if (demo) D.points = demo.points;
+    const today = new Date().toISOString().slice(0, 10);
+    let i = DEMO ? D.rounds.findIndex((r) => r.date === demo.date) : D.rounds.findIndex((r) => r.date === today);
+    if (i < 0) i = D.rounds.findIndex((r) => r.date >= today); if (i < 0) i = D.rounds.length - 1;
+    D.rounds.forEach((r, k) => $("pick").append(new Option(`${new Date(r.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${r.area}`, k)));
+    $("pick").value = i; R = D.rounds[i];
+    if (DEMO) { document.body.insertAdjacentHTML("beforeend", `<div class="demo">DEMO ×${SPEEDUP}</div>`); }
+    startMap();
+    $("go").onclick = async () => {
+      $("start").hidden = true;
+      if (DEMO) { demoT0 = D.points[0][2] - 20; demoReal0 = Date.now() / 1000; }
+      speak(`Sat nav ready. ${R.area} round.`);
+      try { await navigator.wakeLock?.request("screen"); } catch (_) {}
+      poll(); setInterval(tick, 1000); tick();
+    };
+  }).catch((e) => { $("start-msg").textContent = "Sorry, the sat nav could not load (" + e.message + "). Check the signal and reload."; });
+})();
+</script>
+</body>
+</html>

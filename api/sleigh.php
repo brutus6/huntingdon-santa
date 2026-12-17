@@ -42,6 +42,31 @@ if (($_GET['action'] ?? '') === 'read') {
     out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
 }
 
+// ---- drivers' sat nav (nav/, 17 Dec 2026): today's tracker positions for whoever has the driver key, at any time of day ----
+//   POST action=navkey (NAS only) JSON {key}: sets the driver key (only its hash is kept).
+//   GET  action=nav&k=KEY[&since=T] -> {ok, date, now, points: [[lat, lon, t, speed m/s], ...] newer than T}
+if (($_GET['action'] ?? '') === 'navkey') {
+    if (empty($cfg['push_token']) || !hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''))) out(403, ['ok' => false]);
+    $j = json_decode((string) file_get_contents('php://input'), true) ?: [];
+    $k = (string) ($j['key'] ?? '');
+    if (!preg_match('~^[A-Za-z0-9_-]{16,64}$~', $k)) out(400, ['ok' => false]);
+    santa_sleigh_settings_update(function (array &$s) use ($k) { $s['navkey'] = hash('sha256', $k); });
+    out(200, ['ok' => true]);
+}
+if (($_GET['action'] ?? '') === 'nav') {
+    $s = santa_sleigh_settings();
+    if (empty($s['navkey']) || !hash_equals((string) $s['navkey'], hash('sha256', (string) ($_GET['k'] ?? '')))) out(403, ['ok' => false]);
+    $d = json_decode((string) @file_get_contents($file), true) ?: [];
+    $since = (int) ($_GET['since'] ?? 0);
+    $pts = [];
+    if (($d['date'] ?? '') === date('Y-m-d')) {
+        foreach ($d['points'] ?? [] as $p) {
+            if ($p['t'] > $since) $pts[] = [$p['lat'], $p['lon'], $p['t'], $p['spd'] ?? null];
+        }
+    }
+    out(200, ['ok' => true, 'date' => date('Y-m-d'), 'now' => time(), 'points' => array_slice($pts, -400)]);
+}
+
 // ---- the NAS replaces a stretch of a night's trail (17 Dec 2026: frozen GPS on Owl Way rebuilt along Elizabeth Drive) ----
 //   POST action=patch (NAS only) JSON {date, from, to, points: [{t, lat, lon, spd, acc}, ...]}: positions between from and to
 //   are replaced by the given ones (marked fix=1). Works on tonight's trail or an archived night (trails/DATE.json).
