@@ -42,6 +42,43 @@ if (($_GET['action'] ?? '') === 'read') {
     out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
 }
 
+// ---- the NAS replaces a stretch of a night's trail (17 Dec 2026: frozen GPS on Owl Way rebuilt along Elizabeth Drive) ----
+//   POST action=patch (NAS only) JSON {date, from, to, points: [{t, lat, lon, spd, acc}, ...]}: positions between from and to
+//   are replaced by the given ones (marked fix=1). Works on tonight's trail or an archived night (trails/DATE.json).
+if (($_GET['action'] ?? '') === 'patch') {
+    if (empty($cfg['push_token']) || !hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''))) out(403, ['ok' => false]);
+    $j = json_decode((string) file_get_contents('php://input'), true) ?: [];
+    $date = (string) ($j['date'] ?? ''); $from = (int) ($j['from'] ?? 0); $to = (int) ($j['to'] ?? 0);
+    if (!preg_match('~^\d{4}-\d{2}-\d{2}$~', $date) || $from <= 0 || $to <= $from || $to - $from > 3 * 3600
+        || !is_array($j['points'] ?? null) || count($j['points']) > 2000) out(400, ['ok' => false]);
+    $new = [];
+    foreach ($j['points'] as $q) {
+        if (!is_array($q) || !is_numeric($q['t'] ?? null) || !is_numeric($q['lat'] ?? null) || !is_numeric($q['lon'] ?? null)) continue;
+        $t = (int) $q['t'];
+        if ($t < $from || $t > $to || abs((float) $q['lat']) > 90 || abs((float) $q['lon']) > 180) continue;
+        $new[] = ['t' => $t, 'lat' => round((float) $q['lat'], 6), 'lon' => round((float) $q['lon'], 6),
+                  'spd' => is_numeric($q['spd'] ?? null) ? round((float) $q['spd'], 2) : null, 'brg' => null,
+                  'acc' => is_numeric($q['acc'] ?? null) ? (int) round((float) $q['acc']) : null, 'fix' => 1];
+    }
+    $removed = 0;
+    $apply = function (array &$d) use ($from, $to, $new, &$removed) {
+        $pts = $d['points'] ?? [];
+        $keep = array_values(array_filter($pts, fn($p) => $p['t'] < $from || $p['t'] > $to));
+        $removed = count($pts) - count($keep);
+        $d['points'] = array_merge($keep, $new);
+        usort($d['points'], fn($a, $b) => $a['t'] <=> $b['t']);
+    };
+    $cur = json_decode((string) @file_get_contents($file), true) ?: [];
+    if (($cur['date'] ?? '') === $date) {
+        santa_json_update($file, function (array &$d) use ($apply, $date) { if (($d['date'] ?? '') === $date) $apply($d); });
+    } else {
+        $f = $dir . '/trails/' . $date . '.json';
+        if (!is_file($f)) out(404, ['ok' => false, 'message' => 'No trail for that night']);
+        santa_json_update($f, function (array &$d) use ($apply) { $apply($d); });
+    }
+    out(200, ['ok' => true, 'removed' => $removed, 'added' => count($new)]);
+}
+
 // ---- admins: how many are watching the map right now ----
 if (($_GET['action'] ?? '') === 'watching') {
     if (!santa_is_admin($cfg)) out(403, ['ok' => false]);
