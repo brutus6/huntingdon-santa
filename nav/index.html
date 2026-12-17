@@ -43,6 +43,7 @@
   #start { position: fixed; inset: 0; background: rgba(10, 12, 15, .94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 9; text-align: center; padding: 20px; }
   #start button { background: var(--green); color: #fff; border: 0; border-radius: 16px; padding: 18px 34px; font: 800 24px system-ui, sans-serif; }
   #start p { max-width: 520px; color: var(--muted); margin: 0; }
+  #start[hidden], [hidden] { display: none !important; } /* "display: flex" above would otherwise keep the Start screen showing */
   .car { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 34px solid var(--red);
          filter: drop-shadow(0 0 3px #fff) drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
   .demo { position: fixed; top: 10px; left: 10px; background: var(--gold); color: #111; font-weight: 800; padding: 4px 10px; border-radius: 8px; z-index: 5; }
@@ -250,7 +251,8 @@
     if (DEMO) { document.body.insertAdjacentHTML("beforeend", `<div class="demo">DEMO ×${SPEEDUP}</div>`); }
     startMap();
     $("go").onclick = async () => {
-      $("start").hidden = true;
+      $("start").hidden = true; $("start").style.display = "none";
+      if (map) setTimeout(() => map.resize(), 50);
       if (DEMO) { demoT0 = D.points[0][2] - 20; demoReal0 = Date.now() / 1000; }
       speak(`Sat nav ready. ${R.area} round.`);
       try { await navigator.wakeLock?.request("screen"); } catch (_) {}
