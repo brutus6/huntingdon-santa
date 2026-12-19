@@ -835,8 +835,10 @@
       alert.hidden = quiet;
       box.hidden = false;
       box.className = "status " + (green ? "ok" : st.level === "red" ? "bad" : "warn");
-      if (green && !quiet) setRich(txt, `Sleigh status: ${msg}`);
-      else txt.textContent = quiet ? "Sleigh status: No reported issues" : st.level === "red" ? "Sleigh status: Major issue reported" : "Sleigh status: Minor issue reported";
+      // the banner shows the whole message (with any links or buttons); this line just its first line, as plain text (19 Dec 2026)
+      txt.textContent = quiet ? "Sleigh status: No reported issues"
+        : green ? `Sleigh status: ${plainOf(msg.split(/<br\s*\/?>/i)[0].replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, "")) || "No reported issues"}`
+        : st.level === "red" ? "Sleigh status: Major issue reported" : "Sleigh status: Minor issue reported";
       // On the map too, if it's an amber or red update from today
       const mapBanner = $("lt-status"), todays = !st.updated || isoOf(new Date(st.updated)) === todayIso();
       mapBanner.hidden = green || !todays;
