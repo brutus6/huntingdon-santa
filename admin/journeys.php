@@ -58,6 +58,9 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
   .hint { font-size: .9rem; color: #6b5d56; margin: 6px 0; }
   .msg { font-weight: 700; margin: 6px 0; min-height: 1.3em; }
   .msg.ok { color: #1d6b3a; } .msg.bad { color: #a3172b; }
+  .wpn { pointer-events: none; font: 700 11px/1 system-ui, sans-serif; color: #fff; background: #7d0b15; border-radius: 99px; padding: 2px 5px;
+         box-shadow: 0 1px 3px rgba(0,0,0,.35); white-space: nowrap; }
+  .wpn.s { background: #f2c14e; color: #3a2500; }
   .tag { display: inline-block; font-size: .78rem; padding: 2px 8px; border-radius: 99px; background: #fff4d6; color: #7a5300; margin-left: 6px; }
 </style></head><body><main>
 <nav class="who"><a href="./">← Admin home</a><a href="/rounds/map/">All-rounds map</a></nav>
@@ -90,7 +93,7 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     <b>Delete before / after</b> trims the start or end. Select <b>two</b> dots: <b>Delete between</b> removes everything between them and joins
     them along the roads; <b>Re-route between 2 dots</b> redraws a wrong stretch along the most direct streets. <b>Fix straight bits</b> makes
     every long straight jump follow the roads. Bits you don't touch stay exactly as they were. Turn <b>Snap to roads</b> off for an off-road bit
-    (a car park, a green). Tap the map to clear the selection.<br>
+    (a car park, a green). Tap the map to clear the selection. Zoom in to see the dots numbered.<br>
     After saving, a past round's journey picture, page, the all-rounds map and the season report update within about 10 minutes;
     for a round still to come <b>(planned route)</b>, the drivers' sat nav and the dashed line on the all-rounds map update
     (not during a round: then just after 8:45pm). The original is always kept.</p>
@@ -137,10 +140,23 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
       + (EDITS[cur.date] && !EDITS[cur.date].reset ? ' <span class="tag">edited</span>' : "") + (dirty ? ' <span class="tag">not saved</span>' : "")
       + (pending ? ' <span class="tag">following the roads…</span>' : "") : "";
   }
+  // waypoint numbers, only when zoomed in to street level (zoom 16+) and only for dots on screen
+  let labels = [];
+  function drawLabels() {
+    labels.forEach((m) => m.remove()); labels = [];
+    if (!map || map.getZoom() < 16 || drag >= 0) return;
+    const b = map.getBounds();
+    wps.forEach((p, i) => {
+      if (!b.contains(p) || labels.length > 250) return;
+      const el = document.createElement("div"); el.className = "wpn" + (sel.includes(i) ? " s" : ""); el.textContent = i + 1;
+      labels.push(new maplibregl.Marker({ element: el, anchor: "bottom-left", offset: [6, -6] }).setLngLat(p).addTo(map));
+    });
+  }
   function draw() {
     if (!map || !map.getSource("line")) return;
     map.getSource("line").setData({ type: "Feature", geometry: { type: "LineString", coordinates: flat() } });
     map.getSource("verts").setData({ type: "FeatureCollection", features: wps.map((p, i) => ({ type: "Feature", properties: { i, s: sel.includes(i) ? 1 : 0, end: i === 0 ? 1 : i === wps.length - 1 ? 2 : 0 }, geometry: { type: "Point", coordinates: p } })) });
+    drawLabels();
     buttons();
   }
   const change = () => { undo.push(JSON.stringify([wps, segs])); if (undo.length > 60) undo.shift(); dirty = true; };
@@ -226,6 +242,7 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
         "circle-radius": ["case", ["==", ["get", "s"], 1], 10, ["!=", ["get", "end"], 0], 8, 6],
         "circle-color": ["case", ["==", ["get", "s"], 1], "#f2c14e", ["==", ["get", "end"], 1], "#1fa34f", ["==", ["get", "end"], 2], "#111", "#ffffff"],
         "circle-stroke-color": "#b3121f", "circle-stroke-width": 2 } });
+      map.on("moveend", drawLabels);
       map.addLayer({ id: "verts-hit", type: "circle", source: "verts", paint: { "circle-radius": 18, "circle-opacity": 0 } });
       // drag a dot (mouse or finger); a tap (moved under 8 px) selects it, once (phones also send copied mouse events)
       let lastTap = { i: -1, t: 0 }, from = null, moved = false;
