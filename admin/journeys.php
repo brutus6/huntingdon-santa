@@ -75,6 +75,7 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     <button type="button" id="b-end" disabled class="warn">✂️ Delete after</button>
     <button type="button" id="b-between" disabled class="warn">✂️ Delete section</button>
     <button type="button" id="b-roads" disabled>🛣️ Follow the roads</button>
+    <button type="button" id="b-fixall">🛣️ Fix straight bits</button>
   </div>
   <div class="bar">
     <button type="button" id="b-undo" disabled>↩️ Undo</button>
@@ -83,7 +84,7 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
   </div>
   <p class="hint"><b>How:</b> drag a dot to move it · tap the red line to add a dot · tap a dot to select it (it turns yellow), then
     <b>Delete point</b>, or <b>Delete before / after</b> to trim the start or end. Select <b>two</b> dots for <b>Delete section</b> (removes
-    everything between them) or <b>Follow the roads</b> (redraws that bit along the streets). Tap the map to clear the selection.
+    everything between them) or <b>Follow the roads</b> (redraws that bit along the streets). <b>Fix straight bits</b> does that for every long straight jump at once. Tap the map to clear the selection.
     After saving, a past round's journey picture, page, the all-rounds map and the season report update within about 10 minutes;
     for a round still to come <b>(planned route)</b>, the drivers' sat nav and the dashed line on the all-rounds map update
     (not during a round: then just after 8:45pm). The original is always kept.</p>
@@ -119,7 +120,7 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     $("b-del").disabled = !one || line.length <= 2; $("b-start").disabled = !one || sel[0] === 0; $("b-end").disabled = !one || sel[0] === line.length - 1;
     $("b-between").disabled = !two || Math.abs(sel[0] - sel[1]) < 2; $("b-roads").disabled = !two;
     $("b-undo").disabled = !undo.length; $("b-save").disabled = !dirty;
-    $("state").innerHTML = cur ? `${miles(line).toFixed(1)} miles · ${line.length} dots` + (EDITS[cur.date] && !EDITS[cur.date].reset ? ' <span class="tag">edited</span>' : "") + (dirty ? ' <span class="tag">not saved</span>' : "") : "";
+    $("state").innerHTML = cur ? `${miles(line).toFixed(1)} miles · ${line.length} dots` + (sel.length ? ` · <b>${sel.length} selected</b>` : "") + (EDITS[cur.date] && !EDITS[cur.date].reset ? ' <span class="tag">edited</span>' : "") + (dirty ? ' <span class="tag">not saved</span>' : "") : "";
   }
   function draw() {
     if (!map || !map.getSource("line")) return;
@@ -148,12 +149,28 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     const [a, b] = [...sel].sort((x, y) => x - y), A = line[a], B = line[b];
     msg("Finding the roads…");
     try {
-      const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${A[0]},${A[1]};${B[0]},${B[1]}?overview=full&geometries=geojson`);
-      const j = await r.json(); const path = j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
-      if (!path || path.length < 2) throw new Error();
-      change(); const mid = simplify(path.map((p) => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]), 2).slice(1, -1);
+      const mid = await roadsBetween(A, B); change();
       line.splice(a + 1, b - a - 1, ...mid); sel = []; msg(`Followed the roads (${mid.length + 2} dots). Check it, then Save.`); draw();
     } catch (_) { msg("Couldn't get the roads just now. Try again, or move the dots by hand.", false); }
+  };
+  // follow the roads for every straight jump longer than 80 m, one at a time (gentle on the free routing service)
+  async function roadsBetween(A, B) {
+    const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${A[0]},${A[1]};${B[0]},${B[1]}?overview=full&geometries=geojson`);
+    const j = await r.json(); const path = j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
+    if (!path || path.length < 2) throw new Error("no route");
+    return simplify(path.map((p) => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]), 2).slice(1, -1);
+  }
+  $("b-fixall").onclick = async () => {
+    const gaps = []; for (let k = 1; k < line.length; k++) if (M(line[k - 1], line[k]) > 80) gaps.push(k);
+    if (!gaps.length) { msg("No long straight bits to fix."); return; }
+    $("b-fixall").disabled = true; change(); let done = 0, failed = 0;
+    for (const k of gaps.reverse()) { // from the end, so earlier positions don't move
+      msg(`Following the roads… ${done + failed + 1} of ${gaps.length}`);
+      try { line.splice(k, 0, ...(await roadsBetween(line[k - 1], line[k]))); done++; } catch (_) { failed++; }
+      draw(); await new Promise((r) => setTimeout(r, 250));
+    }
+    sel = []; draw(); $("b-fixall").disabled = false;
+    msg(`Fixed ${done} straight bit${done === 1 ? "" : "s"}${failed ? `, ${failed} couldn't be fixed (move those dots by hand)` : ""}. Check it, then Save.`, !failed);
   };
   $("b-undo").onclick = () => { if (!undo.length) return; line = JSON.parse(undo.pop()); sel = []; dirty = true; draw(); };
   $("b-save").onclick = async () => {
@@ -193,10 +210,17 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
         "circle-stroke-color": "#b3121f", "circle-stroke-width": 2 } });
       map.addLayer({ id: "verts-hit", type: "circle", source: "verts", paint: { "circle-radius": 16, "circle-opacity": 0 } });
       // drag a dot (mouse or finger)
-      const startDrag = (e) => { if (e.points && e.points.length > 1) return; e.preventDefault(); drag = e.features[0].properties.i; map.getCanvas().style.cursor = "grabbing"; };
+      let lastTap = { i: -1, t: 0 };
+      const startDrag = (e) => { if (e.points && e.points.length > 1) return; e.preventDefault();
+        if (e.type === "touchstart" && e.originalEvent.cancelable) e.originalEvent.preventDefault(); // no copied mouse events after a tap
+        drag = e.features[0].properties.i; map.getCanvas().style.cursor = "grabbing"; };
       const move = (e) => { if (drag < 0) return; if (!map._moved) { change(); map._moved = true; } line[drag] = [e.lngLat.lng, e.lngLat.lat]; draw(); };
       const end = () => { if (drag < 0) return; const i = drag, moved = map._moved; drag = -1; map._moved = false; map.getCanvas().style.cursor = "";
-        if (!moved) { sel = sel.includes(i) ? sel.filter((k) => k !== i) : [...sel, i].slice(-2); draw(); } };
+        if (!moved) {
+          if (lastTap.i === i && Date.now() - lastTap.t < 700) return; // the same tap again (phones send touch + mouse): count it once
+          lastTap = { i, t: Date.now() };
+          sel = sel.includes(i) ? sel.filter((k) => k !== i) : [...sel, i].slice(-2); draw();
+        } };
       map.on("mousedown", "verts-hit", startDrag); map.on("touchstart", "verts-hit", startDrag);
       map.on("mousemove", move); map.on("touchmove", move); map.on("mouseup", end); map.on("touchend", end);
       map.on("mouseenter", "verts-hit", () => (map.getCanvas().style.cursor = "grab")); map.on("mouseleave", "verts-hit", () => (map.getCanvas().style.cursor = ""));
