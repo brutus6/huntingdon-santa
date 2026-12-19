@@ -83,7 +83,7 @@
 </div>
 <div id="start">
   <h1 style="margin:0">🛷 Sleigh sat nav</h1>
-  <p id="start-msg">Follows the sleigh tracker along tonight's route and reads out the turns. Keep the tablet charging and mounted where the driver can see it, not in your hand.</p>
+  <p id="start-msg">Uses this tablet's GPS (tap Allow when it asks for your location) to follow tonight's route and read out the turns. If the tablet has no GPS it uses the sleigh tracker instead. Keep the tablet charging and mounted where the driver can see it, not in your hand.</p>
   <button type="button" id="go">Start</button>
 </div>
 <script>
@@ -107,7 +107,8 @@
 
   // where positions come from: the sleigh tracker feed, or this tablet's own GPS (Tom, 19 Dec). The tablet's GPS is used while
   // it has a fix from the last 20 s; otherwise (blocked, no signal, no GPS in the tablet) the sleigh tracker is used.
-  let MODE = "sleigh"; try { MODE = localStorage.getItem("santa-nav-src") === "device" ? "device" : "sleigh"; } catch (_) {}
+  // Tablet GPS is the default (Tom, 19 Dec: more accurate, and needs no driver link or login); the tracker is the back-up.
+  let MODE = "device"; try { MODE = localStorage.getItem("santa-nav-src2") === "sleigh" ? "sleigh" : "device"; } catch (_) {}
   const bufs = { sleigh: [], device: [] };
   let using = "sleigh", watchId = null, devErr = "", devAcc = null, feedErr = "";
   let VIEW3D = true; try { VIEW3D = localStorage.getItem("santa-nav-3d") !== "0"; } catch (_) {} // 3D unless this tablet chose 2D (Tom, 19 Dec)
@@ -167,7 +168,7 @@
     devErr = e.code === 1 ? "Tablet location is blocked (allow it in the browser's site settings)" : e.code === 2 ? "Tablet has no GPS position" : "Tablet GPS timed out";
   }
   function setMode(m) {
-    MODE = m; try { localStorage.setItem("santa-nav-src", m); } catch (_) {}
+    MODE = m; try { localStorage.setItem("santa-nav-src2", m); } catch (_) {}
     $("src").textContent = m === "device" ? "📱 This tablet's GPS" : "🛷 Sleigh tracker";
     $("src").setAttribute("aria-pressed", String(m === "device"));
     if (m === "device" && watchId == null) {
