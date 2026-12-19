@@ -11,7 +11,7 @@
      nav_build.py on the NAS), speaks the turns, shows speed, time and progress. Open with the driver link: /nav/?k=KEY
      (the key is remembered on the tablet). The 🛷/📱 button (19 Dec, Tom) switches the position between the sleigh tracker
      and the tablet's own GPS (more accurate for turns); with the tablet's GPS blocked or silent it uses the tracker. 🗺️ 2D/3D
-     tilts the map to look ahead. ?demo=YYYY-MM-DD drives that night's route at its planned pace. ?demo=1 replays the Hartford round of 17 Dec. Not linked, not indexed. -->
+     is now a View button: Perspective (3D) / Heading up / North up / Whole route. ?demo=YYYY-MM-DD drives that night's route at its planned pace. ?demo=1 replays the Hartford round of 17 Dec. Not linked, not indexed. -->
 <style>
   :root { --bg: #111418; --panel: #1b2027; --ink: #f4f1ec; --muted: #9aa3ad; --red: #e0242f; --gold: #f2c14e; --green: #2fbf62; --amber: #f2a33a; }
   * { box-sizing: border-box; }
@@ -75,7 +75,7 @@
     <div class="row">
       <select id="pick" aria-label="Round"></select>
       <button type="button" id="mute" aria-pressed="false">🔊 Voice on</button>
-      <button type="button" id="view" aria-pressed="false">🗺️ 2D</button>
+      <button type="button" id="view">🧭 Perspective</button>
       <button type="button" id="follow" aria-pressed="true">🎯 Follow</button>
       <button type="button" id="full">⛶ Full screen</button>
     </div>
@@ -109,11 +109,15 @@
   // it has a fix from the last 20 s; otherwise (blocked, no signal, no GPS in the tablet) the sleigh tracker is used.
   // Tablet GPS is the default (Tom, 19 Dec: more accurate, and needs no driver link or login); the tracker is the back-up.
   let MODE = "device"; try { MODE = localStorage.getItem("santa-nav-src2") === "sleigh" ? "sleigh" : "device"; } catch (_) {}
+  if (DEMO) MODE = "sleigh"; // the demo plays the part of the sleigh tracker
   const bufs = { sleigh: [], device: [] };
   let using = "sleigh", watchId = null, devErr = "", devAcc = null, feedErr = "";
-  let VIEW3D = true; try { VIEW3D = localStorage.getItem("santa-nav-3d") !== "0"; } catch (_) {} // 3D unless this tablet chose 2D (Tom, 19 Dec)
-  const camera = () => (VIEW3D ? { pitch: 55, padding: { top: Math.round(($("map").clientHeight || 600) * 0.45), bottom: 0, left: 0, right: 0 } }
-                               : { pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); // 3D: tilted, car low on screen to see further ahead
+  // map views (Tom, 19 Dec): the View button steps through them; Perspective is the default. Saved on the tablet.
+  const VIEWS = { "3d": "🧭 Perspective", "2d": "⬆️ Heading up", north: "🅽 North up", whole: "🗺️ Whole route" }, ORDER = Object.keys(VIEWS);
+  let VIEW = "3d"; try { const v = localStorage.getItem("santa-nav-view"); if (VIEWS[v]) VIEW = v; } catch (_) {}
+  const PAD0 = { top: 0, bottom: 0, left: 0, right: 0 };
+  const camera = () => (VIEW === "3d" ? { pitch: 55, zoom: 17.5, padding: { top: Math.round(($("map").clientHeight || 600) * 0.45), bottom: 0, left: 0, right: 0 } }
+                                      : { pitch: 0, zoom: 17, padding: PAD0 }); // 3D: tilted, car low on screen to see further ahead
   let D, R, map, car, fixes = bufs.sleigh, prog = 0, progT = 0, offCount = 0, muted = false, following = true, said = {}, demoT0 = 0, demoReal0 = 0;
   const now = () => (DEMO ? demoT0 + (Date.now() / 1000 - demoReal0) * SPEEDUP : Date.now() / 1000);
   const roundStart = () => new Date(`${R.date}T${R.start}:00`).getTime() / 1000;
@@ -243,7 +247,7 @@
       car.setLngLat(off ? [f[1], f[0]] : a.p).setRotation(off && fixes.length > 1 ? brg([fixes[fixes.length - 2][1], fixes[fixes.length - 2][0]], [f[1], f[0]]) : a.heading);
       map.getSource("done").setData({ type: "Feature", geometry: { type: "LineString", coordinates: R.line.slice(0, a.i).concat([a.p]) } });
       map.getSource("ahead").setData({ type: "Feature", geometry: { type: "LineString", coordinates: [a.p].concat(R.line.slice(a.i)) } });
-      if (following && f) map.easeTo({ center: off ? [f[1], f[0]] : a.p, bearing: off ? map.getBearing() : a.heading, zoom: VIEW3D ? 17.5 : 17, ...camera(), duration: 900 });
+      if (following && f && VIEW !== "whole") map.easeTo({ center: off ? [f[1], f[0]] : a.p, bearing: VIEW === "north" ? 0 : off ? map.getBearing() : a.heading, ...camera(), duration: 900 });
     }
   }
   // positions: the website's driver feed every 3 s (or the demo replay)
@@ -287,10 +291,27 @@
     map.on("dragstart", () => { following = false; $("follow").setAttribute("aria-pressed", "false"); });
   }
   $("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔇 Voice off" : "🔊 Voice on"; $("mute").setAttribute("aria-pressed", String(muted)); if (muted) speechSynthesis.cancel(); };
-  const showView = () => { $("view").textContent = VIEW3D ? "🗺️ 3D" : "🗺️ 2D"; $("view").setAttribute("aria-pressed", String(VIEW3D)); };
-  $("view").onclick = () => { VIEW3D = !VIEW3D; try { localStorage.setItem("santa-nav-3d", VIEW3D ? "1" : "0"); } catch (_) {} showView(); if (map) map.easeTo({ ...camera(), duration: 600 }); };
+  const showView = () => { $("view").textContent = VIEWS[VIEW]; };
+  function applyView() {
+    if (!map || !R) return;
+    if (VIEW === "whole") { // the whole route, north up, flat; the car keeps moving but the map stays put
+      const b = new maplibregl.LngLatBounds(); R.line.forEach((p) => b.extend(p));
+      map.jumpTo({ pitch: 0, bearing: 0, padding: PAD0 }); map.fitBounds(b, { padding: 40, duration: 600 });
+    } else {
+      const f = fixes[fixes.length - 1];
+      map.easeTo({ ...camera(), ...(VIEW === "north" ? { bearing: 0 } : {}), ...(f && R ? { center: at(shownProg()).p } : {}), duration: 600 });
+    }
+  }
+  $("view").onclick = () => {
+    VIEW = ORDER[(ORDER.indexOf(VIEW) + 1) % ORDER.length]; try { localStorage.setItem("santa-nav-view", VIEW); } catch (_) {}
+    if (VIEW !== "whole") { following = true; $("follow").setAttribute("aria-pressed", "true"); }
+    showView(); applyView();
+  };
   showView();
-  $("follow").onclick = () => { following = !following; $("follow").setAttribute("aria-pressed", String(following)); };
+  $("follow").onclick = () => {
+    following = !following; $("follow").setAttribute("aria-pressed", String(following));
+    if (following && VIEW === "whole") { VIEW = "3d"; try { localStorage.setItem("santa-nav-view", VIEW); } catch (_) {} showView(); applyView(); }
+  };
   $("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()).catch?.(() => {});
   $("src").onclick = () => setMode(MODE === "device" ? "sleigh" : "device");
   $("pick").onchange = (e) => choose(Number(e.target.value));
