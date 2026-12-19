@@ -42,6 +42,15 @@ if (($_GET['action'] ?? '') === 'read') {
     out(200, ['ok' => true, 'date' => $d['date'] ?? null, 'points' => $d['points'] ?? [], 'live' => !empty($s['live'])]);
 }
 
+// ---- route edits from Admin → Edit routes (19 Dec 2026): the NAS reads them and rebuilds pictures, pages and maps ----
+//   GET action=routeedits (NAS only) -> {edits: {DATE: {date, saved_at, by, line: [[lon, lat], ...] | reset: true}}}
+if (($_GET['action'] ?? '') === 'routeedits') {
+    if (empty($cfg['push_token']) || !hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''))) out(403, ['ok' => false]);
+    $edits = [];
+    foreach (glob($dir . '/route-edits/*.json') ?: [] as $f) { $e = json_decode((string) file_get_contents($f), true); if (is_array($e) && isset($e['date'])) $edits[$e['date']] = $e; }
+    out(200, ['ok' => true, 'edits' => (object) $edits]);
+}
+
 // ---- drivers' sat nav (nav/, 17 Dec 2026): today's tracker positions for whoever has the driver key, at any time of day ----
 //   POST action=navkey (NAS only) JSON {key}: sets the driver key (only its hash is kept).
 //   GET  action=nav&k=KEY[&since=T] -> {ok, date, now, points: [[lat, lon, t, speed m/s], ...] newer than T}

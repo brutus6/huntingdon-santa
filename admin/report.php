@@ -56,6 +56,7 @@ foreach ($rounds as $d => $r) {
         $tracked = true; $approx = !empty($est[$d]['approximate']);
         $dist = (float) $est[$d]['miles'] * 1609.34; $moving = (int) ($est[$d]['moving'] ?? ((int) ($est[$d]['minutes'] ?? 0) * 60));
     }
+    if ($tracked && !empty($est[$d]['edited']) && isset($est[$d]['miles'])) $dist = (float) $est[$d]['miles'] * 1609.34; // route fixed in Edit routes
     $rows[$d] = ['area' => $r['area'], 'tracked' => $tracked, 'approx' => $approx, 'miles' => $dist / 1609.34, 'moving' => $moving,
         'span' => count($pts) > 1 ? end($pts)['t'] - $pts[0]['t'] : 0, 'peak' => $viewers['peaks'][$d] ?? null,
         'views' => (int) ($stats[$d]['view_home'] ?? 0), 'maps' => (int) ($stats[$d]['map_open'] ?? 0), 'photos' => $photos, 'past' => $d <= date('Y-m-d')];
