@@ -52,7 +52,9 @@
   #start[hidden], [hidden] { display: none !important; } /* "display: flex" above would otherwise keep the Start screen showing */
   .car { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 34px solid #2b7cff;
          filter: drop-shadow(0 0 3px #fff) drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
-  .demo { position: fixed; top: 10px; left: 10px; background: var(--gold); color: #111; font-weight: 800; padding: 4px 10px; border-radius: 8px; z-index: 5; }
+  .demo { position: fixed; top: 10px; left: 10px; background: var(--gold); color: #111; font-weight: 800; padding: 4px 10px; border-radius: 8px; z-index: 5; max-width: min(420px, 60vw); }
+  #demo-note { font-weight: 500; font-size: 13px; line-height: 1.3; margin: 2px 0 4px; }
+  #demo-note b { font-weight: 800; }
   .maplibregl-ctrl-attrib { font-size: 10px; }
 </style>
 </head>
@@ -109,7 +111,6 @@
   // it has a fix from the last 20 s; otherwise (blocked, no signal, no GPS in the tablet) the sleigh tracker is used.
   // Tablet GPS is the default (Tom, 19 Dec: more accurate, and needs no driver link or login); the tracker is the back-up.
   let MODE = "device"; try { MODE = localStorage.getItem("santa-nav-src2") === "sleigh" ? "sleigh" : "device"; } catch (_) {}
-  if (DEMO) MODE = "sleigh"; // the demo plays the part of the sleigh tracker
   const bufs = { sleigh: [], device: [] };
   let using = "sleigh", watchId = null, devErr = "", devAcc = null, feedErr = "";
   // map views (Tom, 19 Dec): the View button steps through them; Perspective is the default. Saved on the tablet.
@@ -175,12 +176,12 @@
     MODE = m; try { localStorage.setItem("santa-nav-src2", m); } catch (_) {}
     $("src").textContent = m === "device" ? "📱 This tablet's GPS" : "🛷 Sleigh tracker";
     $("src").setAttribute("aria-pressed", String(m === "device"));
-    if (m === "device" && watchId == null) {
+    if (m === "device" && watchId == null && !DEMO) { // the demo makes up the tablet's GPS itself (see poll)
       if (!("geolocation" in navigator)) devErr = "This tablet has no location service";
       else watchId = navigator.geolocation.watchPosition(onDevice, onDeviceErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     }
-    if (m === "sleigh" && watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; bufs.device.length = 0; devErr = ""; }
-    pickSource(); if (R) tick();
+    if (m === "sleigh") { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; bufs.device.length = 0; devErr = ""; }
+    pickSource(); demoNote(); if (R) tick();
   }
   // where to draw the car now: last matched point, moved on at its speed until the next fix (up to 60 m)
   function shownProg() {
@@ -252,9 +253,32 @@
   }
   // positions: the website's driver feed every 3 s (or the demo replay)
   let since = 0;
+  // Demo: D.truth is where the sleigh really is; D.points is what the sleigh tracker reports (a fix every ~10 s, rough,
+  // reaching the website ~5 s late). The pretend tablet GPS reads D.truth directly every couple of seconds (±3 m).
+  const LAG = 5, wobble = (p, m) => { const r = m * Math.sqrt(Math.random()), a = Math.random() * 2 * Math.PI;
+    return [p[0] + (r * Math.sin(a)) / 111320, p[1] + (r * Math.cos(a)) / (111320 * Math.cos(p[0] * Math.PI / 180))]; };
+  let demoI = 0;
+  function truthAt(t) {
+    const T = D.truth; if (!T || t < T[0][2]) return null; if (t >= T[T.length - 1][2]) return T[T.length - 1];
+    let lo = 0, hi = T.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (T[m][2] < t) lo = m + 1; else hi = m; }
+    const b = T[lo], a = T[Math.max(0, lo - 1)], f = b[2] > a[2] ? (t - a[2]) / (b[2] - a[2]) : 1;
+    const v = b[2] > a[2] ? M([a[1], a[0]], [b[1], b[0]]) / (b[2] - a[2]) : 0;
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, t, v];
+  }
+  function demoNote() {
+    const el = $("demo-note"); if (!el) return;
+    const src = MODE === "device"
+      ? "<b>📱 Tablet GPS:</b> a position every couple of seconds, accurate to a few metres. The car moves smoothly and turns are called on time."
+      : "<b>🛷 Sleigh tracker:</b> a position about every 10 s, arriving a few seconds late and up to ~12 m out. The car jumps along and turns can be called late.";
+    const view = { "3d": "<b>🧭 Perspective:</b> tilted, looking ahead the way you're going.", "2d": "<b>⬆️ Heading up:</b> flat, turns with you.",
+      north: "<b>🅽 North up:</b> flat, north always at the top, like a paper map.", whole: "<b>🗺️ Whole route:</b> shows the whole round; the map stays still while the car moves." }[VIEW];
+    el.innerHTML = `${src}<br>${view}<br><small>Tap the buttons to compare.</small>`;
+  }
   async function poll() {
     if (DEMO) {
-      D.points.filter((f) => f[2] <= now() && f[2] > since).forEach((f) => { onFix(f); since = f[2]; });
+      const t = now();
+      while (demoI < D.points.length && D.points[demoI][2] + LAG <= t) { const f = D.points[demoI++]; onFix(f, "sleigh"); since = f[2]; }
+      if (MODE === "device") { const g = truthAt(t); if (g) { const w = wobble(g, 3); devAcc = 3; onFix([w[0], w[1], g[2], g[3]], "device"); } }
     } else {
       try {
         const r = await fetch(`/api/sleigh.php?action=nav&k=${encodeURIComponent(KEY)}&since=${since}&_=${Date.now()}`, { cache: "no-store" });
@@ -264,10 +288,10 @@
         (j.points || []).forEach((f) => { onFix(f); since = Math.max(since, f[2]); });
       } catch (_) { /* no signal: try again */ }
     }
-    setTimeout(poll, DEMO ? 1000 : 3000);
+    setTimeout(poll, DEMO ? Math.max(100, Math.min(1000, 2000 / SPEEDUP)) : 3000);
   }
   function choose(i) {
-    R = D.rounds[i]; prog = 0; progT = 0; offCount = 0; said = {}; bufs.sleigh.length = 0; bufs.device.length = 0; since = 0;
+    R = D.rounds[i]; prog = 0; progT = 0; offCount = 0; said = {}; demoI = 0; bufs.sleigh.length = 0; bufs.device.length = 0; since = 0;
     if (map && map.getSource("route")) {
       map.getSource("route").setData({ type: "Feature", geometry: { type: "LineString", coordinates: R.line } });
       const b = new maplibregl.LngLatBounds(); R.line.forEach((p) => b.extend(p)); map.fitBounds(b, { padding: 40, duration: 0 });
@@ -305,7 +329,7 @@
   $("view").onclick = () => {
     VIEW = ORDER[(ORDER.indexOf(VIEW) + 1) % ORDER.length]; try { localStorage.setItem("santa-nav-view", VIEW); } catch (_) {}
     if (VIEW !== "whole") { following = true; $("follow").setAttribute("aria-pressed", "true"); }
-    showView(); applyView();
+    showView(); applyView(); demoNote();
   };
   showView();
   $("follow").onclick = () => {
@@ -329,19 +353,20 @@
     if (i < 0) i = D.rounds.findIndex((r) => r.date >= today); if (i < 0) i = D.rounds.length - 1;
     D.rounds.forEach((r, k) => $("pick").append(new Option(`${new Date(r.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${r.area}`, k)));
     $("pick").value = i; R = D.rounds[i];
-    if (DEMO_DATE) { // a pretend drive along the route: a fix every 4 s at the round's average pace, from its start time
-      const pace = R.length / (R.minutes * 60), t0 = roundStart(); D.points = [];
-      for (let s = 0; s * pace <= R.length + 4 * pace; s += 4) { const a = at(s * pace); D.points.push([a.p[1], a.p[0], t0 + s, pace]); }
+    if (DEMO_DATE) { // a pretend drive along the route at the round's average pace, from its start time
+      const pace = R.length / (R.minutes * 60), t0 = roundStart(); D.truth = []; D.points = [];
+      for (let s = 0; s * pace <= R.length + 4 * pace; s += 2) { const a = at(s * pace); D.truth.push([a.p[1], a.p[0], t0 + s, pace]); }
+      D.truth.forEach((f, k) => { if (k % 5 === 0) { const w = wobble(f, 12); D.points.push([w[0], w[1], f[2], pace]); } }); // tracker: every 10 s, ±12 m
       $("pick").disabled = true;
-    }
+    } else if (DEMO) { D.truth = D.points; $("pick").disabled = true; } // the real Hartford trail
     $("src").textContent = MODE === "device" ? "📱 This tablet's GPS" : "🛷 Sleigh tracker"; $("src").setAttribute("aria-pressed", String(MODE === "device"));
-    if (DEMO) { $("src").disabled = true; document.body.insertAdjacentHTML("beforeend", `<div class="demo">DEMO ×${SPEEDUP}</div>`); }
+    if (DEMO) { document.body.insertAdjacentHTML("beforeend", `<div class="demo">DEMO ×${SPEEDUP}<div id="demo-note"></div></div>`); demoNote(); }
     startMap();
     $("go").onclick = async () => {
       $("start").hidden = true; $("start").style.display = "none";
       if (map) setTimeout(() => map.resize(), 50);
       if (DEMO) { demoT0 = D.points[0][2] - 20; demoReal0 = Date.now() / 1000; }
-      if (!DEMO) setMode(MODE);
+      setMode(MODE);
       speak(`Sat nav ready. ${R.area} round.`);
       try { await navigator.wakeLock?.request("screen"); } catch (_) {}
       poll(); setInterval(tick, 1000); tick();
