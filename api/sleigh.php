@@ -64,7 +64,8 @@ if (($_GET['action'] ?? '') === 'navkey') {
 }
 if (($_GET['action'] ?? '') === 'nav') {
     $s = santa_sleigh_settings();
-    if (empty($s['navkey']) || !hash_equals((string) $s['navkey'], hash('sha256', (string) ($_GET['k'] ?? '')))) out(403, ['ok' => false]);
+    $keyOk = !empty($s['navkey']) && hash_equals((string) $s['navkey'], hash('sha256', (string) ($_GET['k'] ?? '')));
+    if (!$keyOk && !santa_is_admin($cfg ?: null)) out(403, ['ok' => false]);   // signed-in admins don't need the driver key (19 Dec 2026)
     $d = json_decode((string) @file_get_contents($file), true) ?: [];
     $since = (int) ($_GET['since'] ?? 0);
     $pts = [];

@@ -192,6 +192,7 @@ if ($ok) {
     <a class="tile" href="routes.php"><span class="i">🗺️</span><b>Route planner</b><small>Rough list of roads for each round</small></a>
     <a class="tile" href="report.php"><span class="i">📈</span><b>Season report</b><small>Rounds, miles, viewers and website numbers</small></a>
     <a class="tile" href="journeys.php"><span class="i">✏️</span><b>Edit routes</b><small>Fix a past round's route on the maps, its picture and miles</small></a>
+    <a class="tile" href="/nav/"><span class="i">🧭</span><b>Drivers' sat nav</b><small>Turn-by-turn for tonight's route; works here while you're signed in</small></a>
     <a class="tile" href="sleigh.php"><span class="i">📡</span><b>Sleigh tracker</b><small>Live maps, past rounds, the position feed and "Santa's nearby" alerts</small></a>
     <a class="tile" href="chat.php"><span class="i">💬</span><b>Chat<?= $chatNeeds ? ' <span class="badge">' . $chatNeeds . '</span>' : '' ?></b><small>SantAI: <?= htmlspecialchars($chatMode) ?><?= $chatNeeds ? ', ' . $chatNeeds . ' need a volunteer' : '' ?></small></a>
     <?php if ($me && ($me['role'] ?? '') === 'owner'): ?>
@@ -199,10 +200,8 @@ if ($ok) {
     <?php endif; ?>
     <a class="tile" href="/wp-admin/" target="_blank" rel="noopener"><span class="i">🧩</span><b>WordPress</b><small>Donate page, cookie policy, users</small></a>
     <a class="tile" href="/gallery/" target="_blank" rel="noopener"><span class="i">🖼️</span><b>Public gallery</b><small>See it as visitors do</small></a>
-    <a class="tile" href="https://search.google.com/search-console" target="_blank" rel="noopener"><span class="i">🔎</span><b>Search Console</b><small>Google indexing and sitemap</small></a>
     <a class="tile" href="https://github.com/brutus6/huntingdon-santa" target="_blank" rel="noopener"><span class="i">🛠️</span><b>Website code</b><small>GitHub: changes, deploys and secrets</small></a>
     <a class="tile" href="https://my.bluehost.com/" target="_blank" rel="noopener"><span class="i">🗄️</span><b>Bluehost</b><small>Hosting, File Manager, DNS</small></a>
-    <a class="tile" href="https://dash.cloudflare.com/" target="_blank" rel="noopener"><span class="i">🛡️</span><b>Cloudflare</b><small>Turnstile (gallery robot check)</small></a>
   </div>
   <?php if (!$me): ?><p class="card small">👉 Next step: <a href="./">refresh</a> and create the owner account, so the admin area stops using the PIN.</p><?php endif; ?>
 

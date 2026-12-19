@@ -199,7 +199,7 @@
     } else {
       try {
         const r = await fetch(`/api/sleigh.php?action=nav&k=${encodeURIComponent(KEY)}&since=${since}&_=${Date.now()}`, { cache: "no-store" });
-        if (r.status === 403) { $("status").className = "status bad"; $("status").textContent = "This tablet needs the driver link again (key not accepted)."; return setTimeout(poll, 30000); }
+        if (r.status === 403) { $("status").className = "status bad"; $("status").textContent = KEY ? "This tablet needs the driver link again (key not accepted)." : "Open the driver link from Tom, or sign in to the admin area first."; return setTimeout(poll, 30000); }
         const j = await r.json();
         (j.points || []).forEach((f) => { onFix(f); since = Math.max(since, f[2]); });
       } catch (_) { /* no signal: try again */ }
@@ -235,7 +235,7 @@
   $("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()).catch?.(() => {});
   $("pick").onchange = (e) => choose(Number(e.target.value));
 
-  if (!KEY && !DEMO) { $("start-msg").textContent = "Please open this page with the driver link from Tom (it has the key in it)."; $("go").hidden = true; return; }
+  // no key: fine for a signed-in admin (Admin → Drivers' sat nav); otherwise the feed says 403 and the page asks for the driver link
   Promise.all([
     load("link", { rel: "stylesheet", href: base + "maplibre-gl.min.css", integrity: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" }),
     load("script", { src: base + "maplibre-gl.min.js", integrity: "sha384-wKwaXzAgxjs73Rmz8mQmiFKDr6rj3hwvB/ipG9tAVnjJy1Z5F2iNiH1J1czmn0qr" }),
