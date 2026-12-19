@@ -390,6 +390,11 @@ svg.fa { width: 20px; height: 20px; display: block; }
 .alert.red { background: #fde8e8; border-color: #d7263d; }
 .alert.red b { color: #a3172b; }
 .alert.green { background: #e3f6e9; border-color: #2bb35a; }
+/* a leader's link written as <a href="..." class="button"> (19 Dec 2026) */
+.status-btn { display: inline-block; margin: 8px 0 2px; padding: 9px 18px; border-radius: 999px; background: var(--green); color: #fff !important;
+  font-weight: 700; text-decoration: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
+.status-btn:hover, .status-btn:focus { filter: brightness(1.12); }
+.status .status-btn { margin: 0 0 0 6px; padding: 3px 12px; font-size: .85rem; box-shadow: none; }
 .alert.green b { color: #1d6b3a; }
 
 /* ===== Kindness box + disclaimer pop-up ===== */

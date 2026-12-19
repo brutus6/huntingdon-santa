@@ -38,7 +38,7 @@ function santa_clean(string $s, int $max): string
 
 /** Leaders' status message with a little basic HTML (Tom, 19 Dec 2026): <br>, <b>/<strong>, <i>/<em> and <a href="...">.
  *  Everything else is dropped (tags) or escaped (text). Links: http(s), mailto, tel or /paths only; "tinyurl.com/x" gets https://;
- *  they open in a new tab. New lines typed in the box become <br>. $max counts the VISIBLE text only. */
+ *  they open in a new tab; class="button" makes one a button. New lines typed in the box become <br>. $max counts the VISIBLE text only. */
 function santa_clean_html(string $s, int $max): string
 {
     $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/u', ' ', $s) ?? '';
@@ -60,7 +60,8 @@ function santa_clean_html(string $s, int $max): string
             if (!in_array('a', $open, true) && preg_match('~^<\s*a\s[^>]*?href\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))~i', $p, $m)) {
                 $u = trim(html_entity_decode($m[1] !== '' ? $m[1] : ($m[2] ?? '') . ($m[3] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
                 if (!preg_match('~^(https?://|mailto:|tel:|/(?!/))~i', $u)) $u = preg_match('~^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:[/?#]|$)~i', $u) ? 'https://' . $u : '';
-                if ($u !== '') { $out .= '<a href="' . htmlspecialchars($u, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '" target="_blank" rel="noopener">'; $open[] = 'a'; }
+                $btn = preg_match('~\bclass\s*=\s*["\']?[^"\'>]*\bbutton\b~i', $p) ? ' class="button"' : ''; // shown as a button (19 Dec 2026)
+                if ($u !== '') { $out .= '<a href="' . htmlspecialchars($u, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '" target="_blank" rel="noopener"' . $btn . '>'; $open[] = 'a'; }
             }
             continue; // any other tag: dropped
         }

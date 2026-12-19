@@ -815,7 +815,9 @@
       if (["b", "strong", "i", "em"].includes(tag)) { const e = document.createElement(tag); walk(n, e); to.append(e); continue; }
       const href = tag === "a" ? n.getAttribute("href") || "" : "";
       if (href && /^(https?:\/\/|mailto:|tel:|\/(?!\/))/i.test(href)) {
-        const a = Object.assign(document.createElement("a"), { href, target: "_blank", rel: "noopener" }); walk(n, a); to.append(a); continue;
+        const a = Object.assign(document.createElement("a"), { href, target: "_blank", rel: "noopener" });
+        if (/\bbutton\b/i.test(n.getAttribute("class") || "")) a.className = "status-btn"; // <a ... class="button"> = a button
+        walk(n, a); to.append(a); continue;
       }
       walk(n, to); // anything else: just its text
     } };

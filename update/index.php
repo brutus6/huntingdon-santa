@@ -316,7 +316,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     <textarea id="message" name="message" maxlength="600" data-max="<?= SANTA_MAX_MESSAGE ?>" placeholder="e.g. Running about 20 minutes late, sorry!"><?= $h($message) ?></textarea>
     <div class="count"><span id="left"><?= SANTA_MAX_MESSAGE ?></span> characters left</div>
     <div class="small">Basic HTML is OK: press Enter or type <code>&lt;br&gt;</code> for a new line, <code>&lt;b&gt;bold&lt;/b&gt;</code>, and links like
-      <code>&lt;a href="tinyurl.com/wa-oxmr"&gt;Join our WhatsApp group&lt;/a&gt;</code>. Links open in a new tab.</div>
+      <code>&lt;a href="tinyurl.com/wa-oxmr"&gt;Join our WhatsApp group&lt;/a&gt;</code>. Add <code>class="button"</code> inside the &lt;a&gt; to show the link as a button. Links open in a new tab.</div>
 
     <label class="f" for="name">Your name <span class="small">(not shown on the website)</span></label>
     <input type="text" id="name" name="name" maxlength="40" required value="<?= $h($name) ?>" autocomplete="name">
