@@ -210,11 +210,15 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
         "circle-stroke-color": "#b3121f", "circle-stroke-width": 2 } });
       map.addLayer({ id: "verts-hit", type: "circle", source: "verts", paint: { "circle-radius": 16, "circle-opacity": 0 } });
       // drag a dot (mouse or finger)
-      let lastTap = { i: -1, t: 0 };
+      let lastTap = { i: -1, t: 0 }, dragFrom = null;
       const startDrag = (e) => { if (e.points && e.points.length > 1) return; e.preventDefault();
         if (e.type === "touchstart" && e.originalEvent.cancelable) e.originalEvent.preventDefault(); // no copied mouse events after a tap
-        drag = e.features[0].properties.i; map.getCanvas().style.cursor = "grabbing"; };
-      const move = (e) => { if (drag < 0) return; if (!map._moved) { change(); map._moved = true; } line[drag] = [e.lngLat.lng, e.lngLat.lat]; draw(); };
+        drag = e.features[0].properties.i; dragFrom = e.point; map.getCanvas().style.cursor = "grabbing"; };
+      const move = (e) => { if (drag < 0) return;
+        if (!map._moved) { // a finger wobbles a little during a tap: only a move of 8+ pixels is a drag
+          if (dragFrom && Math.hypot(e.point.x - dragFrom.x, e.point.y - dragFrom.y) < 8) return;
+          change(); map._moved = true; }
+        line[drag] = [e.lngLat.lng, e.lngLat.lat]; draw(); };
       const end = () => { if (drag < 0) return; const i = drag, moved = map._moved; drag = -1; map._moved = false; map.getCanvas().style.cursor = "";
         if (!moved) {
           if (lastTap.i === i && Date.now() - lastTap.t < 700) return; // the same tap again (phones send touch + mouse): count it once
