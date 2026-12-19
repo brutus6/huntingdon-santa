@@ -121,7 +121,10 @@
                                       : { pitch: 0, zoom: 17, padding: PAD0 }); // 3D: tilted, car low on screen to see further ahead
   let D, R, map, car, fixes = bufs.sleigh, prog = 0, progT = 0, offCount = 0, muted = false, following = true, said = {}, demoT0 = 0, demoReal0 = 0;
   const now = () => (DEMO ? demoT0 + (Date.now() / 1000 - demoReal0) * SPEEDUP : Date.now() / 1000);
-  const roundStart = () => new Date(`${R.date}T${R.start}:00`).getTime() / 1000;
+  // tonight's round (or a demo): timed from its start time; any other night's route (a practice drive): from pressing Start
+  // or picking it (Tom, 19 Dec: testing on the 17 Dec route showed "47:23 of 2:00")
+  let practice0 = 0;
+  const roundStart = () => (DEMO || R.date === new Date().toLocaleDateString("en-CA") ? new Date(`${R.date}T${R.start}:00`).getTime() / 1000 : (practice0 ||= now()));
 
   function speak(text) {
     if (muted || !("speechSynthesis" in window)) return;
@@ -291,7 +294,7 @@
     setTimeout(poll, DEMO ? Math.max(100, Math.min(1000, 2000 / SPEEDUP)) : 3000);
   }
   function choose(i) {
-    R = D.rounds[i]; prog = 0; progT = 0; offCount = 0; said = {}; demoI = 0; bufs.sleigh.length = 0; bufs.device.length = 0; since = 0;
+    R = D.rounds[i]; practice0 = 0; prog = 0; progT = 0; offCount = 0; said = {}; demoI = 0; bufs.sleigh.length = 0; bufs.device.length = 0; since = 0;
     if (map && map.getSource("route")) {
       map.getSource("route").setData({ type: "Feature", geometry: { type: "LineString", coordinates: R.line } });
       const b = new maplibregl.LngLatBounds(); R.line.forEach((p) => b.extend(p)); map.fitBounds(b, { padding: 40, duration: 0 });
