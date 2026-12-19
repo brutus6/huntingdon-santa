@@ -9,7 +9,9 @@
 <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
 <!-- Drivers' sat nav (Tom, 17 Dec 2026). Follows the sleigh tracker along tonight's drawn route (nav/routes.json, made by
      nav_build.py on the NAS), speaks the turns, shows speed, time and progress. Open with the driver link: /nav/?k=KEY
-     (the key is remembered on the tablet). ?demo=1 replays the Hartford round of 17 Dec. Not linked, not indexed. -->
+     (the key is remembered on the tablet). The 🛷/📱 button (19 Dec, Tom) switches the position between the sleigh tracker
+     and the tablet's own GPS (more accurate for turns); with the tablet's GPS blocked or silent it uses the tracker. 🗺️ 2D/3D
+     tilts the map to look ahead. ?demo=YYYY-MM-DD drives that night's route at its planned pace. ?demo=1 replays the Hartford round of 17 Dec. Not linked, not indexed. -->
 <style>
   :root { --bg: #111418; --panel: #1b2027; --ink: #f4f1ec; --muted: #9aa3ad; --red: #e0242f; --gold: #f2c14e; --green: #2fbf62; --amber: #f2a33a; }
   * { box-sizing: border-box; }
@@ -44,7 +46,7 @@
   #start button { background: var(--green); color: #fff; border: 0; border-radius: 16px; padding: 18px 34px; font: 800 24px system-ui, sans-serif; }
   #start p { max-width: 520px; color: var(--muted); margin: 0; }
   #start[hidden], [hidden] { display: none !important; } /* "display: flex" above would otherwise keep the Start screen showing */
-  .car { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 34px solid var(--red);
+  .car { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 34px solid #2b7cff;
          filter: drop-shadow(0 0 3px #fff) drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
   .demo { position: fixed; top: 10px; left: 10px; background: var(--gold); color: #111; font-weight: 800; padding: 4px 10px; border-radius: 8px; z-index: 5; }
   .maplibregl-ctrl-attrib { font-size: 10px; }
@@ -68,7 +70,9 @@
     <div class="bar" aria-hidden="true"><i id="prog"></i></div>
     <div class="row">
       <select id="pick" aria-label="Round"></select>
+      <button type="button" id="src" aria-pressed="false">🛷 Sleigh tracker</button>
       <button type="button" id="mute" aria-pressed="false">🔊 Voice on</button>
+      <button type="button" id="view" aria-pressed="false">🗺️ 2D</button>
       <button type="button" id="follow" aria-pressed="true">🎯 Follow</button>
       <button type="button" id="full">⛶ Full screen</button>
     </div>
@@ -83,9 +87,11 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
-  const DEMO = q.get("demo") === "1", SPEEDUP = DEMO ? Number(q.get("x") || 4) : 1;
+  // ?demo=1 replays the real Hartford trail (demo.json); ?demo=YYYY-MM-DD drives that night's route at its planned pace (Tom, 19 Dec)
+  const DEMO_DATE = /^\d{4}-\d{2}-\d{2}$/.test(q.get("demo") || "") ? q.get("demo") : null;
+  const DEMO = q.get("demo") === "1" || !!DEMO_DATE, SPEEDUP = DEMO ? Number(q.get("x") || (DEMO_DATE ? 10 : 4)) : 1;
   let KEY = q.get("k") || ""; try { if (KEY) localStorage.setItem("santa-nav-key", KEY); else KEY = localStorage.getItem("santa-nav-key") || ""; } catch (_) {}
-  if (q.get("k")) history.replaceState(null, "", location.pathname + (DEMO ? "?demo=1" : "")); // don't leave the key on screen
+  if (q.get("k")) history.replaceState(null, "", location.pathname + (DEMO ? "?demo=" + q.get("demo") : "")); // don't leave the key on screen
   const base = "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/";
   const load = (tag, attrs) => new Promise((ok, bad) => { const e = Object.assign(document.createElement(tag), attrs, { crossOrigin: "anonymous", onload: ok, onerror: bad }); document.head.append(e); });
   const M = (a, b) => { const x = (b[0] - a[0]) * Math.PI / 180 * Math.cos((a[1] + b[1]) * Math.PI / 360), y = (b[1] - a[1]) * Math.PI / 180; return 6371000 * Math.hypot(x, y); }; // [lon, lat]
@@ -96,7 +102,15 @@
   const distText = (m) => (m >= 1000 ? `${(m / 1609.34).toFixed(1)} mi` : `${Math.max(0, Math.round(m / 10) * 10)} m`);
   const ARROW = { left: "⬅️", right: "➡️", "slight left": "↖️", "slight right": "↗️", "sharp left": "↩️", "sharp right": "↪️", continue: "⬆️", uturn: "🔄", start: "⬆️", finish: "🏁" };
 
-  let D, R, map, car, fixes = [], prog = 0, progT = 0, offCount = 0, muted = false, following = true, said = {}, demoT0 = 0, demoReal0 = 0;
+  // where positions come from: the sleigh tracker feed, or this tablet's own GPS (Tom, 19 Dec). The tablet's GPS is used while
+  // it has a fix from the last 20 s; otherwise (blocked, no signal, no GPS in the tablet) the sleigh tracker is used.
+  let MODE = "sleigh"; try { MODE = localStorage.getItem("santa-nav-src") === "device" ? "device" : "sleigh"; } catch (_) {}
+  const bufs = { sleigh: [], device: [] };
+  let using = "sleigh", watchId = null, devErr = "", devAcc = null, feedErr = "";
+  let VIEW3D = false; try { VIEW3D = localStorage.getItem("santa-nav-3d") === "1"; } catch (_) {}
+  const camera = () => (VIEW3D ? { pitch: 55, padding: { top: Math.round(($("map").clientHeight || 600) * 0.45), bottom: 0, left: 0, right: 0 } }
+                               : { pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); // 3D: tilted, car low on screen to see further ahead
+  let D, R, map, car, fixes = bufs.sleigh, prog = 0, progT = 0, offCount = 0, muted = false, following = true, said = {}, demoT0 = 0, demoReal0 = 0;
   const now = () => (DEMO ? demoT0 + (Date.now() / 1000 - demoReal0) * SPEEDUP : Date.now() / 1000);
   const roundStart = () => new Date(`${R.date}T${R.start}:00`).getTime() / 1000;
 
@@ -124,12 +138,41 @@
     }
     return best;
   }
-  function onFix(f) { // f = [lat, lon, t, speed m/s]
-    const p = [f[1], f[0]], last = fixes[fixes.length - 1];
+  function pickSource() {
+    const d = bufs.device[bufs.device.length - 1];
+    const u = MODE === "device" && d && now() - d[2] < 20 ? "device" : "sleigh";
+    if (u !== using) { using = u; offCount = 0; }
+    fixes = bufs[using];
+  }
+  function onFix(f, from = "sleigh") { // f = [lat, lon, t, speed m/s]
+    const buf = bufs[from], last = buf[buf.length - 1];
     if (last && f[2] <= last[2]) return;
-    fixes.push(f); if (fixes.length > 60) fixes.shift();
-    const m = match(p);
+    buf.push(f); if (buf.length > 60) buf.shift();
+    pickSource(); if (from !== using) return;
+    const p = [f[1], f[0]], m = match(p);
     if (m) { prog = Math.max(prog - 80, m.d); progT = f[2]; offCount = 0; } else offCount++;
+  }
+  function onDevice(pos) {
+    const c = pos.coords, t = pos.timestamp / 1000; devErr = ""; devAcc = c.accuracy;
+    if (c.accuracy > 60) return; // too rough to place the car on the right road
+    const prev = bufs.device[bufs.device.length - 1];
+    let v = typeof c.speed === "number" && !isNaN(c.speed) ? c.speed : null;
+    if (v == null) v = prev && t > prev[2] ? M([prev[1], prev[0]], [c.longitude, c.latitude]) / (t - prev[2]) : 0;
+    onFix([c.latitude, c.longitude, t, v], "device");
+  }
+  function onDeviceErr(e) {
+    devErr = e.code === 1 ? "Tablet location is blocked (allow it in the browser's site settings)" : e.code === 2 ? "Tablet has no GPS position" : "Tablet GPS timed out";
+  }
+  function setMode(m) {
+    MODE = m; try { localStorage.setItem("santa-nav-src", m); } catch (_) {}
+    $("src").textContent = m === "device" ? "📱 This tablet's GPS" : "🛷 Sleigh tracker";
+    $("src").setAttribute("aria-pressed", String(m === "device"));
+    if (m === "device" && watchId == null) {
+      if (!("geolocation" in navigator)) devErr = "This tablet has no location service";
+      else watchId = navigator.geolocation.watchPosition(onDevice, onDeviceErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    }
+    if (m === "sleigh" && watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; bufs.device.length = 0; devErr = ""; }
+    pickSource(); if (R) tick();
   }
   // where to draw the car now: last matched point, moved on at its speed until the next fix (up to 60 m)
   function shownProg() {
@@ -144,18 +187,26 @@
   }
   function tick() {
     if (!R) return;
+    pickSource();
     const t = now(), f = fixes[fixes.length - 1], age = f ? t - f[2] : Infinity, sp = shownProg();
     $("clock").textContent = clockText(t);
     // tracker status
-    const st = $("status");
-    if (!f) { st.className = "status warn"; st.textContent = "Tracker: waiting for the sleigh phone…"; }
+    const st = $("status"), fallback = MODE === "device" && using === "sleigh";
+    const why = fallback ? `${devErr || (bufs.device.length ? "Tablet GPS lost" : "Tablet GPS: no fix yet")}, so using the sleigh tracker. ` : "";
+    if (using === "device") {
+      if (age > 8) { st.className = "status warn"; st.textContent = `Tablet GPS slow: ${Math.round(age)} s ago`; }
+      else if (offCount >= 2) { st.className = "status warn"; st.textContent = "Off the planned route (tablet GPS)"; }
+      else { st.className = "status ok"; st.textContent = `📱 Tablet GPS OK${devAcc ? ` · ±${Math.round(devAcc)} m` : ""}`; }
+    }
+    else if (feedErr) { st.className = "status bad"; st.textContent = why + feedErr; }
+    else if (!f) { st.className = "status warn"; st.textContent = why + "Tracker: waiting for the sleigh phone…"; }
     else if (frozen()) { st.className = "status bad"; st.textContent = "⚠️ Tracker not updating (GPS frozen). Check the sleigh phone."; }
     else if (age > 90) { st.className = "status bad"; st.textContent = `⚠️ No tracker position for ${Math.round(age / 60)} min. Check the sleigh phone.`; }
-    else if (offCount >= 2) { st.className = "status warn"; st.textContent = "Off the planned route"; }
+    else if (offCount >= 2) { st.className = "status warn"; st.textContent = why + "Off the planned route"; }
     else if (age > 30) { st.className = "status warn"; st.textContent = `Tracker slow: ${Math.round(age)} s ago`; }
-    else { st.className = "status ok"; st.textContent = `Tracker OK · ${Math.max(0, Math.round(age))} s ago`; }
+    else { st.className = fallback ? "status warn" : "status ok"; st.textContent = why + `Tracker OK · ${Math.max(0, Math.round(age))} s ago`; }
     // speed
-    const mph = f && typeof f[3] === "number" && age < 30 ? f[3] * 2.23694 : null;
+    const mph = f && typeof f[3] === "number" && age < (using === "device" ? 10 : 30) ? f[3] * 2.23694 : null;
     $("speed").innerHTML = `${mph == null ? "–" : mph.toFixed(mph < 10 ? 1 : 0)} <small>mph</small>`;
     $("speed").classList.toggle("fast", mph != null && mph > 6);
     // next turns
@@ -188,7 +239,7 @@
       car.setLngLat(off ? [f[1], f[0]] : a.p).setRotation(off && fixes.length > 1 ? brg([fixes[fixes.length - 2][1], fixes[fixes.length - 2][0]], [f[1], f[0]]) : a.heading);
       map.getSource("done").setData({ type: "Feature", geometry: { type: "LineString", coordinates: R.line.slice(0, a.i).concat([a.p]) } });
       map.getSource("ahead").setData({ type: "Feature", geometry: { type: "LineString", coordinates: [a.p].concat(R.line.slice(a.i)) } });
-      if (following && f) map.easeTo({ center: off ? [f[1], f[0]] : a.p, bearing: off ? map.getBearing() : a.heading, zoom: 17, duration: 900 });
+      if (following && f) map.easeTo({ center: off ? [f[1], f[0]] : a.p, bearing: off ? map.getBearing() : a.heading, zoom: VIEW3D ? 17.5 : 17, ...camera(), duration: 900 });
     }
   }
   // positions: the website's driver feed every 3 s (or the demo replay)
@@ -199,7 +250,8 @@
     } else {
       try {
         const r = await fetch(`/api/sleigh.php?action=nav&k=${encodeURIComponent(KEY)}&since=${since}&_=${Date.now()}`, { cache: "no-store" });
-        if (r.status === 403) { $("status").className = "status bad"; $("status").textContent = KEY ? "This tablet needs the driver link again (key not accepted)." : "Open the driver link from Tom, or sign in to the admin area first."; return setTimeout(poll, 30000); }
+        if (r.status === 403) { feedErr = KEY ? "Sleigh tracker: this tablet needs the driver link again (key not accepted)." : "Sleigh tracker: open the driver link from Tom, or sign in to the admin area first."; return setTimeout(poll, 30000); }
+        feedErr = "";
         const j = await r.json();
         (j.points || []).forEach((f) => { onFix(f); since = Math.max(since, f[2]); });
       } catch (_) { /* no signal: try again */ }
@@ -207,7 +259,7 @@
     setTimeout(poll, DEMO ? 1000 : 3000);
   }
   function choose(i) {
-    R = D.rounds[i]; prog = 0; progT = 0; offCount = 0; said = {}; fixes = []; since = 0;
+    R = D.rounds[i]; prog = 0; progT = 0; offCount = 0; said = {}; bufs.sleigh.length = 0; bufs.device.length = 0; since = 0;
     if (map && map.getSource("route")) {
       map.getSource("route").setData({ type: "Feature", geometry: { type: "LineString", coordinates: R.line } });
       const b = new maplibregl.LngLatBounds(); R.line.forEach((p) => b.extend(p)); map.fitBounds(b, { padding: 40, duration: 0 });
@@ -223,7 +275,7 @@
       map.addSource("done", { type: "geojson", data: empty }); map.addSource("ahead", { type: "geojson", data: empty });
       const lay = { layout: { "line-join": "round", "line-cap": "round" } };
       map.addLayer({ id: "route", type: "line", source: "route", ...lay, paint: { "line-color": "#ffffff", "line-width": 11, "line-opacity": 0.5 } });
-      map.addLayer({ id: "done", type: "line", source: "done", ...lay, paint: { "line-color": "#7d8790", "line-width": 6 } });
+      map.addLayer({ id: "done", type: "line", source: "done", ...lay, paint: { "line-color": "#2fbf62", "line-width": 7 } });
       map.addLayer({ id: "ahead", type: "line", source: "ahead", ...lay, paint: { "line-color": "#e0242f", "line-width": 7 } });
       const el = document.createElement("div"); el.className = "car"; car = new maplibregl.Marker({ element: el, rotationAlignment: "map" }).setLngLat(R.line[0]).addTo(map);
       const b = new maplibregl.LngLatBounds(); R.line.forEach((p) => b.extend(p)); map.fitBounds(b, { padding: 40, duration: 0 });
@@ -231,8 +283,12 @@
     map.on("dragstart", () => { following = false; $("follow").setAttribute("aria-pressed", "false"); });
   }
   $("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔇 Voice off" : "🔊 Voice on"; $("mute").setAttribute("aria-pressed", String(muted)); if (muted) speechSynthesis.cancel(); };
+  const showView = () => { $("view").textContent = VIEW3D ? "🗺️ 3D" : "🗺️ 2D"; $("view").setAttribute("aria-pressed", String(VIEW3D)); };
+  $("view").onclick = () => { VIEW3D = !VIEW3D; try { localStorage.setItem("santa-nav-3d", VIEW3D ? "1" : "0"); } catch (_) {} showView(); if (map) map.easeTo({ ...camera(), duration: 600 }); };
+  showView();
   $("follow").onclick = () => { following = !following; $("follow").setAttribute("aria-pressed", String(following)); };
   $("full").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()).catch?.(() => {});
+  $("src").onclick = () => setMode(MODE === "device" ? "sleigh" : "device");
   $("pick").onchange = (e) => choose(Number(e.target.value));
 
   // no key: fine for a signed-in admin (Admin → Drivers' sat nav); otherwise the feed says 403 and the page asks for the driver link
@@ -240,20 +296,27 @@
     load("link", { rel: "stylesheet", href: base + "maplibre-gl.min.css", integrity: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" }),
     load("script", { src: base + "maplibre-gl.min.js", integrity: "sha384-wKwaXzAgxjs73Rmz8mQmiFKDr6rj3hwvB/ipG9tAVnjJy1Z5F2iNiH1J1czmn0qr" }),
     fetch("routes.json", { cache: "no-cache" }).then((r) => r.json()),
-    DEMO ? fetch("demo.json", { cache: "no-cache" }).then((r) => r.json()) : null,
+    DEMO && !DEMO_DATE ? fetch("demo.json", { cache: "no-cache" }).then((r) => r.json()) : null,
   ]).then(([, , routes, demo]) => {
     D = routes; if (demo) D.points = demo.points;
     const today = new Date().toISOString().slice(0, 10);
-    let i = DEMO ? D.rounds.findIndex((r) => r.date === demo.date) : D.rounds.findIndex((r) => r.date === today);
+    let i = DEMO ? D.rounds.findIndex((r) => r.date === (DEMO_DATE || demo.date)) : D.rounds.findIndex((r) => r.date === today);
     if (i < 0) i = D.rounds.findIndex((r) => r.date >= today); if (i < 0) i = D.rounds.length - 1;
     D.rounds.forEach((r, k) => $("pick").append(new Option(`${new Date(r.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${r.area}`, k)));
     $("pick").value = i; R = D.rounds[i];
-    if (DEMO) { document.body.insertAdjacentHTML("beforeend", `<div class="demo">DEMO ×${SPEEDUP}</div>`); }
+    if (DEMO_DATE) { // a pretend drive along the route: a fix every 4 s at the round's average pace, from its start time
+      const pace = R.length / (R.minutes * 60), t0 = roundStart(); D.points = [];
+      for (let s = 0; s * pace <= R.length + 4 * pace; s += 4) { const a = at(s * pace); D.points.push([a.p[1], a.p[0], t0 + s, pace]); }
+      $("pick").disabled = true;
+    }
+    $("src").textContent = MODE === "device" ? "📱 This tablet's GPS" : "🛷 Sleigh tracker"; $("src").setAttribute("aria-pressed", String(MODE === "device"));
+    if (DEMO) { $("src").disabled = true; document.body.insertAdjacentHTML("beforeend", `<div class="demo">DEMO ×${SPEEDUP}</div>`); }
     startMap();
     $("go").onclick = async () => {
       $("start").hidden = true; $("start").style.display = "none";
       if (map) setTimeout(() => map.resize(), 50);
       if (DEMO) { demoT0 = D.points[0][2] - 20; demoReal0 = Date.now() / 1000; }
+      if (!DEMO) setMode(MODE);
       speak(`Sat nav ready. ${R.area} round.`);
       try { await navigator.wakeLock?.request("screen"); } catch (_) {}
       poll(); setInterval(tick, 1000); tick();
