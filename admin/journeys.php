@@ -54,6 +54,7 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
   .bar button, .bar select { font: inherit; border-radius: 10px; border: 1px solid #d8c9bd; background: #fff; padding: 9px 12px; font-weight: 600; cursor: pointer; }
   .bar button:disabled { opacity: .4; cursor: default; }
   .bar button.go { background: #1d6b3a; color: #fff; border-color: #1d6b3a; }
+  .bar button.on { background: #e3f6e9; border-color: #2bb35a; color: #145a2d; }
   .bar button.warn { color: #a3172b; }
   .hint { font-size: .9rem; color: #6b5d56; margin: 6px 0; }
   .msg { font-weight: 700; margin: 6px 0; min-height: 1.3em; }
@@ -73,7 +74,8 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
   <div id="emap" role="region" aria-label="Route editor map"></div>
   <p class="msg" id="msg" aria-live="polite"></p>
   <div class="bar">
-    <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="snap" checked> Snap to roads</label>
+    <button type="button" id="snap" class="on" aria-pressed="true">🧲 Snap to roads: On</button>
+    <button type="button" id="b-tidy">🧹 Tidy waypoints</button>
   </div>
   <div class="bar">
     <button type="button" id="b-del" disabled>🗑️ Delete dot</button>
@@ -93,7 +95,7 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     <b>Delete before / after</b> trims the start or end. Select <b>two</b> dots: <b>Delete between</b> removes everything between them and joins
     them along the roads; <b>Re-route between 2 dots</b> redraws a wrong stretch along the most direct streets. <b>Fix straight bits</b> makes
     every long straight jump follow the roads. Bits you don't touch stay exactly as they were. Turn <b>Snap to roads</b> off for an off-road bit
-    (a car park, a green). Tap the map to clear the selection. Zoom in to see the dots numbered.<br>
+    (a car park, a green). <b>Tidy waypoints</b> removes dots that aren't needed (on straight bits or bunched up) without changing the route. Tap the map to clear the selection. Zoom in to see the dots numbered.<br>
     After saving, a past round's journey picture, page, the all-rounds map and the season report update within about 10 minutes;
     for a round still to come <b>(planned route)</b>, the drivers' sat nav and the dashed line on the all-rounds map update
     (not during a round: then just after 8:45pm). The original is always kept.</p>
@@ -168,7 +170,7 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     return path.map((p) => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]);
   }
   async function reroute(i, force) {
-    if (i < 0 || i >= segs.length || (!force && !$("snap").checked)) return;
+    if (i < 0 || i >= segs.length || (!force && !snapOn())) return;
     const A = wps[i], B = wps[i + 1];
     pending++; buttons();
     try {
@@ -191,6 +193,19 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     return j;
   }
   const pair = () => [...sel].sort((x, y) => x - y);
+  const snapOn = () => $("snap").getAttribute("aria-pressed") === "true";
+  $("snap").onclick = () => { const on = !snapOn(); $("snap").setAttribute("aria-pressed", String(on)); $("snap").classList.toggle("on", on);
+    $("snap").textContent = `🧲 Snap to roads: ${on ? "On" : "Off"}`;
+    msg(on ? "Snap to roads is on: edits follow the streets." : "Snap to roads is off: edits join with straight lines (for an off-road bit)."); };
+  // fewer, better-spaced dots; the route itself stays exactly the same (the path between dots is kept)
+  $("b-tidy").onclick = () => {
+    const line = flat(), before = wps.length;
+    let idx = keepIdx(line, 35);                                   // a dot only where the route really turns
+    idx = idx.filter((k, n) => n === 0 || n === idx.length - 1 || M(line[idx[n - 1]], line[k]) > 25); // and not bunched up
+    if (idx.length >= before) { msg("Already tidy: no dots to remove."); return; }
+    change(); wps = idx.map((k) => line[k]); segs = idx.slice(1).map((j, k) => line.slice(idx[k], j + 1)); sel = [];
+    msg(`Tidied: ${before} → ${wps.length} dots. The route is exactly the same.`); draw();
+  };
   $("b-del").onclick = () => { const k = sel[0]; change();
     if (k === 0) { wps.shift(); segs.shift(); } else if (k === wps.length - 1) { wps.pop(); segs.pop(); }
     else { wps.splice(k, 1); segs.splice(k - 1, 2, [wps[k - 1], wps[k]]); reroute(k - 1); }
