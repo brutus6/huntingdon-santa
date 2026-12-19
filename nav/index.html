@@ -107,7 +107,7 @@
   let MODE = "sleigh"; try { MODE = localStorage.getItem("santa-nav-src") === "device" ? "device" : "sleigh"; } catch (_) {}
   const bufs = { sleigh: [], device: [] };
   let using = "sleigh", watchId = null, devErr = "", devAcc = null, feedErr = "";
-  let VIEW3D = false; try { VIEW3D = localStorage.getItem("santa-nav-3d") === "1"; } catch (_) {}
+  let VIEW3D = true; try { VIEW3D = localStorage.getItem("santa-nav-3d") !== "0"; } catch (_) {} // 3D unless this tablet chose 2D (Tom, 19 Dec)
   const camera = () => (VIEW3D ? { pitch: 55, padding: { top: Math.round(($("map").clientHeight || 600) * 0.45), bottom: 0, left: 0, right: 0 } }
                                : { pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); // 3D: tilted, car low on screen to see further ahead
   let D, R, map, car, fixes = bufs.sleigh, prog = 0, progT = 0, offCount = 0, muted = false, following = true, said = {}, demoT0 = 0, demoReal0 = 0;
