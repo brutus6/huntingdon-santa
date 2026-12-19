@@ -70,11 +70,14 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
   <div id="emap" role="region" aria-label="Route editor map"></div>
   <p class="msg" id="msg" aria-live="polite"></p>
   <div class="bar">
-    <button type="button" id="b-del" disabled>🗑️ Delete point</button>
+    <label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="snap" checked> Snap to roads</label>
+  </div>
+  <div class="bar">
+    <button type="button" id="b-del" disabled>🗑️ Delete dot</button>
     <button type="button" id="b-start" disabled class="warn">✂️ Delete before</button>
     <button type="button" id="b-end" disabled class="warn">✂️ Delete after</button>
-    <button type="button" id="b-between" disabled class="warn">✂️ Delete section</button>
-    <button type="button" id="b-roads" disabled>🛣️ Follow the roads</button>
+    <button type="button" id="b-between" disabled class="warn">✂️ Delete between</button>
+    <button type="button" id="b-roads" disabled>🛣️ Re-route between 2 dots</button>
     <button type="button" id="b-fixall">🛣️ Fix straight bits</button>
   </div>
   <div class="bar">
@@ -82,9 +85,12 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     <button type="button" id="b-save" class="go" disabled>💾 Save</button>
     <button type="button" id="b-reset" class="warn">Reset to original</button>
   </div>
-  <p class="hint"><b>How:</b> drag a dot to move it · tap the red line to add a dot · tap a dot to select it (it turns yellow), then
-    <b>Delete point</b>, or <b>Delete before / after</b> to trim the start or end. Select <b>two</b> dots for <b>Delete section</b> (removes
-    everything between them) or <b>Follow the roads</b> (redraws that bit along the streets). <b>Fix straight bits</b> does that for every long straight jump at once. Tap the map to clear the selection.
+  <p class="hint"><b>How:</b> the dots are waypoints. <b>Drag a dot</b> and, with <b>Snap to roads</b> on, the route on both sides of it follows the
+    streets. <b>Tap the red line</b> to add a dot. <b>Tap a dot</b> to select it (yellow): <b>Delete dot</b> joins its neighbours along the roads;
+    <b>Delete before / after</b> trims the start or end. Select <b>two</b> dots: <b>Delete between</b> removes everything between them and joins
+    them along the roads; <b>Re-route between 2 dots</b> redraws a wrong stretch along the most direct streets. <b>Fix straight bits</b> makes
+    every long straight jump follow the roads. Bits you don't touch stay exactly as they were. Turn <b>Snap to roads</b> off for an off-road bit
+    (a car park, a green). Tap the map to clear the selection.<br>
     After saving, a past round's journey picture, page, the all-rounds map and the season report update within about 10 minutes;
     for a round still to come <b>(planned route)</b>, the drivers' sat nav and the dashed line on the all-rounds map update
     (not during a round: then just after 8:45pm). The original is always kept.</p>
@@ -98,42 +104,69 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
   const base = "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.2/";
   const load = (tag, attrs) => new Promise((ok, bad) => { const e = Object.assign(document.createElement(tag), attrs, { crossOrigin: "anonymous", onload: ok, onerror: bad }); document.head.append(e); });
   const M = (a, b) => { const x = (b[0] - a[0]) * Math.PI / 180 * Math.cos((a[1] + b[1]) * Math.PI / 360), y = (b[1] - a[1]) * Math.PI / 180; return 6371000 * Math.hypot(x, y); };
-  const miles = (l) => l.reduce((s, p, i) => (i ? s + M(l[i - 1], p) : 0), 0) / 1609.34;
+  const len = (l) => l.reduce((s, p, i) => (i ? s + M(l[i - 1], p) : 0), 0);
   const nice = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  // fewer dots to drag: drop points that sit within 8 m of a straight line (Douglas-Peucker)
-  function simplify(pts, tol = 8) {
-    if (pts.length < 3) return pts.slice();
+  const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+  // which points to keep as waypoints: Douglas-Peucker indices (a waypoint where the route turns by more than tol metres)
+  function keepIdx(pts, tol) {
+    if (pts.length < 3) return pts.map((_, i) => i);
     const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
     const st = [[0, pts.length - 1]];
     const off = (p, a, b) => { const kx = Math.cos(a[1] * Math.PI / 180) * 111320, ky = 110540;
-      const ax = 0, ay = 0, bx = (b[0] - a[0]) * kx, by = (b[1] - a[1]) * ky, px = (p[0] - a[0]) * kx, py = (p[1] - a[1]) * ky;
+      const bx = (b[0] - a[0]) * kx, by = (b[1] - a[1]) * ky, px = (p[0] - a[0]) * kx, py = (p[1] - a[1]) * ky;
       const L = bx * bx + by * by, t = L ? Math.max(0, Math.min(1, (px * bx + py * by) / L)) : 0; return Math.hypot(px - t * bx, py - t * by); };
     while (st.length) { const [i, j] = st.pop(); let m = -1, md = 0;
       for (let k = i + 1; k < j; k++) { const d = off(pts[k], pts[i], pts[j]); if (d > md) { md = d; m = k; } }
       if (md > tol) { keep[m] = 1; st.push([i, m], [m, j]); } }
-    return pts.filter((_, i) => keep[i]);
+    return pts.map((_, i) => i).filter((i) => keep[i]);
   }
-  let R = [], cur = null, line = [], orig = [], undo = [], sel = [], map, dirty = false, drag = -1;
+  // the route: waypoints (dots) and, between each pair, the exact path (segs[i] runs from wps[i] to wps[i+1])
+  let R = [], cur = null, wps = [], segs = [], undo = [], sel = [], map, dirty = false, drag = -1, pending = 0;
+  const flat = () => { const out = wps.length ? [wps[0]] : []; segs.forEach((s) => out.push(...s.slice(1))); return out; };
+  function setRoute(line) { // waypoints every turn of ~20 m; the path between them stays exactly as it was
+    const idx = keepIdx(line, 20);
+    wps = idx.map((i) => line[i]); segs = idx.slice(1).map((j, k) => line.slice(idx[k], j + 1));
+  }
   const msg = (t, ok = true) => { $("msg").textContent = t; $("msg").className = "msg " + (ok ? "ok" : "bad"); };
   function buttons() {
-    const one = sel.length === 1, two = sel.length === 2;
-    $("b-del").disabled = !one || line.length <= 2; $("b-start").disabled = !one || sel[0] === 0; $("b-end").disabled = !one || sel[0] === line.length - 1;
-    $("b-between").disabled = !two || Math.abs(sel[0] - sel[1]) < 2; $("b-roads").disabled = !two;
-    $("b-undo").disabled = !undo.length; $("b-save").disabled = !dirty;
-    $("state").innerHTML = cur ? `${miles(line).toFixed(1)} miles · ${line.length} dots` + (sel.length ? ` · <b>${sel.length} selected</b>` : "") + (EDITS[cur.date] && !EDITS[cur.date].reset ? ' <span class="tag">edited</span>' : "") + (dirty ? ' <span class="tag">not saved</span>' : "") : "";
+    const one = sel.length === 1, two = sel.length === 2, [a, b] = [...sel].sort((x, y) => x - y);
+    $("b-del").disabled = !one || wps.length <= 2; $("b-start").disabled = !one || sel[0] === 0; $("b-end").disabled = !one || sel[0] === wps.length - 1;
+    $("b-between").disabled = !two || b - a < 2; $("b-roads").disabled = !two;
+    $("b-undo").disabled = !undo.length; $("b-save").disabled = !dirty || pending > 0;
+    $("state").innerHTML = cur ? `${(len(flat()) / 1609.34).toFixed(1)} miles · ${wps.length} dots` + (sel.length ? ` · <b>${sel.length} selected</b>` : "")
+      + (EDITS[cur.date] && !EDITS[cur.date].reset ? ' <span class="tag">edited</span>' : "") + (dirty ? ' <span class="tag">not saved</span>' : "")
+      + (pending ? ' <span class="tag">following the roads…</span>' : "") : "";
   }
   function draw() {
     if (!map || !map.getSource("line")) return;
-    map.getSource("line").setData({ type: "Feature", geometry: { type: "LineString", coordinates: line } });
-    map.getSource("verts").setData({ type: "FeatureCollection", features: line.map((p, i) => ({ type: "Feature", properties: { i, s: sel.includes(i) ? 1 : 0, end: i === 0 ? 1 : i === line.length - 1 ? 2 : 0 }, geometry: { type: "Point", coordinates: p } })) });
+    map.getSource("line").setData({ type: "Feature", geometry: { type: "LineString", coordinates: flat() } });
+    map.getSource("verts").setData({ type: "FeatureCollection", features: wps.map((p, i) => ({ type: "Feature", properties: { i, s: sel.includes(i) ? 1 : 0, end: i === 0 ? 1 : i === wps.length - 1 ? 2 : 0 }, geometry: { type: "Point", coordinates: p } })) });
     buttons();
   }
-  const change = () => { undo.push(JSON.stringify(line)); if (undo.length > 50) undo.shift(); dirty = true; };
+  const change = () => { undo.push(JSON.stringify([wps, segs])); if (undo.length > 60) undo.shift(); dirty = true; };
+  // follow the roads between waypoint i and i+1 (FOSSGIS OSRM, walking routes; only the two points are sent)
+  async function roads(A, B) {
+    const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${A[0]},${A[1]};${B[0]},${B[1]}?overview=full&geometries=geojson`);
+    const j = await r.json(); const path = j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
+    if (!path || path.length < 2) throw new Error("no route");
+    return path.map((p) => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]);
+  }
+  async function reroute(i, force) {
+    if (i < 0 || i >= segs.length || (!force && !$("snap").checked)) return;
+    const A = wps[i], B = wps[i + 1];
+    pending++; buttons();
+    try {
+      const p = await roads(A, B);
+      const k = wps.findIndex((w, n) => same(w, A) && same(wps[n + 1], B)); // still the same pair? (it may have moved meanwhile)
+      if (k >= 0) { segs[k] = [A, ...p.slice(1, -1), B]; }
+    } catch (_) { msg("Couldn't follow the roads for one bit (it stays straight). Try again, or move the dots by hand.", false); }
+    pending--; draw();
+  }
   function choose(i) {
     if (dirty && !confirm("You have changes that aren't saved. Switch round anyway?")) { $("pick").value = R.indexOf(cur); return; }
     cur = R[i]; const e = EDITS[cur.date];
-    orig = cur.line; line = simplify(e && !e.reset && e.line ? e.line : cur.line); undo = []; sel = []; dirty = false; msg("");
-    const b = new maplibregl.LngLatBounds(); line.forEach((p) => b.extend(p)); map.fitBounds(b, { padding: 40, duration: 0 });
+    setRoute(e && !e.reset && e.line ? e.line : cur.line); undo = []; sel = []; dirty = false; msg("");
+    const b = new maplibregl.LngLatBounds(); flat().forEach((p) => b.extend(p)); map.fitBounds(b, { padding: 40, duration: 0 });
     draw();
   }
   async function post(data) {
@@ -141,48 +174,33 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(j.message || "Saving failed. Please try again.");
     return j;
   }
-  $("b-del").onclick = () => { change(); line.splice(sel[0], 1); sel = []; draw(); };
-  $("b-start").onclick = () => { if (!confirm("Delete everything before this dot?")) return; change(); line = line.slice(sel[0]); sel = []; draw(); };
-  $("b-end").onclick = () => { if (!confirm("Delete everything after this dot?")) return; change(); line = line.slice(0, sel[0] + 1); sel = []; draw(); };
-  $("b-between").onclick = () => { const [a, b] = [...sel].sort((x, y) => x - y); change(); line.splice(a + 1, b - a - 1); sel = [a, a + 1]; draw(); };
-  $("b-roads").onclick = async () => {
-    const [a, b] = [...sel].sort((x, y) => x - y), A = line[a], B = line[b];
-    msg("Finding the roads…");
-    try {
-      const mid = await roadsBetween(A, B); change();
-      line.splice(a + 1, b - a - 1, ...mid); sel = []; msg(`Followed the roads (${mid.length + 2} dots). Check it, then Save.`); draw();
-    } catch (_) { msg("Couldn't get the roads just now. Try again, or move the dots by hand.", false); }
-  };
-  // follow the roads for every straight jump longer than 80 m, one at a time (gentle on the free routing service)
-  async function roadsBetween(A, B) {
-    const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${A[0]},${A[1]};${B[0]},${B[1]}?overview=full&geometries=geojson`);
-    const j = await r.json(); const path = j.routes && j.routes[0] && j.routes[0].geometry.coordinates;
-    if (!path || path.length < 2) throw new Error("no route");
-    return simplify(path.map((p) => [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]), 2).slice(1, -1);
-  }
+  const pair = () => [...sel].sort((x, y) => x - y);
+  $("b-del").onclick = () => { const k = sel[0]; change();
+    if (k === 0) { wps.shift(); segs.shift(); } else if (k === wps.length - 1) { wps.pop(); segs.pop(); }
+    else { wps.splice(k, 1); segs.splice(k - 1, 2, [wps[k - 1], wps[k]]); reroute(k - 1); }
+    sel = []; draw(); };
+  $("b-start").onclick = () => { if (!confirm("Delete everything before this dot?")) return; change(); const k = sel[0]; wps = wps.slice(k); segs = segs.slice(k); sel = []; draw(); };
+  $("b-end").onclick = () => { if (!confirm("Delete everything after this dot?")) return; change(); const k = sel[0]; wps = wps.slice(0, k + 1); segs = segs.slice(0, k); sel = []; draw(); };
+  $("b-between").onclick = () => { const [a, b] = pair(); change(); wps.splice(a + 1, b - a - 1); segs.splice(a, b - a, [wps[a], wps[a + 1]]); sel = [a, a + 1]; draw(); reroute(a); };
+  $("b-roads").onclick = () => { const [a, b] = pair(); change(); wps.splice(a + 1, b - a - 1); segs.splice(a, b - a, [wps[a], wps[a + 1]]); sel = []; draw(); reroute(a, true); };
   $("b-fixall").onclick = async () => {
-    const gaps = []; for (let k = 1; k < line.length; k++) if (M(line[k - 1], line[k]) > 80) gaps.push(k);
-    if (!gaps.length) { msg("No long straight bits to fix."); return; }
-    $("b-fixall").disabled = true; change(); let done = 0, failed = 0;
-    for (const k of gaps.reverse()) { // from the end, so earlier positions don't move
-      msg(`Following the roads… ${done + failed + 1} of ${gaps.length}`);
-      try { line.splice(k, 0, ...(await roadsBetween(line[k - 1], line[k]))); done++; } catch (_) { failed++; }
-      draw(); await new Promise((r) => setTimeout(r, 250));
-    }
-    sel = []; draw(); $("b-fixall").disabled = false;
-    msg(`Fixed ${done} straight bit${done === 1 ? "" : "s"}${failed ? `, ${failed} couldn't be fixed (move those dots by hand)` : ""}. Check it, then Save.`, !failed);
+    const todo = segs.map((s, i) => (s.length === 2 && M(s[0], s[1]) > 80 ? i : -1)).filter((i) => i >= 0);
+    if (!todo.length) { msg("No long straight bits to fix."); return; }
+    change(); msg(`Following the roads for ${todo.length} straight bit${todo.length === 1 ? "" : "s"}…`);
+    for (const i of todo) { await reroute(i, true); await new Promise((r) => setTimeout(r, 200)); }
+    msg("Done. Check it, then Save.");
   };
-  $("b-undo").onclick = () => { if (!undo.length) return; line = JSON.parse(undo.pop()); sel = []; dirty = true; draw(); };
+  $("b-undo").onclick = () => { if (!undo.length) return; [wps, segs] = JSON.parse(undo.pop()); sel = []; dirty = true; draw(); };
   $("b-save").onclick = async () => {
-    try { $("b-save").disabled = true; const j = await post({ action: "save", line: JSON.stringify(line) });
-      EDITS[cur.date] = { date: cur.date, line: line.slice(), saved_at: j.saved_at }; dirty = false; undo = [];
+    try { $("b-save").disabled = true; const line = flat(); const j = await post({ action: "save", line: JSON.stringify(line) });
+      EDITS[cur.date] = { date: cur.date, line, saved_at: j.saved_at }; dirty = false; undo = [];
       msg(cur.done ? "Saved. The journey picture, round page and maps update within about 10 minutes." : "Saved. The drivers' sat nav and the dashed line on the all-rounds map update within about 10 minutes."); draw();
     } catch (e) { msg(e.message, false); buttons(); }
   };
   $("b-reset").onclick = async () => {
     if (!confirm("Put this round back to its original route? Your edits to it will be removed.")) return;
-    try { await post({ action: "reset" }); EDITS[cur.date] = { date: cur.date, reset: true }; // planned: back to the Google map route
-      line = simplify(orig); undo = []; sel = []; dirty = false; msg("Back to the original. The website updates within about 10 minutes."); draw();
+    try { await post({ action: "reset" }); EDITS[cur.date] = { date: cur.date, reset: true };
+      setRoute(cur.line); undo = []; sel = []; dirty = false; msg("Back to the original. The website updates within about 10 minutes."); draw();
     } catch (e) { msg(e.message, false); }
   };
   window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
@@ -205,36 +223,37 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
       map.addLayer({ id: "line-hit", type: "line", source: "line", paint: { "line-color": "#000", "line-width": 18, "line-opacity": 0 } });
       map.addLayer({ id: "line", type: "line", source: "line", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#b3121f", "line-width": 4 } });
       map.addLayer({ id: "verts", type: "circle", source: "verts", paint: {
-        "circle-radius": ["case", ["==", ["get", "s"], 1], 9, ["!=", ["get", "end"], 0], 8, 5],
+        "circle-radius": ["case", ["==", ["get", "s"], 1], 10, ["!=", ["get", "end"], 0], 8, 6],
         "circle-color": ["case", ["==", ["get", "s"], 1], "#f2c14e", ["==", ["get", "end"], 1], "#1fa34f", ["==", ["get", "end"], 2], "#111", "#ffffff"],
         "circle-stroke-color": "#b3121f", "circle-stroke-width": 2 } });
-      map.addLayer({ id: "verts-hit", type: "circle", source: "verts", paint: { "circle-radius": 16, "circle-opacity": 0 } });
-      // drag a dot (mouse or finger)
-      let lastTap = { i: -1, t: 0 }, dragFrom = null;
+      map.addLayer({ id: "verts-hit", type: "circle", source: "verts", paint: { "circle-radius": 18, "circle-opacity": 0 } });
+      // drag a dot (mouse or finger); a tap (moved under 8 px) selects it, once (phones also send copied mouse events)
+      let lastTap = { i: -1, t: 0 }, from = null, moved = false;
       const startDrag = (e) => { if (e.points && e.points.length > 1) return; e.preventDefault();
-        if (e.type === "touchstart" && e.originalEvent.cancelable) e.originalEvent.preventDefault(); // no copied mouse events after a tap
-        drag = e.features[0].properties.i; dragFrom = e.point; map.getCanvas().style.cursor = "grabbing"; };
+        if (e.type === "touchstart" && e.originalEvent.cancelable) e.originalEvent.preventDefault();
+        drag = e.features[0].properties.i; from = e.point; moved = false; map.getCanvas().style.cursor = "grabbing"; };
       const move = (e) => { if (drag < 0) return;
-        if (!map._moved) { // a finger wobbles a little during a tap: only a move of 8+ pixels is a drag
-          if (dragFrom && Math.hypot(e.point.x - dragFrom.x, e.point.y - dragFrom.y) < 8) return;
-          change(); map._moved = true; }
-        line[drag] = [e.lngLat.lng, e.lngLat.lat]; draw(); };
-      const end = () => { if (drag < 0) return; const i = drag, moved = map._moved; drag = -1; map._moved = false; map.getCanvas().style.cursor = "";
-        if (!moved) {
-          if (lastTap.i === i && Date.now() - lastTap.t < 700) return; // the same tap again (phones send touch + mouse): count it once
-          lastTap = { i, t: Date.now() };
-          sel = sel.includes(i) ? sel.filter((k) => k !== i) : [...sel, i].slice(-2); draw();
-        } };
+        if (!moved) { if (Math.hypot(e.point.x - from.x, e.point.y - from.y) < 8) return; change(); moved = true; }
+        const p = [e.lngLat.lng, e.lngLat.lat]; wps[drag] = p;
+        if (drag > 0) segs[drag - 1] = [wps[drag - 1], p];               // straight while dragging, roads when let go
+        if (drag < segs.length) segs[drag] = [p, wps[drag + 1]];
+        draw(); };
+      const end = () => { if (drag < 0) return; const i = drag; drag = -1; map.getCanvas().style.cursor = "";
+        if (moved) { moved = false; reroute(i - 1); reroute(i); return; }
+        if (lastTap.i === i && Date.now() - lastTap.t < 700) return;
+        lastTap = { i, t: Date.now() };
+        sel = sel.includes(i) ? sel.filter((k) => k !== i) : [...sel, i].slice(-2); draw(); };
       map.on("mousedown", "verts-hit", startDrag); map.on("touchstart", "verts-hit", startDrag);
       map.on("mousemove", move); map.on("touchmove", move); map.on("mouseup", end); map.on("touchend", end);
       map.on("mouseenter", "verts-hit", () => (map.getCanvas().style.cursor = "grab")); map.on("mouseleave", "verts-hit", () => (map.getCanvas().style.cursor = ""));
-      // tap the line (not a dot): add a dot there; tap the empty map: clear the selection
+      // tap the line (not a dot): add a dot there, keeping the path either side; tap the empty map: clear the selection
       map.on("click", (e) => {
         if (map.queryRenderedFeatures(e.point, { layers: ["verts-hit"] }).length) return;
         if (!map.queryRenderedFeatures(e.point, { layers: ["line-hit"] }).length) { if (sel.length) { sel = []; draw(); } return; }
-        const p = [e.lngLat.lng, e.lngLat.lat]; let best = 1, bd = Infinity;
-        for (let k = 1; k < line.length; k++) { const a = line[k - 1], b = line[k]; const d = M(a, p) + M(p, b) - M(a, b); if (d < bd) { bd = d; best = k; } }
-        change(); line.splice(best, 0, p); sel = [best]; draw();
+        const p = [e.lngLat.lng, e.lngLat.lat]; let bi = 0, bj = 1, bd = Infinity;
+        segs.forEach((s, i) => { for (let j = 1; j < s.length; j++) { const d = M(s[j - 1], p) + M(p, s[j]) - M(s[j - 1], s[j]); if (d < bd) { bd = d; bi = i; bj = j; } } });
+        change(); const s = segs[bi];
+        segs.splice(bi, 1, [...s.slice(0, bj), p], [p, ...s.slice(bj)]); wps.splice(bi + 1, 0, p); sel = [bi + 1]; draw();
       });
       choose(0);
     });
