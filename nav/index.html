@@ -39,6 +39,10 @@
   .status.ok { background: #143d24; color: #bff0cf; }
   .status.warn { background: #4a3410; color: #ffe0a8; }
   .status.bad { background: #5a1414; color: #ffd0d0; }
+  .srcrow { display: flex; gap: 8px; align-items: stretch; }
+  .srcrow .status { flex: 1; }
+  #src { flex: none; background: #2a313a; color: var(--ink); border: 0; border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 800; }
+  #src[aria-pressed="true"] { background: #2b7cff; color: #fff; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .row button, .row select { background: #2a313a; color: var(--ink); border: 0; border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 700; }
   .row button[aria-pressed="true"] { background: var(--gold); color: #111; }
@@ -58,7 +62,7 @@
   <div id="panel">
     <div class="turn" id="turn" aria-live="polite"><div class="arrow" id="arrow">⬆️</div><div><div class="dist" id="dist">–</div><div class="what" id="what">Waiting for the tracker…</div></div></div>
     <div class="then" id="then"></div>
-    <div class="status warn" id="status">Tracker: waiting…</div>
+    <div class="srcrow"><div class="status warn" id="status">Tracker: waiting…</div><button type="button" id="src" aria-pressed="false" title="Where the position comes from">🛷 Sleigh tracker</button></div>
     <div class="grid">
       <div class="box speed"><div class="k">Speed</div><div class="v" id="speed">– <small>mph</small></div></div>
       <div class="box"><div class="k">Time now</div><div class="v" id="clock">–</div></div>
@@ -70,7 +74,6 @@
     <div class="bar" aria-hidden="true"><i id="prog"></i></div>
     <div class="row">
       <select id="pick" aria-label="Round"></select>
-      <button type="button" id="src" aria-pressed="false">🛷 Sleigh tracker</button>
       <button type="button" id="mute" aria-pressed="false">🔊 Voice on</button>
       <button type="button" id="view" aria-pressed="false">🗺️ 2D</button>
       <button type="button" id="follow" aria-pressed="true">🎯 Follow</button>
