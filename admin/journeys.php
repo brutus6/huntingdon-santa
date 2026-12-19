@@ -84,7 +84,8 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
   <p class="hint"><b>How:</b> drag a dot to move it · tap the red line to add a dot · tap a dot to select it (it turns yellow), then
     <b>Delete point</b>, or <b>Delete before / after</b> to trim the start or end. Select <b>two</b> dots for <b>Delete section</b> (removes
     everything between them) or <b>Follow the roads</b> (redraws that bit along the streets). Tap the map to clear the selection.
-    After saving, the round's journey picture, page, the all-rounds map and the season report update within about 10 minutes
+    After saving, a past round's journey picture, page, the all-rounds map and the season report update within about 10 minutes;
+    for a round still to come <b>(planned route)</b>, the drivers' sat nav and the dashed line on the all-rounds map update
     (not during a round: then just after 8:45pm). The original is always kept.</p>
 </div>
 <nav class="who" style="margin-top:16px"><a href="./">← Admin home</a></nav>
@@ -158,12 +159,12 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
   $("b-save").onclick = async () => {
     try { $("b-save").disabled = true; const j = await post({ action: "save", line: JSON.stringify(line) });
       EDITS[cur.date] = { date: cur.date, line: line.slice(), saved_at: j.saved_at }; dirty = false; undo = [];
-      msg(`Saved. The journey picture, round page and maps update within about 10 minutes.`); draw();
+      msg(cur.done ? "Saved. The journey picture, round page and maps update within about 10 minutes." : "Saved. The drivers' sat nav and the dashed line on the all-rounds map update within about 10 minutes."); draw();
     } catch (e) { msg(e.message, false); buttons(); }
   };
   $("b-reset").onclick = async () => {
     if (!confirm("Put this round back to its original route? Your edits to it will be removed.")) return;
-    try { await post({ action: "reset" }); EDITS[cur.date] = { date: cur.date, reset: true };
+    try { await post({ action: "reset" }); EDITS[cur.date] = { date: cur.date, reset: true }; // planned: back to the Google map route
       line = simplify(orig); undo = []; sel = []; dirty = false; msg("Back to the original. The website updates within about 10 minutes."); draw();
     } catch (e) { msg(e.message, false); }
   };
@@ -173,8 +174,8 @@ foreach (glob("$dir/*.json") ?: [] as $f) { $e = json_decode((string) file_get_c
     load("script", { src: base + "maplibre-gl.min.js", integrity: "sha384-wKwaXzAgxjs73Rmz8mQmiFKDr6rj3hwvB/ipG9tAVnjJy1Z5F2iNiH1J1czmn0qr" }),
     fetch("/rounds/all-routes.json?_=" + Date.now(), { cache: "no-store" }).then((r) => r.json()),
   ]).then(([, , all]) => {
-    R = all.filter((r) => r.done);
-    R.forEach((r, i) => $("pick").append(new Option(`${nice(r.date)} · ${r.area}`, i)));
+    R = all; // past rounds (their journey) and rounds still to come (their planned route: sat nav + dashed line)
+    R.forEach((r, i) => $("pick").append(new Option(`${nice(r.date)} · ${r.area}${r.done ? "" : " (planned route)"}`, i)));
     map = new maplibregl.Map({ container: "emap", center: R[0].line[0], zoom: 15, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, touchPitch: false,
       style: { version: 8, sources: { osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap contributors" } },
                layers: [{ id: "osm", type: "raster", source: "osm" }] } });
