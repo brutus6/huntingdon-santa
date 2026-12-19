@@ -36,6 +36,51 @@ function santa_clean(string $s, int $max): string
     return santa_cut($s, $max);
 }
 
+/** Leaders' status message with a little basic HTML (Tom, 19 Dec 2026): <br>, <b>/<strong>, <i>/<em> and <a href="...">.
+ *  Everything else is dropped (tags) or escaped (text). Links: http(s), mailto, tel or /paths only; "tinyurl.com/x" gets https://;
+ *  they open in a new tab. New lines typed in the box become <br>. $max counts the VISIBLE text only. */
+function santa_clean_html(string $s, int $max): string
+{
+    $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/u', ' ', $s) ?? '';
+    $s = preg_replace('~<\s*br\s*/?\s*>[ \t]*\R~iu', '<br>', $s) ?? '';      // "<br>" then Enter = one line break
+    $s = preg_replace('~\R~u', '<br>', trim($s)) ?? '';
+    $s = preg_replace('~<\s*(script|style)\b[^>]*>.*?<\s*/\s*\1\s*>~isu', '', $s) ?? '';   // and whatever was inside them
+    $parts = preg_split('~(<\s*/?\s*[a-z][^<>]*>)~iu', $s, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: []; // "5 < 6" isn't a tag
+    $out = ''; $open = []; $left = $max;
+    foreach ($parts as $p) {
+        if ($left <= 0) break;
+        if (preg_match('~^<\s*/?\s*[a-z][^<>]*>$~iu', $p)) {
+            if (preg_match('~^<\s*br\s*/?\s*>$~i', $p)) { $out .= '<br>'; continue; }
+            if (preg_match('~^<\s*(b|strong|i|em)\s*>$~i', $p, $m)) { $t = strtolower($m[1]); $out .= "<$t>"; $open[] = $t; continue; }
+            if (preg_match('~^<\s*/\s*(b|strong|i|em|a)\s*>$~i', $p, $m)) {
+                $t = strtolower($m[1]);
+                if (in_array($t, $open, true)) { while ($open) { $x = array_pop($open); $out .= "</$x>"; if ($x === $t) break; } }
+                continue;
+            }
+            if (!in_array('a', $open, true) && preg_match('~^<\s*a\s[^>]*?href\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))~i', $p, $m)) {
+                $u = trim(html_entity_decode($m[1] !== '' ? $m[1] : ($m[2] ?? '') . ($m[3] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                if (!preg_match('~^(https?://|mailto:|tel:|/(?!/))~i', $u)) $u = preg_match('~^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:[/?#]|$)~i', $u) ? 'https://' . $u : '';
+                if ($u !== '') { $out .= '<a href="' . htmlspecialchars($u, ENT_QUOTES | ENT_HTML5, 'UTF-8') . '" target="_blank" rel="noopener">'; $open[] = 'a'; }
+            }
+            continue; // any other tag: dropped
+        }
+        $text = preg_replace('/\s+/u', ' ', html_entity_decode($p, ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '';
+        $len = fn(string $t): int => function_exists('mb_strlen') ? mb_strlen($t, 'UTF-8') : strlen($t);
+        if ($len($text) > $left) $text = santa_cut($text, $left);
+        $left -= $len($text);
+        $out .= htmlspecialchars($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+    while ($open) $out .= '</' . array_pop($open) . '>';
+    $out = preg_replace('~(?:<br>\s*){3,}~', '<br><br>', $out) ?? '';
+    return trim(preg_replace('~^(?:\s*<br>)+|(?:<br>\s*)+$~', '', $out) ?? '');
+}
+/** The same message as plain text (phone notifications, admin lists): line breaks become spaces, tags go. */
+function santa_html_text(string $s): string
+{
+    $s = preg_replace('~<br\s*/?>~i', ' ', $s) ?? '';
+    return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($s), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+}
+
 /** True if the text contains a blocked word, including disguised ones (sh1t, f.u.c.k, fuuuck, $hite). */
 function santa_has_swearing(string $text): bool
 {

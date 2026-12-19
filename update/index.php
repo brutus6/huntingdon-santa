@@ -115,7 +115,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if ($name === '') $name = santa_clean($who(), 40);
         $reset = !empty($_POST['reset']); // the Reset button: back to green "No reported issues"
         $level = $reset ? 'green' : (string) ($_POST['level'] ?? '');
-        $message = $reset ? '' : santa_clean((string) ($_POST['message'] ?? ''), SANTA_MAX_MESSAGE);
+        $message = $reset ? '' : santa_clean_html((string) ($_POST['message'] ?? ''), SANTA_MAX_MESSAGE); // basic HTML allowed (19 Dec 2026)
         if ($name === '') {
             $result = ['ok' => false, 'text' => 'Please put your name, so we know who posted.'];
         } elseif (!isset(SANTA_LEVELS[$level])) {
@@ -125,7 +125,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         } elseif (santa_has_swearing($name . ' ' . $message)) {
             $result = ['ok' => false, 'text' => "Not posted: the message has language we can't put on the website. Please reword it and try again."];
             $why = santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
-                'event' => 'blocked', 'name' => $name, 'level' => $level, 'message' => $message, 'time' => date('H:i'),
+                'event' => 'blocked', 'name' => $name, 'level' => $level, 'message' => santa_html_text($message), 'time' => date('H:i'),
             ]);
             santa_log($dataDir, ['event' => 'blocked', 'name' => $name, 'level' => $level, 'message' => $message, 'notify' => $why ?: 'ok']);
         } else {
@@ -137,7 +137,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if (santa_write_atomic($statusFile, json_encode($status, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT))) {
                 $result = ['ok' => true, 'text' => ($reset ? 'Reset to "No reported issues" at ' : 'Posted at ') . date('H:i') . '. It shows on the website within a minute.'];
                 $why = santa_notify((string) ($cfg['ha_webhook'] ?? ''), [
-                    'event' => 'posted', 'name' => $name, 'level' => $level, 'message' => $status['message'], 'time' => date('H:i'),
+                    'event' => 'posted', 'name' => $name, 'level' => $level, 'message' => santa_html_text($status['message']), 'time' => date('H:i'),
                 ]);
                 $result['text'] .= $why === '' ? ' 📲 Tom has been notified.' : " ⚠️ Couldn't notify Tom ($why), so please message him.";
                 santa_log($dataDir, ['event' => 'posted', 'name' => $name, 'level' => $level, 'message' => $status['message'], 'notify' => $why ?: 'ok']);
@@ -286,7 +286,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     <div class="small">Sleigh status on the website now:</div>
     <?php if (is_array($current) && isset(SANTA_LEVELS[$current['level'] ?? ''])): ?>
       <div class="now <?= $h($current['level']) ?>"><span class="dot"></span>
-        <div><b><?= $h($current['message'] ?? '') ?></b><br><span class="small"><?= $expired ? "cleared at midnight" : 'since ' . $h(date('D j M, H:i', strtotime((string) ($current['updated'] ?? '')) ?: time())) ?></span></div></div>
+        <div><b><?= santa_clean_html((string) ($current['message'] ?? ''), 1000) ?></b><br><span class="small"><?= $expired ? "cleared at midnight" : 'since ' . $h(date('D j M, H:i', strtotime((string) ($current['updated'] ?? '')) ?: time())) ?></span></div></div>
     <?php else: ?>
       <div class="now green"><span class="dot"></span><b>No reported issues</b></div>
     <?php endif; ?>
@@ -313,8 +313,10 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     </div>
 
     <label class="f" for="message">Short message <span class="small">(optional for green)</span></label>
-    <textarea id="message" name="message" maxlength="<?= SANTA_MAX_MESSAGE ?>" placeholder="e.g. Running about 20 minutes late, sorry!"><?= $h($message) ?></textarea>
+    <textarea id="message" name="message" maxlength="600" data-max="<?= SANTA_MAX_MESSAGE ?>" placeholder="e.g. Running about 20 minutes late, sorry!"><?= $h($message) ?></textarea>
     <div class="count"><span id="left"><?= SANTA_MAX_MESSAGE ?></span> characters left</div>
+    <div class="small">Basic HTML is OK: press Enter or type <code>&lt;br&gt;</code> for a new line, <code>&lt;b&gt;bold&lt;/b&gt;</code>, and links like
+      <code>&lt;a href="tinyurl.com/wa-oxmr"&gt;Join our WhatsApp group&lt;/a&gt;</code>. Links open in a new tab.</div>
 
     <label class="f" for="name">Your name <span class="small">(not shown on the website)</span></label>
     <input type="text" id="name" name="name" maxlength="40" required value="<?= $h($name) ?>" autocomplete="name">
@@ -354,7 +356,8 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   // Status form: character count and quick messages (the leader still taps Post)
   const msg = document.getElementById("message"), left = document.getElementById("left");
   if (msg) {
-    const count = () => (left.textContent = msg.maxLength - msg.value.length);
+    // counts the words people will see, not the HTML (19 Dec 2026)
+    const count = () => (left.textContent = Number(msg.dataset.max) - msg.value.replace(/<[^<>]*>/g, "").replace(/\s+/g, " ").trim().length);
     msg.addEventListener("input", count); count();
     document.querySelectorAll(".presets button").forEach((b) => b.addEventListener("click", () => {
       document.getElementById("lv-" + b.dataset.level).checked = true;

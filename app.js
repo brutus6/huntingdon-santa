@@ -803,6 +803,25 @@
     const msg = String(page && page.modified).slice(0, 10) === todayIso() ? el.textContent.trim().replace(/\s+/g, " ") : "";
     return { level: !msg || /no reported issues|✅/i.test(msg) ? "green" : "amber", message: msg, updated: page && page.modified };
   }
+  // The leaders' message may have a little HTML (line breaks, bold, links; cleaned by update/index.php). Shown safely:
+  // only those tags are kept, links must be http(s), mailto, tel or /paths and open in a new tab (19 Dec 2026).
+  function setRich(el, html) {
+    const t = document.createElement("template"); t.innerHTML = String(html || ""); // a template is inert: nothing in it loads or runs
+    const walk = (from, to) => { for (const n of [...from.childNodes]) {
+      if (n.nodeType === 3) { to.append(n.textContent); continue; }
+      if (n.nodeType !== 1) continue;
+      const tag = n.tagName.toLowerCase();
+      if (tag === "br") { to.append(document.createElement("br")); continue; }
+      if (["b", "strong", "i", "em"].includes(tag)) { const e = document.createElement(tag); walk(n, e); to.append(e); continue; }
+      const href = tag === "a" ? n.getAttribute("href") || "" : "";
+      if (href && /^(https?:\/\/|mailto:|tel:|\/(?!\/))/i.test(href)) {
+        const a = Object.assign(document.createElement("a"), { href, target: "_blank", rel: "noopener" }); walk(n, a); to.append(a); continue;
+      }
+      walk(n, to); // anything else: just its text
+    } };
+    el.textContent = ""; walk(t.content, el);
+  }
+  const plainOf = (html) => { const t = document.createElement("template"); t.innerHTML = String(html || "").replace(/<br\s*\/?>/gi, " "); return t.content.textContent.replace(/\s+/g, " ").trim(); };
   async function loadStatus() {
     const box = $("status"), txt = $("status-text"), alert = $("alert");
     try {
@@ -810,13 +829,12 @@
       statusLoaded = true;
       const green = st.level === "green";
       const msg = st.message.replace(/^✅\s*/, "").trim();
-      const quiet = green && (!msg || /^no reported issues$/i.test(msg)); // nothing to say: no banner
+      const quiet = green && (!plainOf(msg) || /^no reported issues$/i.test(plainOf(msg))); // nothing to say: no banner
       alert.hidden = quiet;
       box.hidden = false;
       box.className = "status " + (green ? "ok" : st.level === "red" ? "bad" : "warn");
-      txt.textContent = quiet ? "Sleigh status: No reported issues"
-        : green ? `Sleigh status: ${msg}`
-        : st.level === "red" ? "Sleigh status: Major issue reported" : "Sleigh status: Minor issue reported";
+      if (green && !quiet) setRich(txt, `Sleigh status: ${msg}`);
+      else txt.textContent = quiet ? "Sleigh status: No reported issues" : st.level === "red" ? "Sleigh status: Major issue reported" : "Sleigh status: Minor issue reported";
       // On the map too, if it's an amber or red update from today
       const mapBanner = $("lt-status"), todays = !st.updated || isoOf(new Date(st.updated)) === todayIso();
       mapBanner.hidden = green || !todays;
@@ -824,12 +842,12 @@
       if (!mapBanner.hidden) {
         mapBanner.className = "lt-status " + (st.level === "red" ? "red" : "amber");
         $("lt-status-icon").textContent = st.level === "red" ? "⛔" : "⚠️";
-        $("lt-status-text").textContent = st.message;
+        setRich($("lt-status-text"), st.message);
       }
       if (!quiet) {
         alert.className = "alert " + st.level;
         $("alert-icon").textContent = st.level === "red" ? "⛔" : green ? "✅" : "⚠️";
-        $("alert-text").textContent = st.message;
+        setRich($("alert-text"), st.message);
         const at = updatedAt(st.updated);
         $("alert-time").textContent = at ? `· ${at}` : "";
       }

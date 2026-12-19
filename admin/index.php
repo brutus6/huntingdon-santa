@@ -181,7 +181,7 @@ if ($ok) {
   </div>
 
   <div class="card now <?= $h($level) ?>"><span class="dot"></span>
-    <div><b>Sleigh status now:</b> <?= $h($status['message'] ?? 'No reported issues') ?>
+    <div><b>Sleigh status now:</b> <?= $h(santa_html_text((string) ($status['message'] ?? 'No reported issues'))) ?>
       <span class="small"><?= $status ? '· ' . $h(date('D j M, H:i', strtotime((string) $status['updated']) ?: time())) : '' ?></span></div></div>
 
   <div class="tiles">
