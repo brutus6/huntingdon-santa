@@ -10,7 +10,7 @@
 <style>
   /* DRAFT (Tom, 20 Dec 2026): unlisted, noindex, not in the sitemap, linked from nowhere. Static: no API calls.
      Music: "Christmas - Christmas Music" by GR0ZA (Pixabay, Pixabay Content License: free, no credit needed; Content ID
-     registered, so a VIDEO of this page on Facebook/YouTube may get flagged). Trimmed to 135 s (8.25 s a tile) with a fade-out from 128 s, levelled to -15 LUFS. Pictures and maps: social/wrapped_assets.py.
+     registered, so a VIDEO of this page on Facebook/YouTube may get flagged). Trimmed to 112 s (7 s a tile) with a fade-out from 104 s, levelled to -15 LUFS. Pictures and maps: social/wrapped_assets.py.
      art.js and the music are cached by phones for a day: after changing either, bump their ?v= below (Tom saw the old map, 20 Dec).
      Style: app-icon green, Roboto, white text, small gold accents, Santa head straight on the green. */
   :root { --green:#1d6b3a; --green-dark:#0f4626; --gold:#f2c14e; --red:#b3121f; --route:#ff4a55; --cream:#fff8ef; }
@@ -154,7 +154,7 @@
 <div class="paused" aria-hidden="true">❚❚ Paused</div>
 <main class="deck" id="deck" aria-roledescription="carousel"></main>
 <div class="nav"><button id="prev" aria-label="Previous">‹</button><button id="mute" aria-label="Music on or off" hidden>🔊</button><button id="next" aria-label="Next">›</button></div>
-<audio id="music" src="christmas-music.mp3?v=202612201104" preload="none"></audio>
+<audio id="music" src="christmas-music.mp3?v=202612201203" preload="none"></audio>
 <audio id="rain" src="rain.mp3?v=202612201149" preload="none" loop></audio>
 <script src="art.js?v=202612201121"></script>
 
@@ -231,10 +231,10 @@ const TILES = [
     small: "92% of about 11,300 homes (2021 Census)." },
   { kicker: "The soundtrack", num: 740, unit: "songs played", art: "eq",   // PROJECTED: ~37 h × 20 songs an hour (3 min each)
     line: "That's our 43-song playlist about 17 times over! Most played: Step Into Christmas by Elton John 🎹",
-    spotify: "spotify:track:11P4sSu6BH2lAbWk1sL6cK", dur: 16000 },  // Spotify's own player (licensed by Spotify), not a clip on our site
+    spotify: "spotify:track:11P4sSu6BH2lAbWk1sL6cK", from: 50.5 },  // Spotify's own player (licensed by Spotify), not a clip on our site
   { kicker: "On Facebook", num: 183345, plus: true, unit: "views", art: "fb", line: "Thank you for every like, comment and share! 👍" },
   { kicker: "Street by street", num: 291, unit: "different streets", art: "streets", line: "Santa's sleigh went down all of these. Can you spot yours?" },
-  { kicker: "Longest round", text: "Brampton", unit: "9.6 miles", pic: "img/journey-brampton.jpg", line: "Nearly 4 hours on Sunday 6 December." },
+  { kicker: "Longest round", text: "Brampton", unit: "9.6 miles", pic: "img/journey-brampton.jpg", line: "Nearly 4 hours on Sunday 6 December, closely followed by Godmanchester: 8.3 miles in 4 hours on Sunday 13 December." },
   { kicker: "Quickest round", text: "Oxmoor", unit: "2.5 mph", pic: "img/journey-oxmoor.jpg", line: "4.9 miles in 2 hours on Wednesday 16 December. The elves were flying!" },
   { kicker: "Worst weather", text: "Oxmoor", unit: "Wednesday 16 December", art: "rain",
     line: "Rain from start to finish. No wonder it was our quickest round! ☔",
@@ -274,7 +274,7 @@ deck.innerHTML = TILES.map(t => {
   const val = t.num !== undefined
     ? `<div class="big rise" data-n="${t.num}" data-dp="${t.dp || 0}" data-plus="${t.plus ? "+" : ""}" data-suf="${t.suffix || ""}">0${t.suffix || ""}</div>`
     : `<div class="big word rise${ph(t)}">${t.text}</div>`;
-  return `<section class="tile${bg}" aria-label="${t.kicker}"${t.art ? ` data-art="${t.art}"` : ""}${t.spotify ? ` data-spotify="${t.spotify}"` : ""}${t.dur ? ` data-dur="${t.dur}"` : ""}>
+  return `<section class="tile${bg}" aria-label="${t.kicker}"${t.art ? ` data-art="${t.art}"` : ""}${t.spotify ? ` data-spotify="${t.spotify}" data-from="${t.from || 0}"` : ""}${t.dur ? ` data-dur="${t.dur}"` : ""}>
       ${vis}${legend}<div class="kicker rise">${t.kicker}</div>${val}
       <div class="unit rise${ph(t)}">${t.unit}</div>
       <p class="line rise${ph(t)}">${t.line}</p>
@@ -288,7 +288,7 @@ deck.querySelectorAll('[data-art="far"] .lbl text').forEach(el => { if (/Kimbolt
 
 const tiles = [...deck.children], prev = document.getElementById("prev"), next = document.getElementById("next");
 let cur = 0, shownAt = -1, playing = false, audioOn = false, held = false, elapsed = 0;  // playing = tiles move on by themselves; audioOn = sound started
-const PER = 8250; // each tile plays for 8.25 s (Tom: 50% longer than the first 5.5 s; 11 s was too long)
+const PER = 7000; // each tile plays for 7 s (Tom: 5.5 too quick, 11 and 8.25 too slow)
 const paint = () => [...bars.children].forEach((b, k) => {
   b.firstChild.style.width = (k < cur ? 100 : k > cur ? 0 : playing ? Math.min(100, elapsed / per() * 100) : 100) + "%"; });
 const per = () => +(tiles[cur] && tiles[cur].dataset.dur) || PER;   // the soundtrack tile stays up longer
@@ -384,12 +384,19 @@ const spotLoad = () => {
     const tile = deck.querySelector("[data-spotify]");
     api.createController(document.getElementById("spot-el"), { uri: tile.dataset.spotify, width: "100%", height: 152 }, c => {
       spot = c;
-      c.addListener("ready", () => { if (spotWanted && !held) c.play(); });
+      c.addListener("ready", () => { if (spotWanted && !held) spotPlay(); });
     });
   };
   const sc = document.createElement("script"); sc.src = "https://open.spotify.com/embed/iframe-api/v1"; sc.async = true; document.body.appendChild(sc);
 };
-const spotEnter = () => { spotWanted = true; fadeMusic(0); if (spot && !held) spot.play(); };
+// Start at the chorus ("Step into Christmas, let's join together…", 0:51 on the 1995 remaster) rather than the intro.
+// (Spotify's 30-second preview for people who aren't logged in can't be moved; they hear Spotify's own clip.)
+const spotPlay = () => {
+  const at = +deck.querySelector("[data-spotify]").dataset.from || 0;
+  spot.play();
+  if (at) [400, 1100].forEach(ms => setTimeout(() => { if (spotWanted) spot.seek(at); }, ms));
+};
+const spotEnter = () => { spotWanted = true; fadeMusic(0); if (spot && !held) spotPlay(); };
 const spotLeave = () => { spotWanted = false; if (spot) spot.pause(); if (!held) fadeMusic(.85); };
 // ---- Pouring rain over the music on the weather tile (our own recording: social/make_rain.py); the music dips under it.
 const rain = document.getElementById("rain");
