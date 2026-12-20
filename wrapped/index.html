@@ -139,6 +139,9 @@
   .crew svg.big { width:62px; }
   .crew svg[viewBox="0 0 40 74"] { width:70px; }
   .tile.seen .crew svg { opacity:1; transform:none; }
+  .tile[data-spotify] .visual { height:min(20vh, 170px); }
+  .spot { width:min(92vw, 400px); height:152px; margin-top:16px; border-radius:12px; overflow:hidden; background:rgba(0,0,0,.25); }
+  .spot iframe { display:block; }
   @media (prefers-reduced-motion: reduce) {
     .rise, .rt, .lbl text, .map-cov path { transition:none !important; opacity:1; transform:none; stroke-dashoffset:0; }
     .eq i, .rain i, .tile.photo.seen, .ticker div { animation:none !important; } .dots i, .crew svg { opacity:1; transform:none; transition:none; } .deck { scroll-behavior:auto; } }
@@ -233,7 +236,8 @@ const TILES = [
   { kicker: "Furthest from home", text: "Kimbolton", unit: "& Tilbrook", art: "far", line: "Our furthest trip: about 9 miles from Huntingdon town centre." },
   { kicker: "Time on the road", num: 32, unit: "hours", photo: "img/van.jpg", line: "About 150,000 steps for every volunteer who did every round.",
     small: "Cold, dark, December evenings, all of them." },
-  { kicker: "The soundtrack", num: 43, unit: "songs played", art: "eq", line: "Most played: Step Into Christmas by Elton John 🎹" },
+  { kicker: "The soundtrack", num: 43, unit: "songs played", art: "eq", line: "Most played: Step Into Christmas by Elton John 🎹",
+    spotify: "spotify:track:11P4sSu6BH2lAbWk1sL6cK", dur: 16000 },  // Spotify's own player (licensed by Spotify), not a clip on our site
   { kicker: "Get involved", text: "Join the team", unit: "Collectors, Santas and organisers", art: "crew",
     line: "Every round is run by volunteers. Could you spare 2 hours next December?",
     small: "We're also looking for organisers to join our committee.", join: true },
@@ -263,11 +267,12 @@ deck.innerHTML = TILES.map(t => {
   const val = t.num !== undefined
     ? `<div class="big rise" data-n="${t.num}" data-dp="${t.dp || 0}" data-plus="${t.plus ? "+" : ""}" data-suf="${t.suffix || ""}">0${t.suffix || ""}</div>`
     : `<div class="big word rise${ph(t)}">${t.text}</div>`;
-  return `<section class="tile${bg}" aria-label="${t.kicker}"${t.art ? ` data-art="${t.art}"` : ""}>
+  return `<section class="tile${bg}" aria-label="${t.kicker}"${t.art ? ` data-art="${t.art}"` : ""}${t.spotify ? ` data-spotify="${t.spotify}"` : ""}${t.dur ? ` data-dur="${t.dur}"` : ""}>
       ${vis}${legend}<div class="kicker rise">${t.kicker}</div>${val}
       <div class="unit rise${ph(t)}">${t.unit}</div>
       <p class="line rise${ph(t)}">${t.line}</p>
       ${t.small ? `<p class="small rise">${t.small}</p>` : ""}
+      ${t.spotify ? `<div class="spot rise"><div id="spot-el"></div></div>` : ""}
       ${t.join ? `<a class="pill rise" href="${VOLUNTEER_WHATSAPP}" target="_blank" rel="noopener">💬 Join our volunteers' WhatsApp</a>` : ""}</section>`;
 }).join("");
 bars.innerHTML = TILES.map(() => "<i><b></b></i>").join("");
@@ -278,7 +283,8 @@ const tiles = [...deck.children], prev = document.getElementById("prev"), next =
 let cur = 0, shownAt = -1, playing = false, held = false, elapsed = 0;
 const PER = 8250; // each tile plays for 8.25 s (Tom: 50% longer than the first 5.5 s; 11 s was too long)
 const paint = () => [...bars.children].forEach((b, k) => {
-  b.firstChild.style.width = (k < cur ? 100 : k > cur ? 0 : playing ? Math.min(100, elapsed / PER * 100) : 100) + "%"; });
+  b.firstChild.style.width = (k < cur ? 100 : k > cur ? 0 : playing ? Math.min(100, elapsed / per() * 100) : 100) + "%"; });
+const per = () => +(tiles[cur] && tiles[cur].dataset.dur) || PER;   // the soundtrack tile stays up longer
 const count = el => {
   if (el.dataset.done) return; el.dataset.done = 1;
   const n = +el.dataset.n, dp = +el.dataset.dp, plus = el.dataset.plus || "", suf = el.dataset.suf || "", t0 = performance.now(), dur = 1200;
@@ -289,7 +295,8 @@ const count = el => {
 };
 const show = i => {
   cur = i; tiles[i].classList.add("seen"); tiles[i].querySelectorAll("[data-n]").forEach(count);
-  if (i !== shownAt) { shownAt = i; elapsed = 0; }
+  if (i !== shownAt) { const was = shownAt; shownAt = i; elapsed = 0; if (tiles[was] && tiles[was].dataset.spotify) spotLeave(); if (tiles[i].dataset.spotify) spotEnter(); }
+  if (tiles[i + 1] && tiles[i + 1].dataset.spotify || tiles[i].dataset.spotify) spotLoad();   // load Spotify's player one tile early
   paint();
   prev.disabled = i === 0; next.disabled = i === tiles.length - 1;
 };
@@ -311,7 +318,7 @@ const tick = now => {
   const dt = Math.min(250, now - last); last = now;
   if (playing && !held && !document.hidden) {
     elapsed += dt;
-    if (elapsed >= PER) { if (cur < tiles.length - 1) { elapsed = 0; go(cur + 1); } else elapsed = PER; }
+    if (elapsed >= per()) { if (cur < tiles.length - 1) { elapsed = 0; go(cur + 1); } else elapsed = per(); }
   }
   paint(); requestAnimationFrame(tick);
 };
@@ -321,7 +328,11 @@ document.getElementById("play").onclick = () => {
 };
 mute.onclick = () => { music.muted = !music.muted; mute.textContent = music.muted ? "🔇" : "🔊"; };
 let down = null, holdT = null;
-const pause = on => { held = on; document.body.classList.toggle("held", on); if (playing) on ? music.pause() : music.play().catch(() => {}); };
+const pause = on => {
+  held = on; document.body.classList.toggle("held", on);
+  if (onSpot()) { if (spot) on ? spot.pause() : spot.resume(); return; }
+  if (playing) on ? music.pause() : music.play().catch(() => {});
+};
 deck.addEventListener("pointerdown", e => {
   if (e.target.closest("a, button")) return;
   down = { x: e.clientX, y: e.clientY, moved: false };
@@ -340,7 +351,36 @@ deck.addEventListener("pointerup", e => { if (!e.target.closest("a, button")) re
 deck.addEventListener("pointercancel", () => release(false));   // the browser took over for a swipe
 deck.addEventListener("contextmenu", e => e.preventDefault());   // long press = pause, not a menu
 prev.addEventListener("click", () => { elapsed = 0; }); next.addEventListener("click", () => { elapsed = 0; });
-document.addEventListener("visibilitychange", () => { if (!playing || held) return; document.hidden ? music.pause() : music.play().catch(() => {}); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && spot) spot.pause();
+  if (!playing || held || onSpot()) return; document.hidden ? music.pause() : music.play().catch(() => {});
+});
+// ---- Spotify on the soundtrack tile: our music fades out, Spotify's player plays the song (it tries to start by itself;
+// if the phone won't allow that, the player is there to tap). Leaving the tile stops it and our music fades back in.
+let spot = null, spotWanted = false, fadeT = null;
+const onSpot = () => !!(tiles[cur] && tiles[cur].dataset.spotify);
+const fadeMusic = to => {
+  clearInterval(fadeT);
+  if (!playing) return;
+  if (to > 0 && music.paused) { music.volume = 0; music.play().catch(() => {}); }
+  fadeT = setInterval(() => {
+    const v = music.volume + (to > music.volume ? .06 : -.06);
+    if (Math.abs(to - music.volume) <= .06) { music.volume = to; clearInterval(fadeT); if (to === 0) music.pause(); } else music.volume = Math.max(0, Math.min(1, v));
+  }, 40);
+};
+const spotLoad = () => {
+  if (window.__spot) return; window.__spot = 1;
+  window.onSpotifyIframeApiReady = api => {
+    const tile = deck.querySelector("[data-spotify]");
+    api.createController(document.getElementById("spot-el"), { uri: tile.dataset.spotify, width: "100%", height: 152 }, c => {
+      spot = c;
+      c.addListener("ready", () => { if (spotWanted && !held) c.play(); });
+    });
+  };
+  const sc = document.createElement("script"); sc.src = "https://open.spotify.com/embed/iframe-api/v1"; sc.async = true; document.body.appendChild(sc);
+};
+const spotEnter = () => { spotWanted = true; fadeMusic(0); if (spot && !held) spot.play(); };
+const spotLeave = () => { spotWanted = false; if (spot) spot.pause(); if (!held) fadeMusic(.85); };
 show(0);
 </script>
 </body>
