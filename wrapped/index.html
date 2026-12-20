@@ -10,7 +10,7 @@
 <style>
   /* DRAFT (Tom, 20 Dec 2026): unlisted, noindex, not in the sitemap, linked from nowhere. Static: no API calls.
      Music: "Christmas - Christmas Music" by GR0ZA (Pixabay, Pixabay Content License: free, no credit needed; Content ID
-     registered, so a VIDEO of this page on Facebook/YouTube may get flagged). Trimmed to 182 s (11 s a tile) with a fade-out from 174 s, levelled to -15 LUFS. Pictures and maps: social/wrapped_assets.py.
+     registered, so a VIDEO of this page on Facebook/YouTube may get flagged). Trimmed to 135 s (8.25 s a tile) with a fade-out from 128 s, levelled to -15 LUFS. Pictures and maps: social/wrapped_assets.py.
      Style: app-icon green, Roboto, white text, small gold accents, Santa head straight on the green. */
   :root { --green:#1d6b3a; --green-dark:#0f4626; --gold:#f2c14e; --red:#b3121f; --route:#ff4a55; --cream:#fff8ef; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -216,8 +216,8 @@ const TILES = [
   { kicker: "This year", num: 16, unit: "rounds", art: "routes", line: "From Sawtry on 1 December to Hinchingbrooke on 21 December.",
     small: "Plus one very special trip on Christmas Eve… all around the world! 🌍" },
   { kicker: "Distance", num: 71.5, dp: 1, unit: "miles walked", art: "london", line: "That's further than walking from Huntingdon to London!" },
-  { kicker: "Right to your door", num: 96, suffix: "%", unit: "of homes", art: "coverage", legend: true,
-    line: "on our Huntingdon rounds were within 150 metres of Santa's sleigh." },
+  { kicker: "Right to your door", num: 93, suffix: "%", unit: "of homes", art: "coverage", legend: true,
+    line: "on our Huntingdon and Godmanchester rounds were within 150 metres of Santa's sleigh." },
   { kicker: "On Facebook", num: 183345, plus: true, unit: "views", art: "fb", line: "Thank you for every like, comment and share! 👍" },
   { kicker: "Street by street", num: 291, unit: "different streets", art: "streets", line: "Santa's sleigh went down all of these. Can you spot yours?" },
   { kicker: "Longest round", text: "Brampton", unit: "9.6 miles", pic: "img/journey-brampton.jpg", line: "Nearly 4 hours on Sunday 6 December." },
@@ -275,7 +275,7 @@ deck.querySelectorAll('[data-art="far"] .lbl text').forEach(el => { if (/Kimbolt
 
 const tiles = [...deck.children], prev = document.getElementById("prev"), next = document.getElementById("next");
 let cur = 0, shownAt = -1, playing = false, held = false, elapsed = 0;
-const PER = 11000; // each tile plays for 11 s (Tom: slower, with a progress bar per tile)
+const PER = 8250; // each tile plays for 8.25 s (Tom: 50% longer than the first 5.5 s; 11 s was too long)
 const paint = () => [...bars.children].forEach((b, k) => {
   b.firstChild.style.width = (k < cur ? 100 : k > cur ? 0 : playing ? Math.min(100, elapsed / PER * 100) : 100) + "%"; });
 const count = el => {
