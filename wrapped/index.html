@@ -142,6 +142,11 @@
   .tile[data-spotify] .visual { height:min(20vh, 170px); }
   .spot { width:min(92vw, 400px); height:152px; margin-top:16px; border-radius:12px; overflow:hidden; background:rgba(0,0,0,.25); }
   .spot iframe { display:block; }
+  .map-speed .st { fill:none; stroke:rgba(255,255,255,.2); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+  .map-speed .fast { fill:none; stroke:var(--route); stroke-width:9; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 6px rgba(255,74,85,.8)); }
+  .map-speed .sled { opacity:0; filter:drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
+  .map-speed .fast { opacity:0; }   /* hidden until the race starts, so it doesn't flash up whole while sliding in */
+  .map-speed.go .sled, .map-speed.go .fast { opacity:1; }
   @media (prefers-reduced-motion: reduce) {
     .rise, .rt, .lbl text, .map-cov path { transition:none !important; opacity:1; transform:none; stroke-dashoffset:0; }
     .eq i, .rain i, .tile.photo.seen, .ticker div { animation:none !important; } .dots i, .crew svg { opacity:1; transform:none; transition:none; } .deck { scroll-behavior:auto; } }
@@ -157,7 +162,7 @@
 <audio id="music" src="christmas-music.mp3?v=202612201203" preload="none"></audio>
 <audio id="rain" src="rain.mp3?v=202612201149" preload="none" loop></audio>
 <audio id="kids" src="children.mp3?v=202612201221" preload="none" loop></audio>
-<script src="art.js?v=202612201121"></script>
+<script src="art.js?v=202612201228"></script>
 
 <script>
 // ---- All the numbers live here. Season so far = 14 of 16 rounds (to 17 Dec); update after Hinchingbrooke (21 Dec). ----
@@ -172,6 +177,7 @@ const appbar = `<div class="appbar"><img src="${SANTA}" alt="">Huntingdon Santa<
 const VIS = {
   routes: () => ART.routes || "",
   far: () => ART.routes || "",
+  speed: () => ART.speed || "",
   coverage: () => ART.coverage || "",
   london: () => `<svg viewBox="0 0 600 420" class="london">
       <path class="way" d="M150 70 C 210 170, 330 210, 430 350"/>
@@ -236,7 +242,7 @@ const TILES = [
   { kicker: "On Facebook", num: 183345, plus: true, unit: "views", art: "fb", line: "Thank you for every like, comment and share! 👍" },
   { kicker: "Street by street", num: 291, unit: "different streets", art: "streets", line: "Santa's sleigh went down all of these. Can you spot yours?" },
   { kicker: "Longest round", text: "Brampton", unit: "9.6 miles", pic: "img/journey-brampton.jpg", line: "Nearly 4 hours on Sunday 6 December, closely followed by Godmanchester: 8.3 miles in 4 hours on Sunday 13 December." },
-  { kicker: "Quickest round", text: "Oxmoor", unit: "2.5 mph", pic: "img/journey-oxmoor.jpg", line: "4.9 miles in 2 hours on Wednesday 16 December. The elves were flying!" },
+  { kicker: "Quickest round", text: "Oxmoor", unit: "2.5 mph", art: "speed", line: "4.9 miles in 2 hours on Wednesday 16 December. The elves were flying!" },
   { kicker: "Worst weather", text: "Oxmoor", unit: "Wednesday 16 December", art: "rain",
     line: "Rain from start to finish. No wonder it was our quickest round! ☔",
     small: "Coldest: Elsworth, feeling like −3°C. Windiest: Sawtry, with gusts of 35 mph." },
@@ -303,11 +309,29 @@ const count = el => {
 };
 const show = i => {
   cur = i; tiles[i].classList.add("seen"); tiles[i].querySelectorAll("[data-n]").forEach(count);
+  if (i !== shownAt && tiles[i].dataset.art === "speed") runSpeed(tiles[i]);
   if (i !== shownAt) { const was = shownAt; shownAt = i; elapsed = 0; if (tiles[was] && tiles[was].dataset.spotify) spotLeave(); if (tiles[i].dataset.spotify) spotEnter();
     if (tiles[was] && SFX[tiles[was].dataset.art]) sfxLeave(SFX[tiles[was].dataset.art]); if (SFX[tiles[i].dataset.art]) sfxEnter(SFX[tiles[i].dataset.art]); }
   if (tiles[i + 1] && tiles[i + 1].dataset.spotify || tiles[i].dataset.spotify) spotLoad();   // load Spotify's player one tile early
   paint();
   prev.disabled = i === 0; next.disabled = i === tiles.length - 1;
+};
+// Quickest round: the real 16 Dec GPS trail races round the streets with Santa out in front (about 4.5 s, eases in and out).
+const runSpeed = tile => {
+  const svg = tile.querySelector(".map-speed"); if (!svg) return;
+  const rt = svg.querySelector(".fast"), sled = svg.querySelector(".sled");
+  if (!rt.getTotalLength) return;
+  const L = rt.getTotalLength(), t0 = performance.now(), D = 4500;
+  rt.style.strokeDasharray = L;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { rt.style.strokeDashoffset = 0; return; }
+  svg.classList.add("go"); cancelAnimationFrame(svg._raf);
+  const step = now => {
+    const p = Math.min(1, (now - t0) / D), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    rt.style.strokeDashoffset = L * (1 - e);
+    const pt = rt.getPointAtLength(e * L); sled.setAttribute("transform", `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
+    if (p < 1) svg._raf = requestAnimationFrame(step);
+  };
+  rt.style.strokeDashoffset = L; svg._raf = requestAnimationFrame(step);
 };
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(tiles.indexOf(e.target)); }),
   { root: deck, threshold: 0.6 });
