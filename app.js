@@ -23,7 +23,9 @@
   const atMs = (r, hhmm) => { const [h, m] = hhmm.split(":").map(Number); const d = toDate(r.date); d.setHours(h, m, 0, 0); return d.getTime(); };
   // Live map window: 10 minutes before the start until 8:35pm (trackerClosesAt), round nights only
   const mapOpensMs = (r) => atMs(r, startOf(r)) - (S.trackerOpensMinutesBefore || 0) * 60e3;
-  const mapClosesMs = (r) => atMs(r, S.trackerClosesAt || "20:35");
+  // finishedOn: the round was closed early tonight (Tom, 20 Dec): the map counts as closed from then on, for everyone
+  let finishedOn = "";
+  const mapClosesMs = (r) => (r && finishedOn && finishedOn === r.date ? 0 : atMs(r, S.trackerClosesAt || "20:35"));
   const mapOpenNow = (r) => !!r && !r.special && now().getTime() >= mapOpensMs(r) && now().getTime() < mapClosesMs(r);
   const clockAt = (ms) => { const d = new Date(ms); return clock(`${d.getHours()}:${d.getMinutes()}`); };
   const countdownMs = (r) => atMs(r, r.start || timesOf(r).countdown || timesOf(r).time); // when the countdown hits zero
@@ -1165,7 +1167,7 @@
   }
   function showSleigh(d) {
     mapLoaded();
-    if (d && d.finished) { showNote(`🎅 Santa's finished tonight's round${d.area ? " in " + baseArea(d.area) : ""}. Thank you for following!`); return; }
+    if (d && d.finished) { roundFinished(); return; }
     if (!d || !d.open) { showNote("The live map isn't open right now."); return; }
     if (d.now) clockSkew = d.now - Date.now() / 1000;
     if (d.area) tonightArea = baseArea(d.area);
@@ -1378,10 +1380,22 @@
   };
   // "🎅 Santa is on …" with the map CLOSED (Tom, 15 Dec): a tiny plain file the server fills only while the map is open to the
   // public, fetched once a minute, only during a live round and only while the map is closed (open map: the map does it).
+  // The round's been closed early: hide the live map and show "Santa's finished" instead (map panel open or not)
+  function roundFinished() {
+    const t = isoOf(new Date());
+    if (finishedOn === t) return;
+    finishedOn = t; stopOwnMap();
+    const w = $("lt-where"); w.textContent = ""; w.hidden = true;
+    setTracker(panel.classList.contains("open"), true, true);
+  }
   async function whereClosed() {
-    if (panel.classList.contains("open") || !liveNow() || document.hidden) return;
+    if (document.hidden || finishedOn === isoOf(new Date())) return;
+    const r = rounds.find((x) => x.date === todayIso() && !x.special);
+    if (!r || now().getTime() < mapOpensMs(r) || now().getTime() >= atMs(r, S.trackerClosesAt || "20:35")) return;
     try {
       const j = await (await fetch("/sleigh-where.json?m=" + Math.floor(Date.now() / 60000), { cache: "no-store" })).json();
+      if (j && j.finished && j.date === isoOf(new Date())) { roundFinished(); return; }
+      if (panel.classList.contains("open")) return;
       const fresh = j && j.text && j.date === isoOf(new Date()) && Date.now() / 1000 - j.t < 300;
       const w = $("lt-where"); w.textContent = fresh ? `🎅 Santa is ${j.text}.` : ""; w.hidden = !fresh;
     } catch (_) { /* not important */ }

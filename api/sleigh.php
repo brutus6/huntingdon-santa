@@ -159,7 +159,8 @@ if (in_array($_GET['action'] ?? '', ['close', 'reopen'], true)) {
     $j = json_decode((string) file_get_contents('php://input'), true) ?: [];
     $at = is_numeric($j['at'] ?? null) ? (int) $j['at'] : time();
     santa_write_atomic($dir . '/sleigh-closed.json', json_encode(['date' => date('Y-m-d'), 'at' => $at]) ?: '{}');
-    santa_write_atomic(__DIR__ . '/../sleigh-where.json', '{}');
+    // every visitor's page checks this little file once a minute: "finished" makes it hide the live map
+    santa_write_atomic(__DIR__ . '/../sleigh-where.json', json_encode(['date' => date('Y-m-d'), 'finished' => true]) ?: '{}');
     out(200, ['ok' => true, 'closed' => true, 'at' => $at]);
 }
 function santa_closed_at(string $dir): ?int {
@@ -237,7 +238,10 @@ if (($_GET['action'] ?? '') === 'where') {
         $start = strtotime($today . ' ' . ($st[1] ?? ($dt[1] ?? '18:30')));
         $open = time() >= $start - 60 * (int) ($ob[1] ?? 30) && time() < strtotime($today . ' ' . ($ca[1] ?? '20:35'));
     }
-    if (santa_closed_at($dir) !== null && time() >= santa_closed_at($dir)) $open = false;   // closed early
+    if (santa_closed_at($dir) !== null && time() >= santa_closed_at($dir)) {   // closed early: keep saying "finished"
+        santa_write_atomic(__DIR__ . '/../sleigh-where.json', json_encode(['date' => $today, 'finished' => true]) ?: '{}');
+        out(200, ['ok' => true]);
+    }
     santa_write_atomic(__DIR__ . '/../sleigh-where.json', $open ? (json_encode(['date' => $today, 'text' => santa_cut((string) ($j['text'] ?? ''), 160),
         't' => (int) $j['t']], JSON_UNESCAPED_UNICODE) ?: '{}') : '{}');
     out(200, ['ok' => true]);
