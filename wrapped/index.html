@@ -201,8 +201,14 @@ const VIS = {
       <path d="M12 21.5 Q20 36 28 21.5 Q24 26 20 26 Q16 26 12 21.5 Z" fill="#fff"/>
       <path d="M5 74 V40 a15 13 0 0 1 30 0 V74 Z" fill="#c8102e"/><rect x="5" y="66" width="30" height="5" fill="#fff"/><rect x="18" y="36" width="4" height="30" fill="#fff"/>
       <rect x="5" y="52" width="30" height="5" fill="#1b1b1b"/><rect x="16.5" y="51" width="7" height="7" rx="1" fill="none" stroke="#f2c14e" stroke-width="1.8"/></svg>`;
+    const organiser = d => `<svg class="big" style="transition-delay:${d}s" viewBox="0 0 40 70"><circle cx="20" cy="11" r="9" fill="#f5d0b5"/>
+      <path d="M11 9 Q12 1 20 1.5 Q29 1 29.5 9 Q25 5 20 5.5 Q14 5 11 9 Z" fill="#5a3a22"/>
+      <path d="M6 70 V34 a14 14 0 0 1 28 0 V70 Z" fill="#3f6fb5"/><path d="M15 21 L20 27 L25 21" fill="none" stroke="#2f5592" stroke-width="2"/>
+      <rect x="8" y="37" width="24" height="16" rx="2" fill="#3a3f47"/><rect x="10" y="39" width="20" height="12" rx="1" fill="#a7d8ff"/>
+      <path d="M4 53 H36 L34 57 H6 Z" fill="#9aa0a8"/></svg>`;
+    // collectors in yellow, one leader in orange, a Santa, and an organiser with a laptop (Tom, 20 Dec)
     const Y = "#d9f02b", O = "#ff7f1f";
-    return `<div class="crew">${vest(Y, 0, .2)}${vest(O, 0, .32)}${vest(Y, 1, .44)}${santa(.56)}${vest(O, 1, .68)}${vest(Y, 0, .8)}${vest(O, 0, .92)}</div>`; },
+    return `<div class="crew">${vest(Y, 0, .2)}${vest(Y, 0, .32)}${vest(O, 1, .44)}${santa(.56)}${organiser(.68)}${vest(Y, 0, .8)}${vest(Y, 0, .92)}</div>`; },
   eq: () => `<div class="eq">${"<i></i>".repeat(7)}</div>`,
 };
 const TILES = [
@@ -227,7 +233,7 @@ const TILES = [
     small: "Cold, dark, December evenings, all of them." },
   { kicker: "The soundtrack", text: "[XX]", unit: "songs played", art: "eq", line: "Most played: [song title]", placeholder: true,
     small: "Placeholder until Tom sends the playlist." },
-  { kicker: "Get involved", text: "Join the team", unit: "Collectors, Santas and leaders", art: "crew",
+  { kicker: "Get involved", text: "Join the team", unit: "Collectors, Santas and organisers", art: "crew",
     line: "Every round is run by volunteers. Could you spare 2 hours next December?",
     small: "We're also looking for organisers to join our committee.", join: true },
   { outro: true, photo: "img/team.jpg" },
