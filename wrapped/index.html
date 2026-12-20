@@ -164,8 +164,8 @@ const TILES = [
   { kicker: "This year", num: 16, unit: "rounds", art: "routes", line: "From Sawtry on 1 December to Hinchingbrooke on 21 December.",
     small: "Plus one very special trip on Christmas Eve… all around the world! 🌍" },
   { kicker: "Distance", num: 71.5, dp: 1, unit: "miles walked", art: "london", line: "That's further than walking from Huntingdon to London!" },
-  { kicker: "Right to your door", num: 96, unit: "%", art: "coverage", legend: true,
-    line: "of homes on our Huntingdon rounds were within 150 metres of Santa's sleigh." },
+  { kicker: "Right to your door", num: 96, suffix: "%", unit: "of homes", art: "coverage", legend: true,
+    line: "on our Huntingdon rounds were within 150 metres of Santa's sleigh." },
   { kicker: "On Facebook", num: 183345, plus: true, unit: "views", art: "fb", line: "Thank you for every like, comment and share! 👍" },
   { kicker: "Longest round", text: "Brampton", unit: "9.6 miles", pic: "img/journey-brampton.jpg", line: "Nearly 4 hours on Sunday 6 December." },
   { kicker: "Quickest round", text: "Oxmoor", unit: "2.5 mph", pic: "img/journey-oxmoor.jpg", line: "4.9 miles in 2 hours on Wednesday 16 December. The elves were flying!" },
@@ -202,7 +202,7 @@ deck.innerHTML = TILES.map(t => {
   const vis = t.art ? `<div class="visual rise">${VIS[t.art]()}</div>` : t.pic ? `<div class="visual rise"><img class="pic" src="${t.pic}" alt="" loading="lazy"></div>` : "";
   const legend = t.legend ? `<div class="legend rise"><b style="background:#fff"></b>within 150 m <b style="background:var(--gold)"></b>further <b style="background:var(--route);border-radius:2px;height:4px"></b>Santa's routes</div>` : "";
   const val = t.num !== undefined
-    ? `<div class="big rise" data-n="${t.num}" data-dp="${t.dp || 0}" data-plus="${t.plus ? "+" : ""}">0</div>`
+    ? `<div class="big rise" data-n="${t.num}" data-dp="${t.dp || 0}" data-plus="${t.plus ? "+" : ""}" data-suf="${t.suffix || ""}">0${t.suffix || ""}</div>`
     : `<div class="big word rise${ph(t)}">${t.text}</div>`;
   return `<section class="tile${bg}" aria-label="${t.kicker}"${t.art ? ` data-art="${t.art}"` : ""}>
       ${vis}${legend}<div class="kicker rise">${t.kicker}</div>${val}
@@ -218,10 +218,10 @@ const tiles = [...deck.children], prev = document.getElementById("prev"), next =
 let cur = 0;
 const count = el => {
   if (el.dataset.done) return; el.dataset.done = 1;
-  const n = +el.dataset.n, dp = +el.dataset.dp, plus = el.dataset.plus || "", t0 = performance.now(), dur = 1200;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = fmt(n, dp) + plus; return; }
+  const n = +el.dataset.n, dp = +el.dataset.dp, plus = el.dataset.plus || "", suf = el.dataset.suf || "", t0 = performance.now(), dur = 1200;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = fmt(n, dp) + suf + plus; return; }
   const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-    el.textContent = fmt(n * e, dp) + (p < 1 ? "" : plus); if (p < 1) requestAnimationFrame(step); };
+    el.textContent = fmt(n * e, dp) + suf + (p < 1 ? "" : plus); if (p < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 };
 const show = i => {
