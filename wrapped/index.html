@@ -287,7 +287,7 @@ bars.innerHTML = TILES.map(() => "<i><b></b></i>").join("");
 deck.querySelectorAll('[data-art="far"] .lbl text').forEach(el => { if (/Kimbolton/.test(el.textContent)) el.classList.add("kim"); });
 
 const tiles = [...deck.children], prev = document.getElementById("prev"), next = document.getElementById("next");
-let cur = 0, shownAt = -1, playing = false, held = false, elapsed = 0;
+let cur = 0, shownAt = -1, playing = false, audioOn = false, held = false, elapsed = 0;  // playing = tiles move on by themselves; audioOn = sound started
 const PER = 8250; // each tile plays for 8.25 s (Tom: 50% longer than the first 5.5 s; 11 s was too long)
 const paint = () => [...bars.children].forEach((b, k) => {
   b.firstChild.style.width = (k < cur ? 100 : k > cur ? 0 : playing ? Math.min(100, elapsed / per() * 100) : 100) + "%"; });
@@ -332,15 +332,15 @@ const tick = now => {
 };
 requestAnimationFrame(tick);
 document.getElementById("play").onclick = () => {
-  music.volume = .85; music.play().catch(() => {}); mute.hidden = false; playing = true; go(1);
+  startAudio(); playing = true; go(1);
 };
 mute.onclick = () => { music.muted = !music.muted; rain.muted = music.muted; mute.textContent = music.muted ? "🔇" : "🔊"; };
 let down = null, holdT = null;
 const pause = on => {
   held = on; document.body.classList.toggle("held", on);
   if (onSpot()) { if (spot) on ? spot.pause() : spot.resume(); return; }
-  if (onRain() && playing) on ? rain.pause() : rain.play().catch(() => {});
-  if (playing) on ? music.pause() : music.play().catch(() => {});
+  if (onRain() && audioOn) on ? rain.pause() : rain.play().catch(() => {});
+  if (audioOn) on ? music.pause() : music.play().catch(() => {});
 };
 deck.addEventListener("pointerdown", e => {
   if (e.target.closest("a, button")) return;
@@ -362,8 +362,8 @@ deck.addEventListener("contextmenu", e => e.preventDefault());   // long press =
 prev.addEventListener("click", () => { elapsed = 0; }); next.addEventListener("click", () => { elapsed = 0; });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && spot) spot.pause();
-  if (onRain() && playing && !held) document.hidden ? rain.pause() : rain.play().catch(() => {});
-  if (!playing || held || onSpot()) return; document.hidden ? music.pause() : music.play().catch(() => {});
+  if (onRain() && audioOn && !held) document.hidden ? rain.pause() : rain.play().catch(() => {});
+  if (!audioOn || held || onSpot()) return; document.hidden ? music.pause() : music.play().catch(() => {});
 });
 // ---- Spotify on the soundtrack tile: our music fades out, Spotify's player plays the song (it tries to start by itself;
 // if the phone won't allow that, the player is there to tap). Leaving the tile stops it and our music fades back in.
@@ -371,7 +371,7 @@ let spot = null, spotWanted = false, fadeT = null;
 const onSpot = () => !!(tiles[cur] && tiles[cur].dataset.spotify);
 const fadeMusic = to => {
   clearInterval(fadeT);
-  if (!playing) return;
+  if (!audioOn) return;
   if (to > 0 && music.paused) { music.volume = 0; music.play().catch(() => {}); }
   fadeT = setInterval(() => {
     const v = music.volume + (to > music.volume ? .06 : -.06);
@@ -402,8 +402,18 @@ const fadeEl = (el, to) => {
     else el.volume = Math.max(0, Math.min(1, el.volume + (to > el.volume ? .05 : -.05)));
   }, 40);
 };
-const rainEnter = () => { if (!playing || held) return; rain.muted = music.muted; fadeEl(rain, .75); fadeMusic(.4); };
-const rainLeave = () => { if (!playing) return; fadeEl(rain, 0); if (!held) fadeMusic(.85); };
+const rainEnter = () => { if (!audioOn || held) return; rain.muted = music.muted; fadeEl(rain, .75); fadeMusic(.4); };
+// ---- Sound starts with the first tap, arrow, key or swipe, not only ▶ Play (Tom, 20 Dec). Phones only allow sound
+// after a real tap or key press, so we listen for those and start once.
+const startAudio = () => {
+  if (audioOn) return;
+  audioOn = true; mute.hidden = false; rain.muted = music.muted;
+  if (onSpot()) return;                         // Spotify's song is on; our music comes in on the next tile
+  music.volume = onRain() ? .4 : .85; music.play().catch(() => { audioOn = false; });
+  if (onRain()) rainEnter();
+};
+["pointerup", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, startAudio, { capture: true, passive: true }));
+const rainLeave = () => { if (!audioOn) return; fadeEl(rain, 0); if (!held) fadeMusic(.85); };
 show(0);
 </script>
 </body>
