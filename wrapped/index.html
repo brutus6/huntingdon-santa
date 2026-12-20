@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#1d6b3a">
 <style>
   /* DRAFT (Tom, 20 Dec 2026): unlisted, noindex, not in the sitemap, linked from nowhere. Static: no API calls.
-     Music: our own Jingle Bells recording (social/make_jingle.py; tune public domain). Pictures and maps: social/wrapped_assets.py.
+     Music: "Christmas - Christmas Music" by GR0ZA (Pixabay, Pixabay Content License: free, no credit needed; Content ID
+     registered, so a VIDEO of this page on Facebook/YouTube may get flagged). Trimmed to 96 s with a fade-out, levelled to -15 LUFS. Pictures and maps: social/wrapped_assets.py.
      Style: app-icon green, Roboto, white text, small gold accents, Santa head straight on the green. */
   :root { --green:#1d6b3a; --green-dark:#0f4626; --gold:#f2c14e; --red:#b3121f; --route:#ff4a55; --cream:#fff8ef; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -143,7 +144,7 @@
 <div class="bars" id="bars"></div>
 <main class="deck" id="deck" aria-roledescription="carousel"></main>
 <div class="nav"><button id="prev" aria-label="Previous">‹</button><button id="mute" aria-label="Music on or off" hidden>🔊</button><button id="next" aria-label="Next">›</button></div>
-<audio id="music" src="jingle-bells.mp3" preload="none" loop></audio>
+<audio id="music" src="christmas-music.mp3" preload="none"></audio>
 <script src="art.js"></script>
 
 <script>
@@ -275,7 +276,7 @@ const music = document.getElementById("music"), mute = document.getElementById("
 let timer = null;
 const auto = () => { clearTimeout(timer); if (cur < tiles.length - 1) timer = setTimeout(() => { go(cur + 1); auto(); }, PER); };
 document.getElementById("play").onclick = () => {
-  music.volume = .7; music.play().catch(() => {}); mute.hidden = false; go(1); auto();
+  music.volume = .85; music.play().catch(() => {}); mute.hidden = false; go(1); auto();
 };
 mute.onclick = () => { music.muted = !music.muted; mute.textContent = music.muted ? "🔇" : "🔊"; };
 deck.addEventListener("touchstart", () => { if (timer) auto(); }, { passive: true });
