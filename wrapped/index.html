@@ -333,21 +333,39 @@ const show = i => {
   prev.disabled = i === 0; next.disabled = i === tiles.length - 1;
 };
 // Quickest round: the real 16 Dec GPS trail races round the streets with Santa out in front (about 4.5 s, eases in and out).
+// The line is drawn point by point up to Santa (distances worked out here), not with a dash pattern: iPhones measure the
+// path too short, so the dash repeated and red bits appeared all over at once (Tom, 20 Dec).
 const runSpeed = tile => {
   const svg = tile.querySelector(".map-speed"); if (!svg) return;
   const rt = svg.querySelector(".fast"), sled = svg.querySelector(".sled");
-  if (!rt.getTotalLength) return;
-  const L = rt.getTotalLength(), t0 = performance.now(), D = 4500;
-  rt.style.strokeDasharray = L;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { rt.style.strokeDashoffset = 0; return; }
-  svg.classList.add("go"); cancelAnimationFrame(svg._raf);
+  if (!rt._pts) {
+    rt._full = rt.getAttribute("d");
+    rt._pts = rt._full.slice(1).trim().split(/\s+/).map(p => p.split(",").map(Number));
+    rt._cum = [0];
+    for (let i = 1; i < rt._pts.length; i++) {
+      const [a, b] = [rt._pts[i - 1], rt._pts[i]];
+      rt._cum.push(rt._cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+    }
+  }
+  const P = rt._pts, C = rt._cum, L = C[C.length - 1];
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { rt.setAttribute("d", rt._full); svg.classList.add("go"); return; }
+  const at = dist => {                       // the point `dist` along the trail, and how many whole points come before it
+    let lo = 0, hi = C.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (C[mid] <= dist) lo = mid; else hi = mid - 1; }
+    const i = Math.min(lo, P.length - 2), f = C[i + 1] > C[i] ? (dist - C[i]) / (C[i + 1] - C[i]) : 0;
+    return [i, [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f]];
+  };
+  cancelAnimationFrame(svg._raf);
+  rt.setAttribute("d", `M${P[0][0]},${P[0][1]}`); svg.classList.add("go");
+  const t0 = performance.now(), D = 4500;
   const step = now => {
     const p = Math.min(1, (now - t0) / D), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-    rt.style.strokeDashoffset = L * (1 - e);
-    const pt = rt.getPointAtLength(e * L); sled.setAttribute("transform", `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
+    const [i, pt] = at(e * L);
+    rt.setAttribute("d", "M" + P.slice(0, i + 1).map(q => q[0] + "," + q[1]).join(" ") + ` ${pt[0].toFixed(1)},${pt[1].toFixed(1)}`);
+    sled.setAttribute("transform", `translate(${pt[0].toFixed(1)},${pt[1].toFixed(1)})`);
     if (p < 1) svg._raf = requestAnimationFrame(step);
   };
-  rt.style.strokeDashoffset = L; svg._raf = requestAnimationFrame(step);
+  svg._raf = requestAnimationFrame(step);
 };
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(tiles.indexOf(e.target)); }),
   { root: deck, threshold: 0.6 });
