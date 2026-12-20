@@ -156,6 +156,7 @@
 <div class="nav"><button id="prev" aria-label="Previous">‹</button><button id="mute" aria-label="Music on or off" hidden>🔊</button><button id="next" aria-label="Next">›</button></div>
 <audio id="music" src="christmas-music.mp3?v=202612201203" preload="none"></audio>
 <audio id="rain" src="rain.mp3?v=202612201149" preload="none" loop></audio>
+<audio id="kids" src="children.mp3?v=202612201213" preload="none" loop></audio>
 <script src="art.js?v=202612201121"></script>
 
 <script>
@@ -303,7 +304,7 @@ const count = el => {
 const show = i => {
   cur = i; tiles[i].classList.add("seen"); tiles[i].querySelectorAll("[data-n]").forEach(count);
   if (i !== shownAt) { const was = shownAt; shownAt = i; elapsed = 0; if (tiles[was] && tiles[was].dataset.spotify) spotLeave(); if (tiles[i].dataset.spotify) spotEnter();
-    if (tiles[was] && tiles[was].dataset.art === "rain") rainLeave(); if (tiles[i].dataset.art === "rain") rainEnter(); }
+    if (tiles[was] && SFX[tiles[was].dataset.art]) sfxLeave(SFX[tiles[was].dataset.art]); if (SFX[tiles[i].dataset.art]) sfxEnter(SFX[tiles[i].dataset.art]); }
   if (tiles[i + 1] && tiles[i + 1].dataset.spotify || tiles[i].dataset.spotify) spotLoad();   // load Spotify's player one tile early
   paint();
   prev.disabled = i === 0; next.disabled = i === tiles.length - 1;
@@ -334,12 +335,12 @@ requestAnimationFrame(tick);
 document.getElementById("play").onclick = () => {
   startAudio(); playing = true; go(1);
 };
-mute.onclick = () => { music.muted = !music.muted; rain.muted = music.muted; mute.textContent = music.muted ? "🔇" : "🔊"; };
+mute.onclick = () => { music.muted = !music.muted; Object.values(SFX).forEach(f => f.el.muted = music.muted); mute.textContent = music.muted ? "🔇" : "🔊"; };
 let down = null, holdT = null;
 const pause = on => {
   held = on; document.body.classList.toggle("held", on);
   if (onSpot()) { if (spot) on ? spot.pause() : spot.resume(); return; }
-  if (onRain() && audioOn) on ? rain.pause() : rain.play().catch(() => {});
+  const fx = curSfx(); if (fx && audioOn) on ? fx.el.pause() : fx.el.play().catch(() => {});
   if (audioOn) on ? music.pause() : music.play().catch(() => {});
 };
 deck.addEventListener("pointerdown", e => {
@@ -362,7 +363,7 @@ deck.addEventListener("contextmenu", e => e.preventDefault());   // long press =
 prev.addEventListener("click", () => { elapsed = 0; }); next.addEventListener("click", () => { elapsed = 0; });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && spot) spot.pause();
-  if (onRain() && audioOn && !held) document.hidden ? rain.pause() : rain.play().catch(() => {});
+  const fx = curSfx(); if (fx && audioOn && !held) document.hidden ? fx.el.pause() : fx.el.play().catch(() => {});
   if (!audioOn || held || onSpot()) return; document.hidden ? music.pause() : music.play().catch(() => {});
 });
 // ---- Spotify on the soundtrack tile: our music fades out, Spotify's player plays the song (it tries to start by itself;
@@ -420,9 +421,14 @@ const spotLog = msg => {
 };
 const spotEnter = () => { spotWanted = true; fadeMusic(0); spotLog("enter tile, player " + (spot ? "ready" : "not loaded yet")); if (spot && !held) spotPlay(); };
 const spotLeave = () => { spotWanted = false; if (spot) spot.pause(); if (!held) fadeMusic(.85); };
-// ---- Pouring rain over the music on the weather tile (our own recording: social/make_rain.py); the music dips under it.
-const rain = document.getElementById("rain");
-const onRain = () => !!(tiles[cur] && tiles[cur].dataset.art === "rain");
+// ---- Sound effects over the music on some tiles; the music dips under them and comes back on the next tile.
+// Weather: pouring rain (our own, social/make_rain.py). Children: a schoolyard of laughter, quiet
+// (Pixabay "schoolyard" by freesound_community, Pixabay Content License; 0:08.5-0:20.5, Tom 20 Dec).
+const SFX = {
+  rain: { el: document.getElementById("rain"), vol: .75, duck: .4 },
+  dots: { el: document.getElementById("kids"), vol: .5, duck: .55 },
+};
+const curSfx = () => tiles[cur] && SFX[tiles[cur].dataset.art];
 const fadeEl = (el, to) => {
   clearInterval(el._fade);
   if (to > 0 && el.paused) { el.volume = 0; el.play().catch(() => {}); }
@@ -431,18 +437,19 @@ const fadeEl = (el, to) => {
     else el.volume = Math.max(0, Math.min(1, el.volume + (to > el.volume ? .05 : -.05)));
   }, 40);
 };
-const rainEnter = () => { if (!audioOn || held) return; rain.muted = music.muted; fadeEl(rain, .75); fadeMusic(.4); };
+const sfxEnter = fx => { if (!audioOn || held) return; fx.el.muted = music.muted; fadeEl(fx.el, fx.vol); fadeMusic(fx.duck); };
 // ---- Sound starts with the first tap, arrow, key or swipe, not only ▶ Play (Tom, 20 Dec). Phones only allow sound
 // after a real tap or key press, so we listen for those and start once.
 const startAudio = () => {
   if (audioOn) return;
-  audioOn = true; mute.hidden = false; rain.muted = music.muted;
+  audioOn = true; mute.hidden = false;
   if (onSpot()) return;                         // Spotify's song is on; our music comes in on the next tile
-  music.volume = onRain() ? .4 : .85; music.play().catch(() => { audioOn = false; });
-  if (onRain()) rainEnter();
+  const fx = curSfx();
+  music.volume = fx ? fx.duck : .85; music.play().catch(() => { audioOn = false; });
+  if (fx) sfxEnter(fx);
 };
 ["pointerup", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, startAudio, { capture: true, passive: true }));
-const rainLeave = () => { if (!audioOn) return; fadeEl(rain, 0); if (!held) fadeMusic(.85); };
+const sfxLeave = fx => { if (!audioOn) return; fadeEl(fx.el, 0); if (!held) fadeMusic(.85); };
 show(0);
 </script>
 </body>
