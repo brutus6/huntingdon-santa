@@ -150,6 +150,23 @@ if (($_GET['action'] ?? '') === 'mode') {
 }
 
 // ---- the public live map ----
+// ---- Close the live map early (the round's finished; Tom, 20 Dec 2026): POST action=close (NAS only) writes
+// sleigh-closed.json {date, at}; the live map then treats `at` as tonight's closing time (no positions after it are shown,
+// visitors get "Santa's finished tonight's round") and the home page's where-is-Santa line is emptied. action=reopen undoes it.
+if (in_array($_GET['action'] ?? '', ['close', 'reopen'], true)) {
+    if (empty($cfg['push_token']) || !hash_equals((string) $cfg['push_token'], (string) ($_SERVER['HTTP_X_SANTA_TOKEN'] ?? ''))) out(403, ['ok' => false]);
+    if ($_GET['action'] === 'reopen') { @unlink($dir . '/sleigh-closed.json'); out(200, ['ok' => true, 'closed' => false]); }
+    $j = json_decode((string) file_get_contents('php://input'), true) ?: [];
+    $at = is_numeric($j['at'] ?? null) ? (int) $j['at'] : time();
+    santa_write_atomic($dir . '/sleigh-closed.json', json_encode(['date' => date('Y-m-d'), 'at' => $at]) ?: '{}');
+    santa_write_atomic(__DIR__ . '/../sleigh-where.json', '{}');
+    out(200, ['ok' => true, 'closed' => true, 'at' => $at]);
+}
+function santa_closed_at(string $dir): ?int {
+    $c = json_decode((string) @file_get_contents($dir . '/sleigh-closed.json'), true) ?: [];
+    return (($c['date'] ?? '') === date('Y-m-d') && is_numeric($c['at'] ?? null)) ? (int) $c['at'] : null;
+}
+
 if (($_GET['action'] ?? '') === 'live') {
     // "How many are watching": each open map sends a random code (made fresh on every page load, nothing personal) once a
     // minute; anyone heard from in the last 75 s counts. Tonight's peak is kept per night for the season report.
@@ -180,11 +197,14 @@ if (($_GET['action'] ?? '') === 'live') {
         preg_match('~trackerClosesAt:\s*"(\d{1,2}:\d{2})"~', $js, $ca);
         $start = strtotime($today . ' ' . ($round['start'] ?? ($st[1] ?? '18:30')));
         $win = [$start - 60 * (int) ($ob[1] ?? 10), strtotime($today . ' ' . ($ca[1] ?? '20:35'))];
+        $closedAt = santa_closed_at($dir);
+        if ($closedAt !== null && $closedAt > $win[0]) $win[1] = min($win[1], $closedAt);   // closed early
     }
+    $finished = $win && isset($closedAt) && $closedAt !== null && time() >= $win[1];
     $open = $win && time() >= $win[0] && time() < $win[1];
     // Only look at the admin session if the browser already has one (no sessions for ordinary visitors)
     $admin = !$open && isset($_COOKIE[session_name()]) && santa_is_admin($cfg);
-    if (!$open && !$admin) out(200, ['ok' => true, 'open' => false]);
+    if (!$open && !$admin) out(200, ['ok' => true, 'open' => false] + ($finished ? ['finished' => true, 'area' => $round['area'] ?? ''] : []));
     $d = json_decode((string) @file_get_contents($file), true) ?: [];
     $pts = [];
     $since = (int) ($_GET['since'] ?? 0); // the map asks only for points newer than the last one it has
@@ -217,6 +237,7 @@ if (($_GET['action'] ?? '') === 'where') {
         $start = strtotime($today . ' ' . ($st[1] ?? ($dt[1] ?? '18:30')));
         $open = time() >= $start - 60 * (int) ($ob[1] ?? 30) && time() < strtotime($today . ' ' . ($ca[1] ?? '20:35'));
     }
+    if (santa_closed_at($dir) !== null && time() >= santa_closed_at($dir)) $open = false;   // closed early
     santa_write_atomic(__DIR__ . '/../sleigh-where.json', $open ? (json_encode(['date' => $today, 'text' => santa_cut((string) ($j['text'] ?? ''), 160),
         't' => (int) $j['t']], JSON_UNESCAPED_UNICODE) ?: '{}') : '{}');
     out(200, ['ok' => true]);

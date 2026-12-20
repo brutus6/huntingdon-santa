@@ -1165,6 +1165,7 @@
   }
   function showSleigh(d) {
     mapLoaded();
+    if (d && d.finished) { showNote(`🎅 Santa's finished tonight's round${d.area ? " in " + baseArea(d.area) : ""}. Thank you for following!`); return; }
     if (!d || !d.open) { showNote("The live map isn't open right now."); return; }
     if (d.now) clockSkew = d.now - Date.now() / 1000;
     if (d.area) tonightArea = baseArea(d.area);
