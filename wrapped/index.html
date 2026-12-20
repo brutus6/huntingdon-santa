@@ -107,7 +107,8 @@
   .tile.seen .london .walk { stroke-dashoffset:0; }
 
   /* phone mock-ups */
-  .phone { width:min(232px, 54vw); aspect-ratio: 9 / 18.5; max-height:100%; border-radius:34px; background:#0c0c0c; padding:9px;
+  .phone { height:100%; width:auto; max-width:56vw; aspect-ratio: 9 / 18.5;   /* sized by the height it has (iPhone: width-based overflowed) */
+    border-radius:34px; background:#0c0c0c; padding:9px;
     box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 2px #333; position:relative; transform:rotate(-4deg); }
   .phone::after { content:""; position:absolute; top:15px; left:50%; width:62px; height:16px; margin-left:-31px; border-radius:10px; background:#0c0c0c; z-index:3; }
   .screen { width:100%; height:100%; border-radius:26px; overflow:hidden; position:relative; background:var(--cream); color:#2a1a14; text-align:left; font-size:11px; }
@@ -159,6 +160,9 @@
   .map-speed .sled { opacity:0; filter:drop-shadow(0 4px 8px rgba(0,0,0,.4)); }
   .map-speed .fast { opacity:0; }   /* hidden until the race starts, so it doesn't flash up whole while sliding in */
   .map-speed.go .sled, .map-speed.go .fast { opacity:1; }
+  .spothint { margin-top:8px; color:var(--gold); font-weight:800; font-size:15px; opacity:0; transition:opacity .3s; }
+  .spothint.show { opacity:1; animation:nudge 1s ease-in-out infinite alternate; }
+  @keyframes nudge { from { transform:translateY(0) } to { transform:translateY(-5px) } }
   @media (prefers-reduced-motion: reduce) {
     .rise, .rt, .lbl text, .map-cov path { transition:none !important; opacity:1; transform:none; stroke-dashoffset:0; }
     .eq i, .rain i, .tile.photo.seen, .ticker div { animation:none !important; } .dots i, .crew svg { opacity:1; transform:none; transition:none; } .deck { scroll-behavior:auto; } }
@@ -174,7 +178,7 @@
 <audio id="music" src="christmas-music.mp3?v=202612201203" preload="none"></audio>
 <audio id="rain" src="rain.mp3?v=202612201149" preload="none" loop></audio>
 <audio id="kids" src="children.mp3?v=202612201221" preload="none" loop></audio>
-<script src="art.js?v=202612201228"></script>
+<script src="art.js?v=202612201549"></script>
 
 <script>
 // ---- All the numbers live here. Season so far = 14 of 16 rounds (to 17 Dec); update after Hinchingbrooke (21 Dec). ----
@@ -298,7 +302,7 @@ deck.innerHTML = TILES.map(t => {
       <div class="unit rise${ph(t)}">${t.unit}</div>
       <p class="line rise${ph(t)}">${t.line}</p>
       ${t.small ? `<p class="small rise">${t.small}</p>` : ""}
-      ${t.spotify ? `<div class="spot rise"><div id="spot-el"></div></div>` : ""}
+      ${t.spotify ? `<div class="spot rise"><div id="spot-el"></div></div><div class="spothint">👆 Tap ▶ on the player to hear it</div>` : ""}
       ${t.join ? `<a class="pill rise" href="${VOLUNTEER_WHATSAPP}" target="_blank" rel="noopener">💬 Join our volunteers' WhatsApp</a>` : ""}</section>`;
 }).join("");
 bars.innerHTML = TILES.map(() => "<i><b></b></i>").join("");
@@ -371,7 +375,7 @@ requestAnimationFrame(tick);
 document.getElementById("play").onclick = () => {
   startAudio(); playing = true; go(1);
 };
-mute.onclick = () => { music.muted = !music.muted; Object.values(SFX).forEach(f => f.el.muted = music.muted); mute.textContent = music.muted ? "🔇" : "🔊"; };
+mute.onclick = () => { music.muted = !music.muted; Object.values(SFX).forEach(f => f.el.muted = music.muted); if (master) master.gain.value = music.muted ? 0 : 1; mute.textContent = music.muted ? "🔇" : "🔊"; };
 let down = null, holdT = null;
 const pause = on => {
   held = on; document.body.classList.toggle("held", on);
@@ -399,6 +403,7 @@ deck.addEventListener("contextmenu", e => e.preventDefault());   // long press =
 prev.addEventListener("click", () => { elapsed = 0; }); next.addEventListener("click", () => { elapsed = 0; });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && spot) spot.pause();
+  if (!document.hidden && actx && actx.state !== "running") actx.resume().catch(() => {});   // back from another app
   const fx = curSfx(); if (fx && audioOn && !held) document.hidden ? fx.el.pause() : fx.el.play().catch(() => {});
   if (!audioOn || held || onSpot()) return; document.hidden ? music.pause() : music.play().catch(() => {});
 });
@@ -406,15 +411,7 @@ document.addEventListener("visibilitychange", () => {
 // if the phone won't allow that, the player is there to tap). Leaving the tile stops it and our music fades back in.
 let spot = null, spotWanted = false, fadeT = null;
 const onSpot = () => !!(tiles[cur] && tiles[cur].dataset.spotify);
-const fadeMusic = to => {
-  clearInterval(fadeT);
-  if (!audioOn) return;
-  if (to > 0 && music.paused) { music.volume = 0; music.play().catch(() => {}); }
-  fadeT = setInterval(() => {
-    const v = music.volume + (to > music.volume ? .06 : -.06);
-    if (Math.abs(to - music.volume) <= .06) { music.volume = to; clearInterval(fadeT); if (to === 0) music.pause(); } else music.volume = Math.max(0, Math.min(1, v));
-  }, 40);
-};
+const fadeMusic = to => { if (audioOn) fadeEl(music, to); };
 const spotLoad = () => {
   if (window.__spot) return; window.__spot = 1;
   window.onSpotifyIframeApiReady = api => {
@@ -424,6 +421,7 @@ const spotLoad = () => {
       c.addListener("ready", () => { spotLog("ready"); if (spotWanted && !held) spotPlay(); });
       c.addListener("playback_update", e => {
         const d = e.data || {}; spotState = d;
+        if (!d.isPaused) spotHint(false);
         spotLog(`${d.isPaused ? "paused" : "playing"} ${Math.round((d.position || 0) / 1000)}s of ${Math.round((d.duration || 0) / 1000)}s`);
         // Jump to the chorus only once the song is really playing, and only for the full song (a logged-out
         // listener gets a 30 s preview; jumping past its end stops it, which is what broke it on 20 Dec).
@@ -455,8 +453,13 @@ const spotLog = msg => {
     document.body.appendChild(box); }
   box.textContent += new Date().toTimeString().slice(0, 8) + " " + msg + "\n"; box.scrollTop = 1e6;
 };
-const spotEnter = () => { spotWanted = true; fadeMusic(0); spotLog("enter tile, player " + (spot ? "ready" : "not loaded yet")); if (spot && !held) spotPlay(); };
-const spotLeave = () => { spotWanted = false; if (spot) spot.pause(); if (!held) fadeMusic(.85); };
+const spotHint = on => { const h = deck.querySelector(".spothint"); if (h) h.classList.toggle("show", on); };
+const spotEnter = () => {
+  spotWanted = true; fadeMusic(0); spotLog("enter tile, player " + (spot ? "ready" : "not loaded yet")); if (spot && !held) spotPlay();
+  // Phones that won't let it start by itself (iPhones): after 1.5 s, ask for a tap and keep the tile up longer.
+  setTimeout(() => { if (spotWanted && spotState.isPaused !== false) { spotHint(true); const t = deck.querySelector("[data-spotify]"); t.dataset.dur = 15000; } }, 1500);
+};
+const spotLeave = () => { spotHint(false); delete deck.querySelector("[data-spotify]").dataset.dur; spotWanted = false; if (spot) spot.pause(); if (!held) fadeMusic(.85); };
 // ---- Sound effects over the music on some tiles; the music dips under them and comes back on the next tile.
 // Weather: pouring rain (our own, social/make_rain.py). Children: a schoolyard of laughter, quiet
 // ("child sound track" from Tom, 0:07-0:19, levelled to -14 LUFS; Tom 20 Dec).
@@ -465,12 +468,29 @@ const SFX = {
   dots: { el: document.getElementById("kids"), vol: .8, duck: .4 },
 };
 const curSfx = () => tiles[cur] && SFX[tiles[cur].dataset.art];
+// iPhones ignore el.volume from web pages, so on the first tap every sound is routed through Web Audio gain nodes,
+// which they do honour (Tom, iPhone, 20 Dec: rain never stopped, effects ran on to the end, music never dipped).
+let actx = null, master = null;
+const getV = el => el._g ? el._g.gain.value : el.volume;
+const setV = (el, v) => { v = Math.max(0, Math.min(1, v)); if (el._g) el._g.gain.value = v; else el.volume = v; };
+const wireAudio = () => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (actx || !AC) return;
+  try {
+    actx = new AC(); master = actx.createGain(); master.connect(actx.destination);
+    [music, ...Object.values(SFX).map(f => f.el)].forEach(el => {
+      const src = actx.createMediaElementSource(el); el._g = actx.createGain(); src.connect(el._g); el._g.connect(master); el.volume = 1;
+    });
+  } catch (e) { actx = null; }
+};
 const fadeEl = (el, to) => {
   clearInterval(el._fade);
-  if (to > 0 && el.paused) { el.volume = 0; el.play().catch(() => {}); }
+  if (to > 0 && el.paused) { setV(el, 0); el.play().catch(() => {}); }
   el._fade = setInterval(() => {
-    if (Math.abs(to - el.volume) <= .05) { el.volume = to; clearInterval(el._fade); if (to === 0) el.pause(); }
-    else el.volume = Math.max(0, Math.min(1, el.volume + (to > el.volume ? .05 : -.05)));
+    const before = getV(el);
+    if (Math.abs(to - before) <= .05) { setV(el, to); clearInterval(el._fade); if (to === 0) el.pause(); return; }
+    setV(el, before + (to > before ? .05 : -.05));
+    if (getV(el) === before) { clearInterval(el._fade); if (to === 0) el.pause(); }   // volume locked (old iPhone, no Web Audio): just stop it
   }, 40);
 };
 const sfxEnter = fx => { if (!audioOn || held) return; fx.el.muted = music.muted; fadeEl(fx.el, fx.vol); fadeMusic(fx.duck); };
@@ -478,10 +498,15 @@ const sfxEnter = fx => { if (!audioOn || held) return; fx.el.muted = music.muted
 // after a real tap or key press, so we listen for those and start once.
 const startAudio = () => {
   if (audioOn) return;
+  wireAudio(); if (actx && actx.state === "suspended") actx.resume();
   audioOn = true; mute.hidden = false;
-  if (onSpot()) return;                         // Spotify's song is on; our music comes in on the next tile
+  // iPhones only let a page start a sound inside a tap, so play every effect once now, silently, and pause it:
+  // after that they can start on their own when their tile comes up.
   const fx = curSfx();
-  music.volume = fx ? fx.duck : .85; music.play().catch(() => { audioOn = false; });
+  Object.values(SFX).forEach(f => { if (f === fx) return; f.el.muted = true;
+    f.el.play().then(() => { if (curSfx() !== f) f.el.pause(); f.el.muted = music.muted; }).catch(() => { f.el.muted = music.muted; }); });
+  if (onSpot()) { music.muted = true; music.play().then(() => { if (onSpot()) music.pause(); music.muted = false; }).catch(() => { music.muted = false; }); return; }
+  setV(music, fx ? fx.duck : .85); music.play().catch(() => { audioOn = false; });
   if (fx) sfxEnter(fx);
 };
 // Any first tap, arrow, key or swipe also starts the tiles moving on by themselves, from the tile you're on (Tom, 20 Dec):
