@@ -132,6 +132,7 @@
   .crew { display:flex; gap:6px; align-items:flex-end; }
   .crew svg { width:46px; height:auto; opacity:0; transform:translateY(24px); transition:all .5s cubic-bezier(.2,1.5,.4,1); }
   .crew svg.big { width:62px; }
+  .crew svg[viewBox="0 0 40 74"] { width:70px; }
   .tile.seen .crew svg { opacity:1; transform:none; }
   @media (prefers-reduced-motion: reduce) {
     .rise, .rt, .lbl text, .map-cov path { transition:none !important; opacity:1; transform:none; stroke-dashoffset:0; }
@@ -179,9 +180,17 @@ const VIS = {
     return `<div class="ticker">${Array.from({ length: rows }, (_, r) => { const row = STREETS.slice(r * per, (r + 1) * per).map(n => `<span>${n}</span>`).join("");
       return `<div>${row}${row}</div>`; }).join("")}</div>`; },
   dots: () => `<div class="dots">${Array.from({ length: 150 }, (_, i) => `<i style="transition-delay:${(.2 + ((i * 37) % 150) / 110).toFixed(2)}s"></i>`).join("")}</div>`,
-  crew: () => { const one = (big, d) => `<svg class="${big ? "big" : ""}" style="transition-delay:${d}s" viewBox="0 0 40 70"><circle cx="20" cy="11" r="9" fill="#f5d0b5"/>
-      <path d="M6 70 V34 a14 14 0 0 1 28 0 V70 Z" fill="#d9f02b"/><path d="M13 30 V70 M27 30 V70" stroke="#c8c8c8" stroke-width="3"/><path d="M6 50 H34" stroke="#c8c8c8" stroke-width="3"/></svg>`;
-    return `<div class="crew">${[0, 0, 1, 0, 1, 0, 0].map((b, i) => one(b, (.2 + i * .12).toFixed(2))).join("")}</div>`; },
+  crew: () => {
+    // yellow and orange hi-vis collectors either side of a Santa (Tom, 20 Dec)
+    const vest = (c, big, d) => `<svg class="${big ? "big" : ""}" style="transition-delay:${d}s" viewBox="0 0 40 70"><circle cx="20" cy="11" r="9" fill="#f5d0b5"/>
+      <path d="M6 70 V34 a14 14 0 0 1 28 0 V70 Z" fill="${c}"/><path d="M13 30 V70 M27 30 V70 M6 50 H34" stroke="#d8d8d8" stroke-width="3"/></svg>`;
+    const santa = d => `<svg class="big" style="transition-delay:${d}s" viewBox="0 0 40 74"><circle cx="20" cy="20" r="8" fill="#f5d0b5"/><path d="M10 11 Q14 0 31 3 L29 11 Z" fill="#c8102e"/><circle cx="31" cy="3" r="3" fill="#fff"/>
+      <rect x="9.5" y="9" width="21" height="4.5" rx="2.2" fill="#fff"/><circle cx="17" cy="18.5" r="1.1" fill="#2a1a14"/><circle cx="23" cy="18.5" r="1.1" fill="#2a1a14"/>
+      <path d="M12 21.5 Q20 36 28 21.5 Q24 26 20 26 Q16 26 12 21.5 Z" fill="#fff"/>
+      <path d="M5 74 V40 a15 13 0 0 1 30 0 V74 Z" fill="#c8102e"/><rect x="5" y="66" width="30" height="5" fill="#fff"/><rect x="18" y="36" width="4" height="30" fill="#fff"/>
+      <rect x="5" y="52" width="30" height="5" fill="#1b1b1b"/><rect x="16.5" y="51" width="7" height="7" rx="1" fill="none" stroke="#f2c14e" stroke-width="1.8"/></svg>`;
+    const Y = "#d9f02b", O = "#ff7f1f";
+    return `<div class="crew">${vest(Y, 0, .2)}${vest(O, 0, .32)}${vest(Y, 1, .44)}${santa(.56)}${vest(O, 1, .68)}${vest(Y, 0, .8)}${vest(O, 0, .92)}</div>`; },
   eq: () => `<div class="eq">${"<i></i>".repeat(7)}</div>`,
 };
 const TILES = [
