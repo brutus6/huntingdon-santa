@@ -156,7 +156,7 @@
 <div class="nav"><button id="prev" aria-label="Previous">‹</button><button id="mute" aria-label="Music on or off" hidden>🔊</button><button id="next" aria-label="Next">›</button></div>
 <audio id="music" src="christmas-music.mp3?v=202612201203" preload="none"></audio>
 <audio id="rain" src="rain.mp3?v=202612201149" preload="none" loop></audio>
-<audio id="kids" src="children.mp3?v=202612201213" preload="none" loop></audio>
+<audio id="kids" src="children.mp3?v=202612201221" preload="none" loop></audio>
 <script src="art.js?v=202612201121"></script>
 
 <script>
@@ -180,8 +180,8 @@ const VIS = {
       <circle cx="430" cy="350" r="16" fill="#fff"/><text x="470" y="404">London</text>
       <text x="420" y="160" style="font-size:22px;fill:rgba(255,255,255,.75)">about 65 miles</text></svg>`,
   fb: () => phone(`<div class="fbbar">facebook</div><div class="post"><img src="${SANTA}" alt=""><div><b>Huntingdon Santa</b><small>7:30am · 🌍</small></div></div>
-      <p>🔔 Jingle bells! Santa is coming to Oxmoor tonight! 🕡 Setting off at 6:30pm…</p>
-      <img class="postimg" src="img/fb-post.jpg" alt=""><div class="react"><span>👍 Like</span><span>💬 Comment</span><span>↗ Share</span></div>`, "fb"),
+      <p>🎅 Ho ho ho! Santa is coming to Stukeley Meadows tonight! 🕡 Setting off at 6:30pm…</p>
+      <img class="postimg" src="img/fb-post.jpg?v=202612201221" alt=""><div class="react"><span>👍 Like</span><span>💬 Comment</span><span>↗ Share</span></div>`, "fb"),
   web: () => phone(`${appbar}<div class="q"><h4 style="font-size:17px">🎅 Track Santa live!</h4>
       <div class="btns" style="padding:4px 0"><span>🛷 Live sleigh tracker</span><span>📍 When is Santa near my street?</span><span>🗓️ This year's rounds</span><span>🎮 Spot the Sleigh</span><span>💛 Donate</span></div></div>`),
   rain: () => `<div class="rain"><svg viewBox="0 0 260 120"><g fill="#e8eef0">
@@ -423,10 +423,10 @@ const spotEnter = () => { spotWanted = true; fadeMusic(0); spotLog("enter tile, 
 const spotLeave = () => { spotWanted = false; if (spot) spot.pause(); if (!held) fadeMusic(.85); };
 // ---- Sound effects over the music on some tiles; the music dips under them and comes back on the next tile.
 // Weather: pouring rain (our own, social/make_rain.py). Children: a schoolyard of laughter, quiet
-// (Pixabay "schoolyard" by freesound_community, Pixabay Content License; 0:08.5-0:20.5, Tom 20 Dec).
+// ("child sound track" from Tom, 0:07-0:19, levelled to -14 LUFS; Tom 20 Dec).
 const SFX = {
   rain: { el: document.getElementById("rain"), vol: .75, duck: .4 },
-  dots: { el: document.getElementById("kids"), vol: .5, duck: .55 },
+  dots: { el: document.getElementById("kids"), vol: .8, duck: .4 },
 };
 const curSfx = () => tiles[cur] && SFX[tiles[cur].dataset.art];
 const fadeEl = (el, to) => {
