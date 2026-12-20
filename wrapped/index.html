@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Huntingdon Santa Wrapped</title>
+<link rel="icon" href="/icons/favicon-32.png">
+<meta name="theme-color" content="#1d6b3a">
+<style>
+  /* DRAFT (Tom, 20 Dec 2026): unlisted, noindex, not in the sitemap, linked from nowhere. Static: no API calls.
+     Music: our own Jingle Bells recording (social/make_jingle.py; tune public domain). Style: app-icon green, Roboto, white text, small gold accents, Santa head straight on the green. */
+  :root { --green:#1d6b3a; --green-dark:#0f4626; --gold:#f2c14e; --red:#b3121f; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:var(--green-dark); color:#fff;
+    font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing:antialiased; }
+  .deck { height:100%; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory;
+    scroll-behavior:smooth; scrollbar-width:none; }
+  .deck::-webkit-scrollbar { display:none; }
+  .tile { flex:0 0 100%; height:100%; scroll-snap-align:start; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:72px 28px 96px; position:relative;
+    background: radial-gradient(120% 80% at 50% 0%, #2a8a4d 0%, var(--green) 45%, var(--green-dark) 100%); }
+  .tile:nth-child(even) { background: radial-gradient(120% 80% at 50% 100%, #2a8a4d 0%, var(--green) 45%, var(--green-dark) 100%); }
+  .kicker { font-size:14px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); font-weight:700; margin-bottom:18px; }
+  .big { font-size:clamp(64px, 22vw, 128px); font-weight:900; line-height:.95; letter-spacing:-.03em; }
+  .unit { font-size:clamp(22px, 6vw, 32px); font-weight:700; margin-top:8px; }
+  .line { font-size:clamp(18px, 5vw, 22px); line-height:1.4; max-width:30ch; margin-top:22px; color:rgba(255,255,255,.92); }
+  .small { font-size:13px; color:rgba(255,255,255,.65); margin-top:18px; max-width:34ch; line-height:1.45; }
+  .santa { width:132px; height:132px; margin-bottom:22px; filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)); }
+  .santa.sm { width:72px; height:72px; margin-bottom:16px; }
+  h1 { font-size:clamp(40px, 12vw, 64px); font-weight:900; line-height:1; letter-spacing:-.02em; }
+  h1 .yr { color:var(--gold); }
+  .pill { display:inline-block; margin-top:26px; padding:12px 22px; border-radius:999px; background:var(--gold);
+    color:#3a2a00; font-weight:800; text-decoration:none; font-size:17px; border:0; cursor:pointer; }
+  .pill.ghost { background:transparent; color:#fff; box-shadow:inset 0 0 0 2px rgba(255,255,255,.7); margin-left:8px; }
+  .placeholder { outline:2px dashed var(--gold); outline-offset:6px; border-radius:6px; }
+  .bars { position:fixed; top:max(14px, env(safe-area-inset-top)); left:14px; right:14px; display:flex; gap:4px; z-index:5; }
+  .bars i { flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.3); }
+  .bars i.on { background:#fff; }
+  .nav { position:fixed; bottom:max(18px, env(safe-area-inset-bottom)); left:0; right:0; display:flex;
+    justify-content:space-between; padding:0 18px; z-index:5; pointer-events:none; }
+  .nav button { pointer-events:auto; width:48px; height:48px; border-radius:50%; border:0; font-size:22px;
+    background:rgba(255,255,255,.14); color:#fff; cursor:pointer; }
+  .nav button:disabled { opacity:.25; cursor:default; }
+  .draft { position:fixed; top:28px; right:14px; z-index:6; background:var(--red); color:#fff; font-size:11px;
+    font-weight:800; letter-spacing:.1em; padding:4px 8px; border-radius:4px; }
+  .rise { opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease; }
+  .tile.seen .rise { opacity:1; transform:none; }
+  .tile.seen .rise:nth-child(2) { transition-delay:.1s } .tile.seen .rise:nth-child(3) { transition-delay:.2s }
+  .tile.seen .rise:nth-child(4) { transition-delay:.3s } .tile.seen .rise:nth-child(5) { transition-delay:.4s }
+  @media (prefers-reduced-motion: reduce) { .rise { opacity:1; transform:none; transition:none; } .deck { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<div class="draft">DRAFT</div>
+<div class="bars" id="bars"></div>
+<main class="deck" id="deck" aria-roledescription="carousel"></main>
+<div class="nav"><button id="prev" aria-label="Previous">‹</button><button id="mute" aria-label="Music on or off" hidden>🔊</button><button id="next" aria-label="Next">›</button></div>
+<audio id="music" src="jingle-bells.mp3" preload="none" loop></audio>
+
+<script>
+// ---- All the numbers live here. Season so far = 14 of 16 rounds (to 17 Dec); update after Hinchingbrooke (21 Dec). ----
+// Sources: rounds/rounds.json (miles, minutes; 1-13 Dec are estimated from the planned routes), site stats
+// (api/data/stats-*.json, from 28 Nov), viewers.json peaks, push sign-ups, OpenStreetMap homes vs our routes.
+const SANTA = "/icons/santa-512.png";
+const TILES = [
+  { intro: true },
+  { kicker: "This year", num: 16, unit: "rounds", line: "From Sawtry on 1 December to Hinchingbrooke on 21 December.",
+    small: "Plus one very special trip on Christmas Eve… all around the world! 🌍" },
+  { kicker: "Distance", num: 71.5, dp: 1, unit: "miles walked", line: "That's further than walking from Huntingdon to London.",
+    small: "Every step at walking pace, pulling a sleigh." },
+  { kicker: "Time on the road", num: 32, unit: "hours", line: "About 150,000 steps for every volunteer who did every round.",
+    small: "Cold, dark, December evenings, all of them." },
+  { kicker: "Longest round", text: "Brampton", unit: "9.6 miles", line: "Nearly 4 hours on Sunday 6 December. Godmanchester was close behind at 8.3 miles." },
+  { kicker: "Quickest round", text: "Oxmoor", unit: "2.5 mph", line: "4.9 miles in 2 hours on Wednesday 16 December. The elves were flying!" },
+  { kicker: "Furthest from home", text: "Kimbolton", unit: "& Tilbrook", line: "Our furthest trip: about 9 miles from Huntingdon town centre." },
+  { kicker: "Right to your door", num: 96, unit: "%", line: "of homes on our Huntingdon rounds were within 150 metres of Santa's sleigh.",
+    small: "9 out of 10 were within 100 metres." },
+  { kicker: "Tracking Santa", num: 8727, unit: "live map opens", line: "You followed the sleigh street by street.",
+    small: "Busiest night: 68 people watching at once (Papworth, 15 December)." },
+  { kicker: "Where's Santa?", num: 4019, unit: "street searches", line: "“When is Santa near my street?” And 10,711 looks at the planned roads." },
+  { kicker: "Don't miss him!", num: 94, unit: "phones", line: "signed up for Santa's nearby alerts, and 351 rounds added to calendars." },
+  { kicker: "The soundtrack", text: "[XX]", unit: "songs played", line: "Most played: [song title]", placeholder: true,
+    small: "Placeholder until Tom sends the playlist." },
+  { kicker: "On Facebook", num: 183345, plus: true, unit: "views", line: "of our posts this season. Thank you for every like, comment and share! 👍",
+    small: "And counting…" },
+  { kicker: "Website", num: 17156, unit: "visits", line: "to huntingdonsanta.co.uk since 28 November. And 262 games of Spot the Sleigh!" },
+  { outro: true },
+];
+
+const deck = document.getElementById("deck"), bars = document.getElementById("bars");
+const fmt = (n, dp = 0) => n.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+deck.innerHTML = TILES.map((t, i) => {
+  if (t.intro) return `<section class="tile" aria-label="Intro">
+      <img class="santa rise" src="${SANTA}" alt="">
+      <div class="kicker rise">2026</div>
+      <h1 class="rise">Huntingdon Santa<br><span class="yr">Wrapped</span></h1>
+      <p class="line rise">Our year in numbers. Swipe to see how far Santa went! 🎅</p>
+      <button class="pill rise" id="play">▶ Play</button>
+      <p class="small rise">With music 🎵 Or just swipe through.</p></section>`;
+  if (t.outro) return `<section class="tile" aria-label="Thank you">
+      <img class="santa sm rise" src="${SANTA}" alt="">
+      <div class="kicker rise">Thank you</div>
+      <h1 class="rise">To every volunteer,<br>driver and elf 💛</h1>
+      <p class="line rise">And to everyone who came out, waved, donated and followed the tracker. See you next year!</p>
+      <div class="rise"><a class="pill" href="https://huntingdonsanta.co.uk/donate-online/">Donate</a><button class="pill ghost" id="share">Share</button></div></section>`;
+  const val = t.num !== undefined ? `<div class="big rise" data-n="${t.num}" data-dp="${t.dp || 0}" data-plus="${t.plus ? "+" : ""}">0</div>` : `<div class="big rise${t.placeholder ? " placeholder" : ""}" style="font-size:clamp(48px,15vw,88px)">${t.text}</div>`;
+  return `<section class="tile" aria-label="${t.kicker}">
+      <div class="kicker rise">${t.kicker}</div>${val}
+      <div class="unit rise${t.placeholder ? " placeholder" : ""}">${t.unit}</div>
+      <p class="line rise${t.placeholder ? " placeholder" : ""}">${t.line}</p>
+      ${t.small ? `<p class="small rise">${t.small}</p>` : ""}</section>`;
+}).join("");
+bars.innerHTML = TILES.map(() => "<i></i>").join("");
+
+const tiles = [...deck.children], prev = document.getElementById("prev"), next = document.getElementById("next");
+let cur = 0;
+const count = el => {
+  if (el.dataset.done) return; el.dataset.done = 1;
+  const n = +el.dataset.n, dp = +el.dataset.dp, t0 = performance.now(), dur = 1100;
+  const plus = el.dataset.plus || "";
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = fmt(n, dp) + plus; return; }
+  const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(n * e, dp) + (p < 1 ? "" : plus); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+};
+const show = i => {
+  cur = i; tiles[i].classList.add("seen"); tiles[i].querySelectorAll("[data-n]").forEach(count);
+  [...bars.children].forEach((b, k) => b.classList.toggle("on", k <= i));
+  prev.disabled = i === 0; next.disabled = i === tiles.length - 1;
+};
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(tiles.indexOf(e.target)); }),
+  { root: deck, threshold: 0.6 });
+tiles.forEach(t => io.observe(t));
+const go = i => tiles[Math.max(0, Math.min(tiles.length - 1, i))].scrollIntoView({ behavior: "smooth", inline: "start" });
+prev.onclick = () => go(cur - 1); next.onclick = () => go(cur + 1);
+addEventListener("keydown", e => { if (e.key === "ArrowRight") go(cur + 1); if (e.key === "ArrowLeft") go(cur - 1); });
+document.getElementById("share").onclick = () => {
+  const d = { title: "Huntingdon Santa Wrapped", text: "Huntingdon Santa's year in numbers 🎅", url: location.href };
+  if (navigator.share) navigator.share(d).catch(() => {}); else navigator.clipboard && navigator.clipboard.writeText(d.url);
+};
+// ▶ Play: music (phones only allow sound after a tap) and the tiles move on by themselves, like a story.
+// Swiping or the arrows restart the timer; the last tile stops it.
+const music = document.getElementById("music"), mute = document.getElementById("mute"), PER = 5000;
+let timer = null;
+const auto = () => { clearTimeout(timer); if (cur < tiles.length - 1) timer = setTimeout(() => { go(cur + 1); auto(); }, PER); };
+document.getElementById("play").onclick = () => {
+  music.volume = .7; music.play().catch(() => {}); mute.hidden = false; go(1); auto();
+};
+mute.onclick = () => { music.muted = !music.muted; mute.textContent = music.muted ? "🔇" : "🔊"; };
+deck.addEventListener("touchstart", () => { if (timer) auto(); }, { passive: true });
+prev.addEventListener("click", () => { if (timer) auto(); }); next.addEventListener("click", () => { if (timer) auto(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { music.pause(); clearTimeout(timer); } });
+show(0);
+</script>
+</body>
+</html>
