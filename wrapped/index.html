@@ -448,7 +448,10 @@ const startAudio = () => {
   music.volume = fx ? fx.duck : .85; music.play().catch(() => { audioOn = false; });
   if (fx) sfxEnter(fx);
 };
-["pointerup", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, startAudio, { capture: true, passive: true }));
+// Any first tap, arrow, key or swipe also starts the tiles moving on by themselves, from the tile you're on (Tom, 20 Dec):
+// you don't have to press ▶ Play. Hold still pauses; tapping on skips and the timer starts again on the new tile.
+const startStory = () => { playing = true; startAudio(); };
+["pointerup", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, startStory, { capture: true, passive: true }));
 const sfxLeave = fx => { if (!audioOn) return; fadeEl(fx.el, 0); if (!held) fadeMusic(.85); };
 show(0);
 </script>
