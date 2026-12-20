@@ -131,7 +131,7 @@
   .ticker span { background:rgba(255,255,255,.12); border-radius:999px; padding:7px 13px; font-size:15px; font-weight:700; white-space:nowrap; }
   .ticker span:nth-child(5n+2) { background:var(--gold); color:#3a2a00; }
   @keyframes tick { from { transform:translateX(0) } to { transform:translateX(-50%) } }
-  .dots { position:relative; width:min(84vw, 360px); height:100%; max-height:270px; background:#fff; border-radius:22px; box-shadow:0 12px 30px rgba(0,0,0,.35); }
+  .dots { position:relative; width:min(88vw, 380px); height:100%; max-height:280px; }
   .dots i { position:absolute; border-radius:50%; opacity:0; transform:scale(.2); transition:opacity .3s, transform .4s cubic-bezier(.2,1.6,.4,1); }
   .tile.seen .dots i { opacity:1; transform:none; }
   .crew { display:flex; gap:6px; align-items:flex-end; }
@@ -190,13 +190,17 @@ const VIS = {
     return `<div class="ticker">${Array.from({ length: rows }, (_, r) => { const row = STREETS.slice(r * per, (r + 1) * per).map(n => `<span>${n}</span>`).join("");
       return `<div>${row}${row}</div>`; }).join("")}</div>`; },
   dots: () => { let seed = 2021; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const pts = [];
-    for (let tries = 0; pts.length < 150 && tries < 20000; tries++) {   // 150 dots, each 50 children; not too close together
-      const x = 4 + rnd() * 92, y = 5 + rnd() * 90;
-      if (pts.every(([a, b]) => Math.hypot((a - x) * 3.6, (b - y) * 2.7) > 15)) pts.push([x, y]);
+    // 200 people-dots (each ~200 people living within 150 m of a route), randomly placed; 19% are children (2021 Census:
+    // 7,458 of 39,618), half blue and half pink, picked at random. Tom, 20 Dec.
+    const N = 200, KIDS = Math.round(N * .188), pts = [];
+    for (let tries = 0; pts.length < N && tries < 30000; tries++) {
+      const x = 3 + rnd() * 94, y = 4 + rnd() * 92;
+      if (pts.every(([a, b]) => Math.hypot((a - x) * 3.6, (b - y) * 2.7) > 13)) pts.push([x, y]);
     }
-    return `<div class="dots">${pts.map(([x, y], i) => { const r = 9 + rnd() * 6;
-      return `<i style="left:calc(${x.toFixed(1)}% - ${(r / 2).toFixed(1)}px);top:calc(${y.toFixed(1)}% - ${(r / 2).toFixed(1)}px);width:${r.toFixed(0)}px;height:${r.toFixed(0)}px;background:${rnd() < .5 ? "#3d8bfd" : "#ff5fa2"};transition-delay:${(.2 + rnd() * 1.6).toFixed(2)}s"></i>`; }).join("")}</div>`; },
+    const kind = pts.map((_, i) => i < KIDS / 2 ? "#3d8bfd" : i < KIDS ? "#ff5fa2" : "#fff");
+    for (let i = kind.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [kind[i], kind[j]] = [kind[j], kind[i]]; }
+    return `<div class="dots">${pts.map(([x, y], i) => { const r = 9 + rnd() * 5;
+      return `<i style="left:calc(${x.toFixed(1)}% - ${(r / 2).toFixed(1)}px);top:calc(${y.toFixed(1)}% - ${(r / 2).toFixed(1)}px);width:${r.toFixed(0)}px;height:${r.toFixed(0)}px;background:${kind[i]};transition-delay:${(.2 + rnd() * 1.6).toFixed(2)}s"></i>`; }).join("")}</div>`; },
   crew: () => {
     // yellow and orange hi-vis collectors either side of a Santa (Tom, 20 Dec)
     const vest = (c, big, d) => `<svg class="${big ? "big" : ""}" style="transition-delay:${d}s" viewBox="0 0 40 70"><circle cx="20" cy="11" r="9" fill="#f5d0b5"/>
@@ -236,7 +240,7 @@ const TILES = [
     line: "Rain from start to finish. No wonder it was our quickest round! ☔",
     small: "Coldest: Elsworth, feeling like −3°C. Windiest: Sawtry, with gusts of 35 mph." },
   { kicker: "Little ones", num: 7500, unit: "children, roughly,", art: "dots", line: "live within 150 metres of Santa's routes.",
-    small: "Children aged 0–14, from the 2021 Census. Each dot is 50 children." },
+    small: "That's about 1 in 5 of the 40,000 people living along our routes (2021 Census, ages 0–14). Each dot is about 200 people." },
   { kicker: "Website", num: 20000, plus: true, unit: "visits", art: "web", line: "to huntingdonsanta.co.uk since 28 November, and about 300 games of Spot the Sleigh!" },  // PROJECTED to Christmas Eve: 17,156 + ~3,600
   { kicker: "Furthest from home", text: "Kimbolton", unit: "& Tilbrook", art: "far", line: "Our furthest trip: about 9 miles from Huntingdon town centre." },
   { kicker: "Time on the road", num: 37, unit: "hours", photo: "img/van.jpg", line: "About 170,000 steps for every volunteer who did every round.",  // PROJECTED: 31.9 h to 17 Dec + ~3 h tonight + ~2 h tomorrow
