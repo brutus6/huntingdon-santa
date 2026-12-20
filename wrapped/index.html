@@ -117,9 +117,24 @@
   .rain i { position:absolute; top:70px; width:3px; height:26px; border-radius:2px; background:linear-gradient(rgba(255,255,255,0), rgba(255,255,255,.85));
     animation:fall .8s linear infinite; }
   @keyframes fall { from { transform:translateY(0); opacity:1 } to { transform:translateY(230px); opacity:.2 } }
+  .tile[data-art="streets"] .visual { width:100vw; margin-left:-24px; margin-right:-24px; }
+  .ticker { width:100vw; max-width:none; height:auto; flex-direction:column; gap:10px; overflow:hidden; mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .ticker div { display:flex; gap:10px; width:max-content; animation:tick 60s linear infinite; }
+  .ticker div:nth-child(even) { animation-direction:reverse; animation-duration:75s; }
+  .ticker span { background:rgba(255,255,255,.12); border-radius:999px; padding:7px 13px; font-size:15px; font-weight:700; white-space:nowrap; }
+  .ticker span:nth-child(5n+2) { background:var(--gold); color:#3a2a00; }
+  @keyframes tick { from { transform:translateX(0) } to { transform:translateX(-50%) } }
+  .dots { display:grid; grid-template-columns:repeat(15, 1fr); gap:7px; width:min(84vw, 360px); }
+  .dots i { aspect-ratio:1; border-radius:50%; background:#fff; opacity:0; transform:scale(.2); transition:opacity .3s, transform .4s cubic-bezier(.2,1.6,.4,1); }
+  .dots i:nth-child(7n+3) { background:var(--gold); }
+  .tile.seen .dots i { opacity:1; transform:none; }
+  .crew { display:flex; gap:6px; align-items:flex-end; }
+  .crew svg { width:46px; height:auto; opacity:0; transform:translateY(24px); transition:all .5s cubic-bezier(.2,1.5,.4,1); }
+  .crew svg.big { width:62px; }
+  .tile.seen .crew svg { opacity:1; transform:none; }
   @media (prefers-reduced-motion: reduce) {
     .rise, .rt, .lbl text, .map-cov path { transition:none !important; opacity:1; transform:none; stroke-dashoffset:0; }
-    .eq i, .rain i, .tile.photo.seen { animation:none !important; } .deck { scroll-behavior:auto; } }
+    .eq i, .rain i, .tile.photo.seen, .ticker div { animation:none !important; } .dots i, .crew svg { opacity:1; transform:none; transition:none; } .deck { scroll-behavior:auto; } }
   @media (max-height: 640px) { .visual { height:36vh; } .line { margin-top:8px; } .small { display:none; } }
 </style>
 </head>
@@ -136,6 +151,8 @@
 // Sources: rounds/rounds.json (miles, minutes; 1-13 Dec are estimated from the planned routes), site stats
 // (api/data/stats-*.json, from 28 Nov), viewers.json peaks, push sign-ups, OpenStreetMap homes vs our routes, Tom (Facebook).
 const SANTA = "/icons/santa-192.png";
+const VOLUNTEER_WHATSAPP = "https://chat.whatsapp.com/H4U7P81veX4KeOAUbUECOD"; // data.js → whatsapp (the volunteers' group)
+const STREETS = ["Horseshoes Way", "St Ives Road", "Crane Street", "East Street", "Weir Road", "Bedell Road", "Papyrus Way", "Crowhill", "Marsh Lane", "Cowper Road", "Thrapston Road", "Brookside", "Orthwaite", "Tiptoff Close", "Brockley Road", "Flamsteed Drive", "Charles Drive", "Manor Close", "West End", "Cambridge Square", "Wood Lane", "Rogers Close", "Silver Street", "Fardells Lane", "Essex Road", "Constables Leys", "Glatton Road", "Salon Way", "The Elms", "The Osiers", "Thicket Road", "Claytons Way", "Dyson Close", "Cromwell Drive", "DeLaHaye Close", "Barrett Court", "Rockingham Road", "Norfolk Road", "Earning Street", "Bustard Hill", "Aragon Place", "Bayley Road", "Newtown (The Chestnuts)", "Coldhams North", "Belle Isle Crescent", "Gidding Road", "Bradley Road", "Deerpark Road", "Rodney Road", "The Thorpe", "De Vere Close", "Elm Way", "Mill Road", "Owl Way", "Pople Drive", "St Andrews Lane", "Rowell Way", "Avenue Road", "Pinner Lane", "Elizabeth Drive", "Kent Road", "Dorchester Way", "Carnaile Road", "West Street", "Stoney Close", "Ermine Street South", "Sparrowhawk Way", "Summers Hill Drive", "Castle Gardens", "South Street", "Bardolph Way", "Provence Road", "Bath Crescent", "Westfield Road", "Chequers Lane", "Stokes Drive", "Pendragon Hill", "Glebe Road", "Nelson Road", "Woodlands", "Ermine Street North", "Byfield Road", "Fen Lane", "Priors Road", "Belle Isle", "Clarke Crescent", "Hetley Close", "School Lane", "Robertson Way", "Florida Avenue", "Doherty Road", "Kyle Crescent", "North Lodge Drive", "York Square", "Brewer Avenue", "London Road", "Beaumont Close", "Priory Lane", "Eppeworth Drive", "Coxons Close", "Finch Knightly Way", "The Causeway", "Pennington Road", "Nursery Road", "California Road", "Kings Ripton Road", "Thirlmere", "Centenary Way", "Loweswater", "Gumcester Way", "Elizabethan Way", "Burnett Way", "Meadow Way", "Trinity Way", "Woollard Walk", "Sussex Road", "Beaufort Drive", "Pettit Road", "London Street", "Skeggles Close", "Paddock Row", "Barons Way", "Seathwaite", "Maryland Avenue", "Dartmoor Drive", "Temple Place", "Viking Way", "Ambury Road", "Steppingstones", "Angles Drive", "Manor Gardens", "Buttermere", "Glebe Lane", "Christie Drive", "Bluegate", "Wassingley Way", "Somerset Road", "Norris Drive", "Beaumaris Road", "Payne Road", "Spigot Lane", "Central Avenue", "Hamden Way", "Middlefield Road", "Sapley Park", "Greenway", "Bowland Close", "Nene Road", "Eagle Way", "The Drift", "Ouse Walk", "The Green", "Greendale", "St Hughs Road", "Huntingdon Road", "Hartford Road", "Hinchingbrooke Park Road", "Senliz Road", "North Street", "Euston Street", "Windsor Road", "Ridgeway", "The Boulevard", "Manor Road", "Buttsgrove Way", "Badger Way", "Anderson Crescent", "Cumberland Close", "Devoke Close", "Church Street", "Green End Road", "Veasey Way", "Sapley Road", "Wright Way", "Temple Close", "Lamport Drive", "Drivers Avenue", "Richardson Drive", "Wiltshire Road", "Layton Crescent", "Cranfield Way", "Lake Way", "Varrier Jones Drive", "Surrey Road", "Old Pound Close", "Hampshire Road", "Park Road", "Walston Way", "Brook Street", "Coneygear Road", "Hill Estate", "Thames Road", "Haymans Way", "Grasmere", "Miller Way", "Swynford Road", "Boxworth Road", "Old Pinewood Way", "Jaric Lane", "Tanner Drive", "Bassenthwaite", "Buckden Road", "Queens Drive", "Comben Drive", "Sweetings Road", "Sursham Avenue", "Tudor Road", "Jackson Avenue", "Ward Close", "Westmorland Avenue", "Lesley Way", "Vineyard Way", "Cross Street", "Jeffrey Drive", "Garnatte Drive", "Home Farm Road", "Margetts", "Pound Road", "Sadlers Way", "Hunters Way", "Stickle Close", "Broad End", "Howell Drive", "Langley Way", "Lucks Lane", "Geldart Way", "Bloomfield Drive", "Gore Tree Road", "Harding Way", "Falcon Drive", "Falcon Way", "Parkgate", "South Park Drive", "Arundel Road", "Durham Way", "Wertheim Way", "Parrot Drive", "Parker Crescent", "Newtown Lane", "St Margarets Road", "Butcher Drive", "Hansell Road", "Derwent Close", "Desborough Road", "Kisby Avenue", "Laws Crescent", "Blethan Drive", "Ennerdale Close", "Peacock Drive", "Bedford Avenue", "York Road", "Ingram Street", "Pond Close", "Farendon Road", "Sallowbush Road", "Parkway", "Parcell Walk", "Humber Road", "Round Hills Way", "Gloucester Road", "Moyne Road", "Windermere", "Armstrong Court", "Stow Road", "Church Lane", "Longhall Road", "Collinson Crescent", "Cambridge Road", "American Lane", "High Street", "Station Road", "Tilbrook Road", "Snowdonia Way", "Halley Close", "Churchill Avenue", "Ware Lane", "Victoria Crescent", "Newton Road", "Coronation Avenue"]; // social/wrapped_streets.py
 const ART = window.ART || {};
 const phone = (inner, cls = "") => `<div class="phone"><div class="screen ${cls}">${inner}</div></div>`;
 const appbar = `<div class="appbar"><img src="${SANTA}" alt="">Huntingdon Santa</div>`;
@@ -157,6 +174,13 @@ const VIS = {
   rain: () => `<div class="rain"><svg viewBox="0 0 260 120"><g fill="#e8eef0">
       <circle cx="80" cy="70" r="38"/><circle cx="130" cy="52" r="48"/><circle cx="185" cy="72" r="34"/><rect x="60" y="70" width="150" height="38" rx="19"/></g></svg>
       ${Array.from({ length: 26 }, (_, i) => `<i style="left:${40 + (i * 37) % 180}px;animation-delay:-${(i * .29) % .8}s;top:${80 + (i * 13) % 40}px"></i>`).join("")}</div>`,
+  streets: () => { const rows = 4, per = Math.ceil(STREETS.length / rows);
+    return `<div class="ticker">${Array.from({ length: rows }, (_, r) => { const row = STREETS.slice(r * per, (r + 1) * per).map(n => `<span>${n}</span>`).join("");
+      return `<div>${row}${row}</div>`; }).join("")}</div>`; },
+  dots: () => `<div class="dots">${Array.from({ length: 150 }, (_, i) => `<i style="transition-delay:${(.2 + ((i * 37) % 150) / 110).toFixed(2)}s"></i>`).join("")}</div>`,
+  crew: () => { const one = (big, d) => `<svg class="${big ? "big" : ""}" style="transition-delay:${d}s" viewBox="0 0 40 70"><circle cx="20" cy="11" r="9" fill="#f5d0b5"/>
+      <path d="M6 70 V34 a14 14 0 0 1 28 0 V70 Z" fill="#d9f02b"/><path d="M13 30 V70 M27 30 V70" stroke="#c8c8c8" stroke-width="3"/><path d="M6 50 H34" stroke="#c8c8c8" stroke-width="3"/></svg>`;
+    return `<div class="crew">${[0, 0, 1, 0, 1, 0, 0].map((b, i) => one(b, (.2 + i * .12).toFixed(2))).join("")}</div>`; },
   eq: () => `<div class="eq">${"<i></i>".repeat(7)}</div>`,
 };
 const TILES = [
@@ -167,17 +191,22 @@ const TILES = [
   { kicker: "Right to your door", num: 96, suffix: "%", unit: "of homes", art: "coverage", legend: true,
     line: "on our Huntingdon rounds were within 150 metres of Santa's sleigh." },
   { kicker: "On Facebook", num: 183345, plus: true, unit: "views", art: "fb", line: "Thank you for every like, comment and share! 👍" },
+  { kicker: "Street by street", num: 291, unit: "different streets", art: "streets", line: "Santa's sleigh went down all of these. Can you spot yours?" },
   { kicker: "Longest round", text: "Brampton", unit: "9.6 miles", pic: "img/journey-brampton.jpg", line: "Nearly 4 hours on Sunday 6 December." },
   { kicker: "Quickest round", text: "Oxmoor", unit: "2.5 mph", pic: "img/journey-oxmoor.jpg", line: "4.9 miles in 2 hours on Wednesday 16 December. The elves were flying!" },
   { kicker: "Worst weather", text: "Oxmoor", unit: "Wednesday 16 December", art: "rain",
     line: "Rain from start to finish. No wonder it was our quickest round! ☔",
     small: "Coldest: Elsworth, feeling like −3°C. Windiest: Sawtry, with gusts of 35 mph." },
+  { kicker: "Little ones", num: 7500, unit: "children, roughly,", art: "dots", line: "live within 150 metres of Santa's routes.",
+    small: "Children aged 0–14, from the 2021 Census. Each dot is 50 children." },
   { kicker: "Website", num: 17156, unit: "visits", art: "web", line: "to huntingdonsanta.co.uk since 28 November, and 262 games of Spot the Sleigh!" },
   { kicker: "Furthest from home", text: "Kimbolton", unit: "& Tilbrook", art: "far", line: "Our furthest trip: about 9 miles from Huntingdon town centre." },
   { kicker: "Time on the road", num: 32, unit: "hours", photo: "img/van.jpg", line: "About 150,000 steps for every volunteer who did every round.",
     small: "Cold, dark, December evenings, all of them." },
   { kicker: "The soundtrack", text: "[XX]", unit: "songs played", art: "eq", line: "Most played: [song title]", placeholder: true,
     small: "Placeholder until Tom sends the playlist." },
+  { kicker: "Get involved", text: "Join the team", unit: "Collectors, drivers and elves", art: "crew",
+    line: "Every round is run by volunteers. Could you spare 2 hours next December?", join: true },
   { outro: true, photo: "img/team.jpg" },
 ];
 
@@ -208,7 +237,8 @@ deck.innerHTML = TILES.map(t => {
       ${vis}${legend}<div class="kicker rise">${t.kicker}</div>${val}
       <div class="unit rise${ph(t)}">${t.unit}</div>
       <p class="line rise${ph(t)}">${t.line}</p>
-      ${t.small ? `<p class="small rise">${t.small}</p>` : ""}</section>`;
+      ${t.small ? `<p class="small rise">${t.small}</p>` : ""}
+      ${t.join ? `<a class="pill rise" href="${VOLUNTEER_WHATSAPP}" target="_blank" rel="noopener">💬 Join our volunteers' WhatsApp</a>` : ""}</section>`;
 }).join("");
 bars.innerHTML = TILES.map(() => "<i></i>").join("");
 // Furthest tile: keep the Kimbolton label, the rest are hidden there
