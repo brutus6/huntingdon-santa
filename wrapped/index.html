@@ -384,19 +384,41 @@ const spotLoad = () => {
     const tile = deck.querySelector("[data-spotify]");
     api.createController(document.getElementById("spot-el"), { uri: tile.dataset.spotify, width: "100%", height: 152 }, c => {
       spot = c;
-      c.addListener("ready", () => { if (spotWanted && !held) spotPlay(); });
+      c.addListener("ready", () => { spotLog("ready"); if (spotWanted && !held) spotPlay(); });
+      c.addListener("playback_update", e => {
+        const d = e.data || {}; spotState = d;
+        spotLog(`${d.isPaused ? "paused" : "playing"} ${Math.round((d.position || 0) / 1000)}s of ${Math.round((d.duration || 0) / 1000)}s`);
+        // Jump to the chorus only once the song is really playing, and only for the full song (a logged-out
+        // listener gets a 30 s preview; jumping past its end stops it, which is what broke it on 20 Dec).
+        if (seekTo && !d.isPaused && d.duration > 60000 && d.position < (seekTo - 2) * 1000) {
+          const at = seekTo; seekTo = 0; c.seek(at); spotLog("seek " + at);
+          setTimeout(() => { if (spotWanted && spotState.isPaused) { c.resume(); spotLog("resume after seek"); } }, 700);
+        }
+      });
     });
   };
+  spotLog("loading Spotify");
   const sc = document.createElement("script"); sc.src = "https://open.spotify.com/embed/iframe-api/v1"; sc.async = true; document.body.appendChild(sc);
 };
 // Start at the chorus ("Step into Christmas, let's join together…", 0:51 on the 1995 remaster) rather than the intro.
 // (Spotify's 30-second preview for people who aren't logged in can't be moved; they hear Spotify's own clip.)
+let seekTo = 0, spotState = {};
 const spotPlay = () => {
-  const at = +deck.querySelector("[data-spotify]").dataset.from || 0;
-  spot.play();
-  if (at) [400, 1100].forEach(ms => setTimeout(() => { if (spotWanted) spot.seek(at); }, ms));
+  seekTo = +deck.querySelector("[data-spotify]").dataset.from || 0;
+  spot.play(); spotLog("play");
+  setTimeout(() => { if (spotWanted && !held && spotState.isPaused !== false) { spot.play(); spotLog("play again"); } }, 1500);
 };
-const spotEnter = () => { spotWanted = true; fadeMusic(0); if (spot && !held) spotPlay(); };
+// Test mode: /wrapped/?spotifytest shows what Spotify's player reports, to screenshot if it misbehaves.
+const SPOT_TEST = /spotifytest/.test(location.search);
+const spotLog = msg => {
+  if (!SPOT_TEST) return;
+  let box = document.getElementById("spotlog");
+  if (!box) { box = document.createElement("pre"); box.id = "spotlog";
+    box.style.cssText = "position:fixed;left:8px;right:8px;bottom:70px;max-height:30vh;overflow:auto;z-index:9;background:rgba(0,0,0,.75);color:#0f0;font:11px monospace;padding:6px;border-radius:6px;white-space:pre-wrap";
+    document.body.appendChild(box); }
+  box.textContent += new Date().toTimeString().slice(0, 8) + " " + msg + "\n"; box.scrollTop = 1e6;
+};
+const spotEnter = () => { spotWanted = true; fadeMusic(0); spotLog("enter tile, player " + (spot ? "ready" : "not loaded yet")); if (spot && !held) spotPlay(); };
 const spotLeave = () => { spotWanted = false; if (spot) spot.pause(); if (!held) fadeMusic(.85); };
 // ---- Pouring rain over the music on the weather tile (our own recording: social/make_rain.py); the music dips under it.
 const rain = document.getElementById("rain");
