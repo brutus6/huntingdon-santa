@@ -11,6 +11,7 @@
   /* DRAFT (Tom, 20 Dec 2026): unlisted, noindex, not in the sitemap, linked from nowhere. Static: no API calls.
      Music: "Christmas - Christmas Music" by GR0ZA (Pixabay, Pixabay Content License: free, no credit needed; Content ID
      registered, so a VIDEO of this page on Facebook/YouTube may get flagged). Trimmed to 135 s (8.25 s a tile) with a fade-out from 128 s, levelled to -15 LUFS. Pictures and maps: social/wrapped_assets.py.
+     art.js and the music are cached by phones for a day: after changing either, bump their ?v= below (Tom saw the old map, 20 Dec).
      Style: app-icon green, Roboto, white text, small gold accents, Santa head straight on the green. */
   :root { --green:#1d6b3a; --green-dark:#0f4626; --gold:#f2c14e; --red:#b3121f; --route:#ff4a55; --cream:#fff8ef; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -150,8 +151,8 @@
 <div class="paused" aria-hidden="true">❚❚ Paused</div>
 <main class="deck" id="deck" aria-roledescription="carousel"></main>
 <div class="nav"><button id="prev" aria-label="Previous">‹</button><button id="mute" aria-label="Music on or off" hidden>🔊</button><button id="next" aria-label="Next">›</button></div>
-<audio id="music" src="christmas-music.mp3" preload="none"></audio>
-<script src="art.js"></script>
+<audio id="music" src="christmas-music.mp3?v=202612201104" preload="none"></audio>
+<script src="art.js?v=202612201104"></script>
 
 <script>
 // ---- All the numbers live here. Season so far = 14 of 16 rounds (to 17 Dec); update after Hinchingbrooke (21 Dec). ----
