@@ -10,7 +10,7 @@
 <style>
   /* DRAFT (Tom, 20 Dec 2026): unlisted, noindex, not in the sitemap, linked from nowhere. Static: no API calls.
      Music: "Christmas - Christmas Music" by GR0ZA (Pixabay, Pixabay Content License: free, no credit needed; Content ID
-     registered, so a VIDEO of this page on Facebook/YouTube may get flagged). Trimmed to 96 s with a fade-out, levelled to -15 LUFS. Pictures and maps: social/wrapped_assets.py.
+     registered, so a VIDEO of this page on Facebook/YouTube may get flagged). Trimmed to 182 s (11 s a tile) with a fade-out from 174 s, levelled to -15 LUFS. Pictures and maps: social/wrapped_assets.py.
      Style: app-icon green, Roboto, white text, small gold accents, Santa head straight on the green. */
   :root { --green:#1d6b3a; --green-dark:#0f4626; --gold:#f2c14e; --red:#b3121f; --route:#ff4a55; --cream:#fff8ef; }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -50,8 +50,13 @@
   .legend { font-size:12px; color:rgba(255,255,255,.8); margin-top:-8px; margin-bottom:8px; }
   .legend b { display:inline-block; width:9px; height:9px; border-radius:50%; margin:0 4px 0 10px; vertical-align:middle; }
   .bars { position:fixed; top:max(12px, env(safe-area-inset-top)); left:12px; right:12px; display:flex; gap:4px; z-index:5; }
-  .bars i { flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.3); }
-  .bars i.on { background:#fff; }
+  .bars i { flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.3); position:relative; overflow:hidden; }
+  .bars i b { position:absolute; left:0; top:0; bottom:0; width:0; background:#fff; }
+  .deck { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .tile img { pointer-events:none; -webkit-user-drag:none; }
+  .paused { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:7; background:rgba(0,0,0,.55); color:#fff; font-weight:800;
+    padding:12px 20px; border-radius:999px; font-size:16px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  body.held .paused { opacity:1; }
   .nav { position:fixed; bottom:max(16px, env(safe-area-inset-bottom)); left:0; right:0; display:flex;
     justify-content:space-between; padding:0 16px; z-index:5; pointer-events:none; }
   .nav button { pointer-events:auto; width:46px; height:46px; border-radius:50%; border:0; font-size:22px;
@@ -125,9 +130,8 @@
   .ticker span { background:rgba(255,255,255,.12); border-radius:999px; padding:7px 13px; font-size:15px; font-weight:700; white-space:nowrap; }
   .ticker span:nth-child(5n+2) { background:var(--gold); color:#3a2a00; }
   @keyframes tick { from { transform:translateX(0) } to { transform:translateX(-50%) } }
-  .dots { display:grid; grid-template-columns:repeat(15, 1fr); gap:7px; width:min(84vw, 360px); }
-  .dots i { aspect-ratio:1; border-radius:50%; background:#fff; opacity:0; transform:scale(.2); transition:opacity .3s, transform .4s cubic-bezier(.2,1.6,.4,1); }
-  .dots i:nth-child(7n+3) { background:var(--gold); }
+  .dots { position:relative; width:min(84vw, 360px); height:100%; max-height:270px; background:#fff; border-radius:22px; box-shadow:0 12px 30px rgba(0,0,0,.35); }
+  .dots i { position:absolute; border-radius:50%; opacity:0; transform:scale(.2); transition:opacity .3s, transform .4s cubic-bezier(.2,1.6,.4,1); }
   .tile.seen .dots i { opacity:1; transform:none; }
   .crew { display:flex; gap:6px; align-items:flex-end; }
   .crew svg { width:46px; height:auto; opacity:0; transform:translateY(24px); transition:all .5s cubic-bezier(.2,1.5,.4,1); }
@@ -143,6 +147,7 @@
 <body>
 <div class="draft">DRAFT</div>
 <div class="bars" id="bars"></div>
+<div class="paused" aria-hidden="true">❚❚ Paused</div>
 <main class="deck" id="deck" aria-roledescription="carousel"></main>
 <div class="nav"><button id="prev" aria-label="Previous">‹</button><button id="mute" aria-label="Music on or off" hidden>🔊</button><button id="next" aria-label="Next">›</button></div>
 <audio id="music" src="christmas-music.mp3" preload="none"></audio>
@@ -179,13 +184,20 @@ const VIS = {
   streets: () => { const rows = 4, per = Math.ceil(STREETS.length / rows);
     return `<div class="ticker">${Array.from({ length: rows }, (_, r) => { const row = STREETS.slice(r * per, (r + 1) * per).map(n => `<span>${n}</span>`).join("");
       return `<div>${row}${row}</div>`; }).join("")}</div>`; },
-  dots: () => `<div class="dots">${Array.from({ length: 150 }, (_, i) => `<i style="transition-delay:${(.2 + ((i * 37) % 150) / 110).toFixed(2)}s"></i>`).join("")}</div>`,
+  dots: () => { let seed = 2021; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pts = [];
+    for (let tries = 0; pts.length < 150 && tries < 20000; tries++) {   // 150 dots, each 50 children; not too close together
+      const x = 4 + rnd() * 92, y = 5 + rnd() * 90;
+      if (pts.every(([a, b]) => Math.hypot((a - x) * 3.6, (b - y) * 2.7) > 15)) pts.push([x, y]);
+    }
+    return `<div class="dots">${pts.map(([x, y], i) => { const r = 9 + rnd() * 6;
+      return `<i style="left:calc(${x.toFixed(1)}% - ${(r / 2).toFixed(1)}px);top:calc(${y.toFixed(1)}% - ${(r / 2).toFixed(1)}px);width:${r.toFixed(0)}px;height:${r.toFixed(0)}px;background:${rnd() < .5 ? "#3d8bfd" : "#ff5fa2"};transition-delay:${(.2 + rnd() * 1.6).toFixed(2)}s"></i>`; }).join("")}</div>`; },
   crew: () => {
     // yellow and orange hi-vis collectors either side of a Santa (Tom, 20 Dec)
     const vest = (c, big, d) => `<svg class="${big ? "big" : ""}" style="transition-delay:${d}s" viewBox="0 0 40 70"><circle cx="20" cy="11" r="9" fill="#f5d0b5"/>
       <path d="M6 70 V34 a14 14 0 0 1 28 0 V70 Z" fill="${c}"/><path d="M13 30 V70 M27 30 V70 M6 50 H34" stroke="#d8d8d8" stroke-width="3"/></svg>`;
     const santa = d => `<svg class="big" style="transition-delay:${d}s" viewBox="0 0 40 74"><circle cx="20" cy="20" r="8" fill="#f5d0b5"/><path d="M10 11 Q14 0 31 3 L29 11 Z" fill="#c8102e"/><circle cx="31" cy="3" r="3" fill="#fff"/>
-      <rect x="9.5" y="9" width="21" height="4.5" rx="2.2" fill="#fff"/><circle cx="17" cy="18.5" r="1.1" fill="#2a1a14"/><circle cx="23" cy="18.5" r="1.1" fill="#2a1a14"/>
+      <rect x="9.5" y="9" width="21" height="4.5" rx="2.2" fill="#fff"/>
       <path d="M12 21.5 Q20 36 28 21.5 Q24 26 20 26 Q16 26 12 21.5 Z" fill="#fff"/>
       <path d="M5 74 V40 a15 13 0 0 1 30 0 V74 Z" fill="#c8102e"/><rect x="5" y="66" width="30" height="5" fill="#fff"/><rect x="18" y="36" width="4" height="30" fill="#fff"/>
       <rect x="5" y="52" width="30" height="5" fill="#1b1b1b"/><rect x="16.5" y="51" width="7" height="7" rx="1" fill="none" stroke="#f2c14e" stroke-width="1.8"/></svg>`;
@@ -232,7 +244,7 @@ deck.innerHTML = TILES.map(t => {
       <h1 class="rise">Huntingdon Santa<br><span class="yr">Wrapped</span></h1>
       <p class="line rise">Our year in numbers. See how far Santa went! 🎅</p>
       <button class="pill rise" id="play">▶ Play</button>
-      <p class="small rise">With music 🎵 Or just swipe through.</p></section>`;
+      <p class="small rise">With music 🎵 Hold to pause, tap to skip.</p></section>`;
   if (t.outro) return `<section class="tile${bg}" aria-label="Thank you">
       <img class="santa sm rise" src="${SANTA}" alt="">
       <div class="kicker rise">Thank you</div>
@@ -251,12 +263,15 @@ deck.innerHTML = TILES.map(t => {
       ${t.small ? `<p class="small rise">${t.small}</p>` : ""}
       ${t.join ? `<a class="pill rise" href="${VOLUNTEER_WHATSAPP}" target="_blank" rel="noopener">💬 Join our volunteers' WhatsApp</a>` : ""}</section>`;
 }).join("");
-bars.innerHTML = TILES.map(() => "<i></i>").join("");
+bars.innerHTML = TILES.map(() => "<i><b></b></i>").join("");
 // Furthest tile: keep the Kimbolton label, the rest are hidden there
 deck.querySelectorAll('[data-art="far"] .lbl text').forEach(el => { if (/Kimbolton/.test(el.textContent)) el.classList.add("kim"); });
 
 const tiles = [...deck.children], prev = document.getElementById("prev"), next = document.getElementById("next");
-let cur = 0;
+let cur = 0, shownAt = -1, playing = false, held = false, elapsed = 0;
+const PER = 11000; // each tile plays for 11 s (Tom: slower, with a progress bar per tile)
+const paint = () => [...bars.children].forEach((b, k) => {
+  b.firstChild.style.width = (k < cur ? 100 : k > cur ? 0 : playing ? Math.min(100, elapsed / PER * 100) : 100) + "%"; });
 const count = el => {
   if (el.dataset.done) return; el.dataset.done = 1;
   const n = +el.dataset.n, dp = +el.dataset.dp, plus = el.dataset.plus || "", suf = el.dataset.suf || "", t0 = performance.now(), dur = 1200;
@@ -267,7 +282,8 @@ const count = el => {
 };
 const show = i => {
   cur = i; tiles[i].classList.add("seen"); tiles[i].querySelectorAll("[data-n]").forEach(count);
-  [...bars.children].forEach((b, k) => b.classList.toggle("on", k <= i));
+  if (i !== shownAt) { shownAt = i; elapsed = 0; }
+  paint();
   prev.disabled = i === 0; next.disabled = i === tiles.length - 1;
 };
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(tiles.indexOf(e.target)); }),
@@ -280,18 +296,44 @@ document.getElementById("share").onclick = () => {
   const d = { title: "Huntingdon Santa Wrapped", text: "Huntingdon Santa's year in numbers 🎅", url: location.href };
   if (navigator.share) navigator.share(d).catch(() => {}); else navigator.clipboard && navigator.clipboard.writeText(d.url);
 };
-// ▶ Play: music (phones only allow sound after a tap) and the tiles move on by themselves, like a story.
-// Swiping or the arrows restart the timer; the last tile stops it.
-const music = document.getElementById("music"), mute = document.getElementById("mute"), PER = 5500;
-let timer = null;
-const auto = () => { clearTimeout(timer); if (cur < tiles.length - 1) timer = setTimeout(() => { go(cur + 1); auto(); }, PER); };
+// ▶ Play: music (phones only allow sound after a tap) and the tiles move on by themselves, like a story:
+// the bar for the tile fills up over PER ms. Hold anywhere to pause; tap the right side to skip on, the left third to go back.
+const music = document.getElementById("music"), mute = document.getElementById("mute");
+let last = performance.now();
+const tick = now => {
+  const dt = Math.min(250, now - last); last = now;
+  if (playing && !held && !document.hidden) {
+    elapsed += dt;
+    if (elapsed >= PER) { if (cur < tiles.length - 1) { elapsed = 0; go(cur + 1); } else elapsed = PER; }
+  }
+  paint(); requestAnimationFrame(tick);
+};
+requestAnimationFrame(tick);
 document.getElementById("play").onclick = () => {
-  music.volume = .85; music.play().catch(() => {}); mute.hidden = false; go(1); auto();
+  music.volume = .85; music.play().catch(() => {}); mute.hidden = false; playing = true; go(1);
 };
 mute.onclick = () => { music.muted = !music.muted; mute.textContent = music.muted ? "🔇" : "🔊"; };
-deck.addEventListener("touchstart", () => { if (timer) auto(); }, { passive: true });
-prev.addEventListener("click", () => { if (timer) auto(); }); next.addEventListener("click", () => { if (timer) auto(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { music.pause(); clearTimeout(timer); } });
+let down = null, holdT = null;
+const pause = on => { held = on; document.body.classList.toggle("held", on); if (playing) on ? music.pause() : music.play().catch(() => {}); };
+deck.addEventListener("pointerdown", e => {
+  if (e.target.closest("a, button")) return;
+  down = { x: e.clientX, y: e.clientY, moved: false };
+  holdT = setTimeout(() => pause(true), 220);
+});
+deck.addEventListener("pointermove", e => {
+  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { down.moved = true; clearTimeout(holdT); }
+});
+const release = tap => {
+  clearTimeout(holdT);
+  if (held) pause(false);
+  else if (tap && down && !down.moved) { elapsed = 0; go(down.x < innerWidth * .3 ? cur - 1 : cur + 1); }
+  down = null;
+};
+deck.addEventListener("pointerup", e => { if (!e.target.closest("a, button")) release(true); });
+deck.addEventListener("pointercancel", () => release(false));   // the browser took over for a swipe
+deck.addEventListener("contextmenu", e => e.preventDefault());   // long press = pause, not a menu
+prev.addEventListener("click", () => { elapsed = 0; }); next.addEventListener("click", () => { elapsed = 0; });
+document.addEventListener("visibilitychange", () => { if (!playing || held) return; document.hidden ? music.pause() : music.play().catch(() => {}); });
 show(0);
 </script>
 </body>
