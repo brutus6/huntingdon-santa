@@ -111,7 +111,11 @@
       eb.textContent = t < first.date ? `Countdown to Huntingdon Santa ${S.year}` : `Huntingdon Santa ${S.year}`;
       if (next.special) {
         h.textContent = "Next: Christmas Eve, all around the world! 🌍";
-        sub.textContent = `${longDate(next.date)}.\n${sleepsLine(next)}`;
+        // countdown to midnight, the start of Christmas Day (Tom, 21 Dec 2026)
+        sub.textContent = `${longDate(next.date)}. ${sleepsLine(next)}\nCountdown to Christmas Day:`;
+        $("countdown").hidden = false;
+        const xmas = toDate(next.date); xmas.setDate(xmas.getDate() + 1);
+        tick(xmas.getTime());
       } else {
         h.textContent = `${next === first ? "First round" : next === lastRound() ? "Last round" : "Next round"}: ${baseArea(next.area)}`;
         sub.textContent = `${longDate(next.date)}, setting off at ${fromText(next)}.\n${sleepsLine(next)}`;
