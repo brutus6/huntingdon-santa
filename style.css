@@ -491,6 +491,8 @@ svg.fa { width: 20px; height: 20px; display: block; }
 
 /* ===== After the last round (Tom, 21 Dec 2026): thank you + countdown + Wrapped; set by app.js (html.season-over) ===== */
 html:not(.season-over) .season-only, html.season-over .in-season { display: none !important; }
+/* the status line resets its own classes when it loads, so hide these by id too (22 Dec 2026) */
+html.season-over #status, html.season-over #alert { display: none !important; }
 .cd-label { margin: 14px 0 0; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--green); }
 .season-over .countdown { margin-top: 10px; }
 .wrapped-panel { margin: 16px -6px -6px; padding: 18px 16px 16px; border-radius: 14px; text-align: center; color: #fff;
