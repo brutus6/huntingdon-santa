@@ -24,7 +24,7 @@
 <link rel="icon" href="../icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="stylesheet" href="../style.css?v=202612220747">
+<link rel="stylesheet" href="../style.css?v=202612220748">
 <style>
   .page h2 { margin-top: 0; }
   .page p, .page li { color: var(--ink); }
@@ -74,11 +74,10 @@
 </main>
 
 <nav class="tabs" aria-label="Sections">
-  <a href="../#home">🎅<span>Track Santa</span></a>
-  <a href="../#rounds">🗓️<span>Rounds</span></a>
-  <a href="../#donate">🎁<span>Donate</span></a>
-  <a href="../#help">🙋<span>Help</span></a>
-  <a href="../#install" class="tab-install-link">📲<span>Install Web App</span></a>
+  <a href="/wrapped/">🎁<span>Wrapped</span></a>
+  <a href="/rounds/">🗓️<span>Rounds</span></a>
+  <a href="/#donate">💷<span>Donate</span></a>
+  <a href="/#help">🙋<span>Help</span></a>
 </nav>
 
 <script>
@@ -87,6 +86,6 @@
   santaCount("view_donate");
   document.addEventListener("click", (e) => { const a = e.target.closest("[data-ev]"); if (a) santaCount(a.dataset.ev); });
 </script>
-<script src="/inapp.js?v=202612220747"></script>
+<script src="/inapp.js?v=202612220748"></script>
 </body>
 </html>

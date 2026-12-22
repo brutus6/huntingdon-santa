@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" as="image" href="/icons/santa-192.png">
-<link rel="stylesheet" href="/style.css?v=202612220747">
+<link rel="stylesheet" href="/style.css?v=202612220748">
 <style>
   .hud { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; margin: 6px 0 8px; }
   .hud .pill { background: var(--cream); border-radius: 999px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
@@ -178,11 +178,10 @@
 </main>
 
 <nav class="tabs" aria-label="Sections">
-  <a href="/#home">🎅<span>Track Santa</span></a>
-  <a href="/#rounds">🗓️<span>Rounds</span></a>
-  <a href="/#donate">🎁<span>Donate</span></a>
+  <a href="/wrapped/">🎁<span>Wrapped</span></a>
+  <a href="/rounds/">🗓️<span>Rounds</span></a>
+  <a href="/#donate">💷<span>Donate</span></a>
   <a href="/#help">🙋<span>Help</span></a>
-  <a href="/#install" class="tab-install-link">📲<span>Install Web App</span></a>
 </nav>
 
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
@@ -372,6 +371,6 @@
 })();
 </script>
 <script>try{navigator.sendBeacon("/api/count.php",new URLSearchParams({e:"view_game"}))}catch(_){}</script>
-<script src="/inapp.js?v=202612220747"></script>
+<script src="/inapp.js?v=202612220748"></script>
 </body>
 </html>
