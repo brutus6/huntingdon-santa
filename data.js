@@ -19,6 +19,8 @@ window.SANTA = {
   statusFile: "/sleigh-status.json",
   statusApi: "https://huntingdonsanta.co.uk/wp-json/wp/v2/pages?slug=santaupdatemessage&_fields=content,modified",
   facebook: "https://www.facebook.com/huntingdonsanta/",
+  // Home page switches to "Thank you + countdown + Wrapped" at this local time (Tom, 21 Dec 2026: with the 7:30am Wrapped post)
+  seasonOverAt: "2026-12-22T07:30:00",
   whatsapp: "https://chat.whatsapp.com/H4U7P81veX4KeOAUbUECOD",
   donate: [
     { label: "Donate via your bank", note: "NatWest Payit: no fees, straight from your banking app",

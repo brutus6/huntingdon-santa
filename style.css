@@ -488,3 +488,23 @@ svg.fa { width: 20px; height: 20px; display: block; }
 /* ===== Off-season card ===== */
 .offseason .off-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .offseason .off-btns .btn { text-align: center; text-decoration: none; }
+
+/* ===== After the last round (Tom, 21 Dec 2026): thank you + countdown + Wrapped; set by app.js (html.season-over) ===== */
+html:not(.season-over) .season-only, html.season-over .in-season { display: none !important; }
+.cd-label { margin: 14px 0 0; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--green); }
+.season-over .countdown { margin-top: 10px; }
+.wrapped-panel { margin: 16px -6px -6px; padding: 18px 16px 16px; border-radius: 14px; text-align: center; color: #fff;
+  font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: radial-gradient(120% 85% at 50% 15%, #23804a 0, #1d6b3a 45%, #154f2b 100%); }
+.wrapped-panel .wr-santa { width: 56px; height: 56px; display: block; margin: 0 auto 4px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.3)); }
+.wrapped-panel .wr-kicker { margin: 0; text-transform: uppercase; letter-spacing: .24em; font-size: .75rem; font-weight: 500; }
+.wrapped-panel .wr-title { margin: 2px 0 0; color: var(--gold); font-size: 2.4rem; line-height: 1; font-weight: 900; text-transform: uppercase; }
+.wrapped-panel .wr-year { margin: 4px 0 10px; font-weight: 700; letter-spacing: .32em; font-size: .95rem; }
+.wrapped-panel .wr-stats { margin: 0; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; font-size: .78rem; }
+.wrapped-panel .wr-btn { background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 #b8892a; margin-top: 14px; }
+.season-over #donate { border-left: 6px solid var(--red); }
+.season-over #help { border-left: 6px solid #2bb35a; }
+.season-over #help h2 { color: var(--green); }
+.memories-card .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0 2px; }
+.memories-card .thumbs img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+.season-over .memories-card p { margin: 0; }

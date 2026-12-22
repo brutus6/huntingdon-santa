@@ -72,6 +72,8 @@
   // A round is "done" once its night has passed 8:35pm (when the live map closes); Christmas Eve lasts all day.
   const isDone = (r) => r.date < todayIso() || (r.date === todayIso() && !r.special && now().getTime() >= mapClosesMs(r));
   const lastRound = () => rounds.filter((r) => !r.special).slice(-1)[0];
+  // The after-the-season home page: from S.seasonOverAt (7:30am the morning after the last round, with the Wrapped post), else once the last round is done
+  const seasonOver = () => (S.seasonOverAt ? now().getTime() >= new Date(S.seasonOverAt).getTime() : isDone(lastRound()));
 
   function renderHero() {
     const t = todayIso(), first = rounds[0];
@@ -88,6 +90,26 @@
       $("roads-btn").textContent = tonight ? "🗺️ Tonight's planned roads" : `🗺️ Planned roads: ${baseArea(roadsFor1.area)}`;
     }
     $("track-btn").classList.toggle("live", mapOpenNow(tonight)); // gentle pulse while the live map is open
+
+    // After the last round (Tom, 21 Dec 2026): thank you, countdown to 1 December next year, Wrapped, then donate,
+    // volunteer and photos. Everything else (tracker, street search, rounds list…) is hidden by html.season-over.
+    if (seasonOver()) {
+      if (!document.documentElement.classList.contains("season-over")) {
+        document.documentElement.classList.add("season-over");
+        const mem = $("memories"), foot = document.querySelector(".foot");
+        if (mem && foot) foot.parentNode.insertBefore(mem, foot); // photos last, after donate and volunteer
+      }
+      const next = new Date(S.year + 1, 11, 1);
+      eb.textContent = `Huntingdon Santa ${S.year}`;
+      h.textContent = "Thank you, Huntingdon! 🎄";
+      sub.textContent = `Santa has finished his rounds for ${S.year}.\nSee you next year!`;
+      $("cd-label").textContent = `Countdown to 1 December ${next.getFullYear()}`;
+      $("wr-year").textContent = S.year;
+      $("countdown").hidden = false;
+      tick(next.getTime());
+      return;
+    }
+    document.documentElement.classList.remove("season-over");
 
     if (left[0] && left[0].special && left[0].date === t) {
       eb.textContent = "Christmas Eve";

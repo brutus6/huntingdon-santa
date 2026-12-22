@@ -3,24 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
 <title>Huntingdon Santa Wrapped</title>
 <link rel="icon" href="/icons/favicon-32.png">
 <meta name="theme-color" content="#1d6b3a">
-<meta name="description" content="Huntingdon Santa's 2026 in numbers: 79.6 miles, 16 rounds and over 10,000 homes within 150 metres of the sleigh.">
+<meta name="description" content="Huntingdon Santa's 2026 in numbers: 79.2 miles, 16 rounds and over 10,000 homes within 150 metres of the sleigh.">
 <!-- Link previews (Facebook, WhatsApp, X, iMessage): social/wrapped_og.py makes og.jpg; bump ?v= when it changes -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Huntingdon Santa">
 <meta property="og:title" content="Huntingdon Santa Wrapped 2026 🎅">
-<meta property="og:description" content="Our year in numbers: 79.6 miles, 16 rounds, over 10,000 homes, and the song we played most. Tap to watch!">
+<meta property="og:description" content="Our year in numbers: 79.2 miles, 16 rounds, over 10,000 homes, and the song we played most. Tap to watch!">
 <meta property="og:url" content="https://huntingdonsanta.co.uk/wrapped/">
-<meta property="og:image" content="https://huntingdonsanta.co.uk/wrapped/og.jpg?v=202612201231">
+<meta property="og:image" content="https://huntingdonsanta.co.uk/wrapped/og.jpg?v=202612212100">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Huntingdon Santa Wrapped 2026: 79.6 miles, 16 rounds, 10,000+ homes">
+<meta property="og:image:alt" content="Huntingdon Santa Wrapped 2026: 79.2 miles, 16 rounds, 10,000+ homes">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-  /* DRAFT (Tom, 20 Dec 2026): unlisted, noindex, not in the sitemap, linked from nowhere. Static: no API calls.
+  /* PUBLIC from 22 Dec 2026 7:30am (Tom, 21 Dec): linked from the home page, in the sitemap. Was a draft from 20 Dec. Static: no API calls.
      Music: "Christmas - Christmas Music" by GR0ZA (Pixabay, Pixabay Content License: free, no credit needed; Content ID
      registered, so a VIDEO of this page on Facebook/YouTube may get flagged). Trimmed to 112 s (7 s a tile) with a fade-out from 104 s, levelled to -15 LUFS. Pictures and maps: social/wrapped_assets.py.
      art.js and the music are cached by phones for a day: after changing either, bump their ?v= below (Tom saw the old map, 20 Dec).
@@ -32,6 +31,8 @@
   .deck { height:100%; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory;
     scroll-behavior:smooth; scrollbar-width:none; }
   .deck::-webkit-scrollbar { display:none; }
+  /* sideways swipes stay the browser's; up/down flicks come to the script (next/back, Tom 21 Dec), and no pull-to-refresh */
+  .deck { touch-action:pan-x; overscroll-behavior:none; } html, body { overscroll-behavior:none; }
   .tile { flex:0 0 100%; height:100%; scroll-snap-align:start; display:flex; flex-direction:column;
     align-items:center; justify-content:center; text-align:center; padding:56px 24px 84px; position:relative; overflow:hidden;
     background: radial-gradient(120% 80% at 50% 0%, #2a8a4d 0%, var(--green) 45%, var(--green-dark) 100%); }
@@ -247,16 +248,17 @@ const TILES = [
   { intro: true, photo: "img/sleigh.jpg" },
   { kicker: "This year", num: 16, unit: "rounds", art: "routes", line: "From Sawtry on 1 December to Hinchingbrooke on 21 December.",
     small: "Plus one very special trip on Christmas Eve… all around the world! 🌍" },
-  { kicker: "Distance", num: 79.6, dp: 1,   // PROJECTED end of season: 71.5 to 17 Dec + planned Oxmoor 2 (4.75) + Hinchingbrooke (3.34)
+  { kicker: "Distance", num: 79.2, dp: 1,   // real season total from rounds/rounds.json (16 rounds; 1-13 Dec estimated journeys), 21 Dec
     unit: "miles walked", art: "london", line: "That's further than walking from Huntingdon to London!" },
   { kicker: "Right to your door", num: 90, suffix: "%+", unit: "of all homes across 3 square miles", art: "coverage", legend: true,
     line: "of Huntingdon, Godmanchester and Brampton are less than 150 metres from a road Santa covered. That's over 10,000 homes!",
     small: "92% of about 11,300 homes (2021 Census)." },
-  { kicker: "The soundtrack", num: 740, unit: "songs played", art: "eq",   // PROJECTED: ~37 h × 20 songs an hour (3 min each)
+  { kicker: "The soundtrack", num: 730, unit: "songs played", art: "eq",   // 36.4 h on the road × 20 songs an hour (3 min each)
     line: "That's our 43-song playlist about 17 times over! Most played: Step Into Christmas by Elton John 🎹",
     spotify: "spotify:track:11P4sSu6BH2lAbWk1sL6cK", from: 50.5 },  // Spotify's own player (licensed by Spotify), not a clip on our site
-  { kicker: "On Facebook", num: 183345, plus: true, unit: "views", art: "fb", line: "Thank you for every like, comment and share! 👍" },
-  { kicker: "Street by street", num: 291, unit: "different streets", art: "streets", line: "Santa's sleigh went down all of these. Can you spot yours?" },
+  { kicker: "On Facebook", num: 192902, unit: "views", art: "fb", line: "Thank you for every like, comment and share! 👍",
+    small: "13,223 likes, comments and shares, and 180 new followers in the last 30 days." },  // Tom's Facebook analytics, 30 days to 21 Dec 19:02
+  { kicker: "Street by street", num: 289, unit: "different streets", art: "streets", line: "Santa's sleigh went down all of these. Can you spot yours?" },
   { kicker: "Longest round", text: "Brampton", unit: "9.6 miles", pic: "img/journey-brampton.jpg", line: "Nearly 4 hours on Sunday 6 December, closely followed by Godmanchester: 8.3 miles in 4 hours on Sunday 13 December." },
   { kicker: "Quickest round", text: "Oxmoor", unit: "2.5 mph", art: "speed", line: "4.9 miles in 2 hours on Wednesday 16 December. The elves were flying!" },
   { kicker: "Worst weather", text: "Oxmoor", unit: "Wednesday 16 December", art: "rain",
@@ -264,9 +266,9 @@ const TILES = [
     small: "Coldest: Elsworth, feeling like −3°C. Windiest: Sawtry, with gusts of 35 mph." },
   { kicker: "Little ones", num: 7500, unit: "children, roughly,", art: "dots", line: "live within 150 metres of Santa's routes.",
     small: "That's about 1 in 5 of the 40,000 people living along our routes (2021 Census, ages 0–14). Each dot is about 200 people." },
-  { kicker: "Website", num: 20000, plus: true, unit: "visits", art: "web", line: "to huntingdonsanta.co.uk since 28 November, and about 300 games of Spot the Sleigh!" },  // PROJECTED to Christmas Eve: 17,156 + ~3,600
+  { kicker: "Website", num: 19846, unit: "visits", art: "web", line: "to huntingdonsanta.co.uk since 28 November, and 295 games of Spot the Sleigh!" },  // real totals from the site back-up (home page visits, games started), 22 Dec
   { kicker: "Furthest from home", text: "Kimbolton", unit: "& Tilbrook", art: "far", line: "Our furthest trip: about 9 miles from Huntingdon town centre." },
-  { kicker: "Time on the road", num: 37, unit: "hours", photo: "img/van.jpg", line: "About 170,000 steps for every volunteer who did every round.",  // PROJECTED: 31.9 h to 17 Dec + ~3 h tonight + ~2 h tomorrow
+  { kicker: "Time on the road", num: 36.4, dp: 1, unit: "hours", photo: "img/van.jpg", line: "About 170,000 steps for every volunteer who did every round.",  // real: 2,184 minutes over 16 rounds (rounds.json), 21 Dec
     small: "Cold, dark, December evenings, all of them." },
   { kicker: "Get involved", text: "Join the team", unit: "Collectors, Santas and organisers", art: "crew",
     line: "Every round is run by volunteers. Could you spare 2 hours next December?",
@@ -415,7 +417,25 @@ const release = tap => {
   else if (tap && down && !down.moved) { elapsed = 0; go(down.x < innerWidth * .3 ? cur - 1 : cur + 1); }
   down = null;
 };
-deck.addEventListener("pointerup", e => { if (!e.target.closest("a, button")) release(true); });
+// Flick up = next tile, flick down = back, like Reels (Tom, 21 Dec); the mouse wheel/trackpad does the same
+const flick = e => {
+  if (!down || !down.moved) return false;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y;
+  if (Math.abs(dy) < 40 || Math.abs(dy) < Math.abs(dx) * 1.3) return false;
+  clearTimeout(holdT); if (held) pause(false);
+  elapsed = 0; go(dy < 0 ? cur + 1 : cur - 1); down = null; return true;
+};
+deck.addEventListener("pointerup", e => { if (!e.target.closest("a, button") && !flick(e)) release(true); });
+let wheelSum = 0, wheelUntil = 0, wheelT = null;
+addEventListener("wheel", e => {
+  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;   // sideways trackpad swipes scroll the deck as before
+  e.preventDefault();
+  const t = performance.now();
+  clearTimeout(wheelT); wheelT = setTimeout(() => { wheelSum = 0; }, 250);
+  if (t < wheelUntil) return;                             // one tile per flick of the wheel
+  wheelSum += e.deltaY;
+  if (Math.abs(wheelSum) >= 40) { elapsed = 0; go(wheelSum > 0 ? cur + 1 : cur - 1); wheelSum = 0; wheelUntil = t + 700; playing = true; }   // no sound from a wheel: browsers only allow it after a tap or key
+}, { passive: false });
 deck.addEventListener("pointercancel", () => release(false));   // the browser took over for a swipe
 deck.addEventListener("contextmenu", e => e.preventDefault());   // long press = pause, not a menu
 prev.addEventListener("click", () => { elapsed = 0; }); next.addEventListener("click", () => { elapsed = 0; });

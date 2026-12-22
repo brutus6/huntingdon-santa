@@ -29,7 +29,7 @@
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/santa-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=202612212050">
+<link rel="stylesheet" href="style.css?v=202612220645">
 <!-- seo:jsonld -->
 <script type="application/ld+json">
 {
@@ -736,28 +736,37 @@
 <main>
   <section id="home" class="card hero">
     <!-- Sleigh update from the ground team (WordPress page "Service Status"); hidden when all is well -->
-    <div id="alert" class="alert" role="status" aria-live="polite" hidden>
+    <div id="alert" class="alert in-season" role="status" aria-live="polite" hidden>
       <span class="alert-icon" id="alert-icon" aria-hidden="true">⚠️</span>
       <div><b>Sleigh update</b> <small id="alert-time"></small><p id="alert-text"></p></div>
     </div>
     <p class="eyebrow" id="hero-eyebrow">Santa's sleigh</p>
     <h1 id="hero-title">Huntingdon Santa sleigh rounds 2026</h1>
     <p id="hero-sub" class="sub"></p>
+    <p class="cd-label season-only" id="cd-label"></p>
     <div id="countdown" class="countdown" hidden>
       <div><b id="cd-sleeps">0</b><span>days</span></div>
       <div><b id="cd-hours">0</b><span>hours</span></div>
       <div><b id="cd-mins">0</b><span>mins</span></div>
       <div><b id="cd-secs">0</b><span>secs</span></div>
     </div>
-    <button id="track-btn" class="btn big track-btn" type="button" aria-expanded="false" aria-controls="tracker-panel">
+    <div class="wrapped-panel season-only">
+      <img class="wr-santa" src="icons/santa-192.png" alt="" width="56" height="56" loading="lazy">
+      <p class="wr-kicker">Huntingdon Santa</p>
+      <h2 class="wr-title">Wrapped</h2>
+      <p class="wr-year" id="wr-year"></p>
+      <p class="wr-stats">79.2 miles · 16 rounds · 10,000+ homes</p>
+      <a class="btn wr-btn" href="/wrapped/" data-ev="wrapped_link">▶ Watch our year in numbers</a>
+    </div>
+    <button id="track-btn" class="btn big track-btn in-season" type="button" aria-expanded="false" aria-controls="tracker-panel">
       <span id="track-label">Track Santa live</span> <span class="chev" aria-hidden="true">▾</span>
     </button>
 
-    <div class="hero-btns">
+    <div class="hero-btns in-season">
       <button id="roads-btn" class="btn ghost" type="button" hidden>🗺️ Planned roads</button>
       <button id="tips-more" class="btn ghost" type="button">💡 Top tips</button>
     </div>
-    <div id="tracker-panel" class="tracker-panel" inert>
+    <div id="tracker-panel" class="tracker-panel in-season" inert>
       <div class="tracker-inner">
         <div class="resting card-in" id="resting" hidden>
           <p id="resting-text"></p>
@@ -820,17 +829,17 @@
     </div>
 
     <!-- Where Santa is, in words (read out by screen readers as it changes) -->
-    <p class="lt-where" id="lt-where" aria-live="polite" hidden></p>
+    <p class="lt-where in-season" id="lt-where" aria-live="polite" hidden></p>
     <!-- "How far is Santa from me?": a blue dot for you and the distance. Your location stays on your phone. -->
-    <div class="lt-me" id="lt-me" hidden>
+    <div class="lt-me in-season" id="lt-me" hidden>
       <button type="button" class="btn ghost" id="lt-me-btn">📍 How far is Santa from me?</button>
       <p class="lt-me-text" id="lt-me-text" aria-live="polite"></p>
     </div>
-    <p class="status" id="status"><span class="dot"></span><span id="status-text">Checking sleigh status…</span></p>
+    <p class="status in-season" id="status"><span class="dot"></span><span id="status-text">Checking sleigh status…</span></p>
   </section>
 
   <!-- After the season (Christmas Day onwards, until next year's rounds are in data.js) -->
-  <section id="offseason" class="card offseason" hidden>
+  <section id="offseason" class="card offseason in-season" hidden>
     <h2>See you next December! 🎄</h2>
     <p>Thank you to everyone who came out to see Santa, and to all our wonderful volunteers.</p>
     <div class="off-btns">
@@ -841,7 +850,7 @@
     <p class="small" id="nextyear-note" aria-live="polite"></p>
   </section>
 
-  <section id="mine" class="card">
+  <section id="mine" class="card in-season">
     <h2>When is Santa near my street?</h2>
     <form id="find-form" class="find" autocomplete="on">
       <label for="find-input" class="lbl">Start typing your street or postcode</label>
@@ -866,25 +875,28 @@
     <p class="tiny">Streets and postcodes are looked up with postcodes.io and Photon (map data © OpenStreetMap contributors).</p>
   </section>
 
-  <section id="kind" class="card kind">
+  <section id="kind" class="card kind in-season">
     <h2>💚 Please be kind to our volunteers</h2>
     <p id="kind-text"></p>
     <button id="kind-more" class="btn ghost" type="button" hidden>Read more</button>
   </section>
 
-  <section id="game" class="card game-card">
+  <section id="game" class="card game-card in-season">
     <h2>🎮 Can you spot Santa?</h2>
     <p>Santa's popping up all over Huntingdon! How many times can you spot him in 45 seconds?</p>
     <a class="btn green" href="game/" data-ev="game_link">▶ Play Spot the Sleigh</a>
   </section>
 
   <section id="memories" class="card memories-card">
-    <h2>📸 Santa memories</h2>
-    <p>Caught the sleigh on camera? Share your photos and videos with your neighbours, and see everyone else's!</p>
+    <h2><span class="in-season">📸 Santa memories</span><span class="season-only">📸 Photos</span></h2>
+    <p class="in-season">Caught the sleigh on camera? Share your photos and videos with your neighbours, and see everyone else's!</p>
+    <p class="season-only">Relive this year's rounds, and share your own photos of the sleigh.</p>
+    <div class="thumbs season-only"><img src="icons/home-sleigh.jpg" alt="Santa's sleigh" width="240" height="240" loading="lazy"><img src="icons/home-team.jpg" alt="Our volunteers" width="240" height="240" loading="lazy"><img src="icons/home-van.jpg" alt="The sleigh van" width="240" height="240" loading="lazy"></div>
     <a class="btn" href="gallery/" data-ev="view_gallery_link">See the gallery and share yours</a>
+    <a class="btn ghost season-only" href="/rounds/" data-ev="view_rounds">🗺️ Santa's journey from every round</a>
   </section>
 
-  <section id="rounds" class="card">
+  <section id="rounds" class="card in-season">
     <h2>Rounds for <span class="yr"></span></h2>
     <p class="hint">Nights not listed have no round. <span class="badge">Long round</span> means a longer route than usual.</p>
     <ol id="round-list" class="rounds"><!-- seo:rounds --><li>Tue 1 Dec: <a href="/rounds/sawtry-2026/">Sawtry</a>, from 6:30pm</li><li>Wed 2 Dec: <a href="/rounds/alconbury-weald-2026/">Alconbury Weald</a>, from 6:30pm</li><li>Thu 3 Dec: <a href="/rounds/houghton-wyton-2026/">Houghton &amp; Wyton</a>, from 6:30pm</li><li>Sun 6 Dec: <a href="/rounds/brampton-2026/">Brampton</a>, from 4:30pm (long round)</li><li>Mon 7 Dec: <a href="/rounds/wyton-on-the-hill-2026/">Wyton on the Hill</a>, from 6:30pm</li><li>Tue 8 Dec: <a href="/rounds/stukeley-meadows-2026/">Stukeley Meadows</a>, from 6:30pm</li><li>Wed 9 Dec: <a href="/rounds/kimbolton-tilbrook-2026/">Kimbolton &amp; Tilbrook</a>, from 6:30pm</li><li>Thu 10 Dec: <a href="/rounds/buckden-2026/">Buckden</a>, from 6:30pm</li><li>Fri 11 Dec: <a href="/rounds/elsworth-2026/">Elsworth</a>, from 6:30pm</li><li>Sun 13 Dec: <a href="/rounds/godmanchester-2026/">Godmanchester</a>, from 4:30pm (long round)</li><li>Mon 14 Dec: <a href="/rounds/hemingfords-2026/">Hemingfords</a>, from 6:30pm</li><li>Tue 15 Dec: <a href="/rounds/papworth-2026/">Papworth</a>, from 6:30pm</li><li>Wed 16 Dec: <a href="/rounds/oxmoor-16-dec-2026/">Oxmoor</a>, from 6:30pm</li><li>Thu 17 Dec: <a href="/rounds/hartford-2026/">Hartford</a>, from 6:30pm</li><li>Sun 20 Dec: <a href="/rounds/oxmoor-20-dec-2026/">Oxmoor</a>, from 4:30pm (long round)</li><li>Mon 21 Dec: <a href="/rounds/hinchingbrooke-2026/">Hinchingbrooke</a>, from 6:30pm</li><!-- /seo:rounds --></ol>
@@ -892,17 +904,18 @@
   </section>
 
   <section id="donate" class="card">
-    <h2>Donate</h2>
+    <h2><span class="in-season">Donate</span><span class="season-only">Still time to donate</span></h2>
     <p>Everything raised goes to good local causes. Thank you for supporting Huntingdon Santa!</p>
     <div id="donate-list" class="donate"></div>
   </section>
 
   <section id="help" class="card">
-    <h2>Help pull the sleigh</h2>
-    <p>Santa can't do it without his helpers. Join the volunteers' WhatsApp group to sign up for rounds.</p>
+    <h2><span class="in-season">Help pull the sleigh</span><span class="season-only">Volunteer next year 🙋</span></h2>
+    <p class="in-season">Santa can't do it without his helpers. Join the volunteers' WhatsApp group to sign up for rounds.</p>
+    <p class="season-only">Santa can't do it without his helpers. Join the volunteers' WhatsApp group to hear first and sign up for next year's rounds.</p>
     <a id="wa-btn" data-ev="whatsapp" class="btn green" target="_blank" rel="noopener">💬 Join the volunteers' WhatsApp</a>
     <a id="fb-btn" data-ev="facebook" class="btn ghost" target="_blank" rel="noopener">👍 Follow us on Facebook</a>
-    <button id="share-btn" class="btn ghost" type="button">📤 Share this app</button>
+    <button id="share-btn" class="btn ghost in-season" type="button">📤 Share this app</button>
   </section>
 
   <footer class="foot">
@@ -1003,16 +1016,19 @@
 </div>
 
 <nav class="tabs" aria-label="Sections">
-  <a href="#home">🎅<span>Track Santa</span></a>
-  <a href="#rounds">🗓️<span>Rounds</span></a>
-  <a href="#donate">🎁<span>Donate</span></a>
+  <a href="#home" class="in-season">🎅<span>Track Santa</span></a>
+  <a href="#rounds" class="in-season">🗓️<span>Rounds</span></a>
+  <a href="#donate" class="in-season">🎁<span>Donate</span></a>
+  <a href="/santa/" class="season-only">🎅<span>About</span></a>
+  <a href="/wrapped/" class="season-only" data-ev="wrapped_link">🎁<span>Wrapped</span></a>
+  <a href="#donate" class="season-only">💷<span>Donate</span></a>
   <a href="#help">🙋<span>Help</span></a>
-  <button type="button" id="tab-install" class="tab-share" aria-label="Install the web app">📲<span>Install Web App</span></button>
+  <button type="button" id="tab-install" class="tab-share in-season" aria-label="Install the web app">📲<span>Install Web App</span></button>
 </nav>
 
-<script src="data.js?v=202612212050"></script>
-<script src="areas.js?v=202612212050"></script>
-<script src="app.js?v=202612212050"></script>
-<script src="/inapp.js?v=202612212050"></script>
+<script src="data.js?v=202612220645"></script>
+<script src="areas.js?v=202612220645"></script>
+<script src="app.js?v=202612220645"></script>
+<script src="/inapp.js?v=202612220645"></script>
 </body>
 </html>
