@@ -14,7 +14,7 @@ const SANTA_EVENTS = [
     'donate_bank', 'donate_paypal', 'donate_gofundme',
     'game_start', 'game_end', 'gallery_upload', 'alerts_on', 'alerts_off', 'roads_view',
     'alertpop_show', 'alertpop_close', 'alertpop_on', 'alerts_map', 'map_me', 'view_round', 'view_rounds', 'alerts_nextyear', 'map_auto', 'map_fallback', 'gallery_share', 'inapp_show', 'inapp_open', 'inapp_close',
-    'wrapped_link', 'view_about', 'view_donate', 'about_find', 'about_rounds', 'about_donate', 'donate_find', 'donate_about',
+    'wrapped_link', 'view_wrapped', 'wrapped_end', 'view_rounds_map', 'view_about', 'view_donate', 'about_find', 'about_rounds', 'about_donate', 'donate_find', 'donate_about',
 ];
 $e = (string) ($_POST['e'] ?? $_GET['e'] ?? '');
 $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');

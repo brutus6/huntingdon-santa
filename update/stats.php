@@ -12,7 +12,7 @@ $ok = santa_is_admin($cfg);
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 
 $labels = [
-    'view_home' => 'Main page views', 'view_game' => 'Game page views', 'view_gallery' => 'Gallery views', 'view_privacy' => 'Privacy page views',
+    'view_home' => 'Main page views', 'view_wrapped' => 'Wrapped views', 'wrapped_end' => 'Wrapped watched to the end', 'wrapped_link' => 'Wrapped link taps', 'view_rounds_map' => 'Rounds map views', 'view_game' => 'Game page views', 'view_gallery' => 'Gallery views', 'view_privacy' => 'Privacy page views',
     'view_404' => 'Page-not-found views', 'map_open' => 'Live map opened', 'map_resting' => '"Resting tonight" shown',
     'finder_search' => 'Street searches', 'finder_location' => '"Use my location"', 'area_pick' => 'Area picked from list',
     'calendar_add' => 'Added to calendar', 'install' => 'App installed', 'share' => 'Shares', 'kind_more' => 'Read the families reminder',

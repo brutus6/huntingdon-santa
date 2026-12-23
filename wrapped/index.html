@@ -324,7 +324,12 @@ const count = el => {
     el.textContent = fmt(n * e, dp) + suf + (p < 1 ? "" : plus); if (p < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 };
+// Cookie-free visitor counter (/api/count.php): one per page view, one the first time the last tile is reached
+const tally = e => { try { navigator.sendBeacon("/api/count.php", new URLSearchParams({ e })); } catch (_) {} };
+let ended = false;
+tally("view_wrapped");
 const show = i => {
+  if (i === tiles.length - 1 && !ended) { ended = true; tally("wrapped_end"); }
   cur = i; tiles[i].classList.add("seen"); tiles[i].querySelectorAll("[data-n]").forEach(count);
   if (i !== shownAt && tiles[i].dataset.art === "speed") runSpeed(tiles[i]);
   if (i !== shownAt) { const was = shownAt; shownAt = i; elapsed = 0; if (tiles[was] && tiles[was].dataset.spotify) spotLeave(); if (tiles[i].dataset.spotify) spotEnter();
